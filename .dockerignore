@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+docs/*.docx
+**/*.docx
+datos-generados
+.git
+.github
+.vscode

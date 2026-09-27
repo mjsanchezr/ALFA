@@ -1,0 +1,10 @@
+# Normaliza finales de línea para evitar conflictos entre Windows, macOS y Linux
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+
+# El lockfile se regenera; en conflictos no se edita a mano (ver CONTRIBUTING.md)
+package-lock.json -diff linguist-generated=true
