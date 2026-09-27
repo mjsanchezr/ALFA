@@ -1,0 +1,42 @@
+# Hace cumplir el flujo de ramas de CONTRIBUTING.md en cada Pull Request.
+name: Reglas del PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  ramas:
+    name: Rama y título
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar rama de origen y destino
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          echo "PR: $HEAD → $BASE"
+          if [ "$BASE" = "main" ]; then
+            if [ "$HEAD" != "develop" ] && ! echo "$HEAD" | grep -Eq '^hotfix/'; then
+              echo "::error::A main solo llegan PR desde develop (entregas) o hotfix/* (correcciones urgentes)."
+              exit 1
+            fi
+          else
+            if ! echo "$HEAD" | grep -Eq '^(feature|fix|hotfix|docs|test|refactor|chore)/[A-Za-z0-9._-]+$'; then
+              echo "::error::Nombre de rama inválido: '$HEAD'. Usa tipo/CU-0X-descripcion, por ejemplo feature/CU-01-planilla-digital (ver CONTRIBUTING.md)."
+              exit 1
+            fi
+          fi
+
+      - name: Validar título (Conventional Commits)
+        env:
+          TITULO: ${{ github.event.pull_request.title }}
+        run: |
+          if ! echo "$TITULO" | grep -Eq '^(feat|fix|docs|test|refactor|chore|ci|perf|build|release)(\([a-z0-9-]+\))?!?: .+'; then
+            echo "::error::El título debe seguir Conventional Commits, por ejemplo: feat(cu-01): planilla digital de solicitud"
+            exit 1
+          fi

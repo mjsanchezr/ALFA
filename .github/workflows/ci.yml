@@ -1,0 +1,123 @@
+# Integración continua de ALFA (sección 14.4): linter y todas las pruebas en cada
+# Pull Request. Un fallo bloquea el merge (los jobs son checks obligatorios en
+# las reglas de develop y main).
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  lint:
+    name: Lint y tipos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Formato (Prettier)
+        run: npm run format:check
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript
+        run: npm run typecheck
+
+  pruebas:
+    name: Pruebas
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: alfa
+          POSTGRES_PASSWORD: alfa
+          POSTGRES_DB: alfa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U alfa -d alfa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://alfa:alfa@localhost:5432/alfa
+      JWT_SECRET: secreto-de-ci-con-mas-de-treinta-y-dos-caracteres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Backend — unitarias e integración con cobertura
+        run: npm run test:coverage -w backend
+      - name: Frontend — pruebas con cobertura
+        run: npm run test:coverage -w frontend
+      - name: Migraciones y generador de datos simulados
+        run: |
+          npm run db:migrate
+          npm run datos:demo
+          npm run datos:carga
+      - name: Publicar cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: |
+            backend/coverage
+            frontend/coverage
+          retention-days: 14
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    name: Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construir imágenes
+        run: docker compose build api web
+      - name: Levantar el entorno (RNF-12)
+        run: docker compose up -d --wait --wait-timeout 180 db api worker web mailpit mock
+      - name: Verificar servicios
+        run: |
+          curl -fsS http://localhost:3000/api/salud
+          curl -fsS http://localhost:8080/api/salud
+          curl -fsS -o /dev/null http://localhost:8080/
+          curl -fsS -o /dev/null http://localhost:3000/api/docs/
+          for i in $(seq 1 20); do curl -fsS -o /dev/null -H "Authorization: Bearer x" http://localhost:4010/notificaciones && break; sleep 2; done
+          docker compose ps worker --format '{{.State}}' | grep -q running
+      - name: Generador de datos dentro del contenedor
+        run: docker compose run --rm api node dist/scripts/generar-datos.js --perfil demo
+      - name: Registros si falla
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Apagar
+        if: always()
+        run: docker compose down -v

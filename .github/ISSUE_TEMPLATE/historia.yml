@@ -1,0 +1,44 @@
+name: Historia de usuario
+description: Una funcionalidad del backlog, con criterios de aceptación
+title: '[CU-0X] '
+labels: ['tipo: historia']
+body:
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo
+      options:
+        - CU-01 Solicitudes
+        - CU-02 Empresas + seguridad
+        - CU-03 Empleados
+        - CU-04 Notificaciones + reportes
+        - Transversal
+    validations:
+      required: true
+  - type: textarea
+    id: historia
+    attributes:
+      label: Historia
+      placeholder: Como <actor>, quiero <acción> para <beneficio>.
+    validations:
+      required: true
+  - type: input
+    id: requerimientos
+    attributes:
+      label: Requerimientos y reglas relacionados
+      placeholder: RF-SOL-02, RN-04
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      placeholder: |
+        - [ ] Dado ... cuando ... entonces ...
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridad
+    attributes:
+      label: Prioridad (MoSCoW)
+      options: [Must, Should, Could]
+    validations:
+      required: true

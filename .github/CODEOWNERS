@@ -1,0 +1,20 @@
+# Dueños de código: GitHub pide automáticamente su revisión en los PR que tocan estas rutas.
+# La última coincidencia gana.
+#
+# PENDIENTE: cuando cada integrante acepte la invitación al repositorio, reemplaza
+# los comentarios de abajo por su usuario de GitHub (ej. @usuario) y descoméntalos.
+
+# Por defecto: Product Owner
+*                                         @mjsanchezr
+
+# Módulos (sección 11.3 del Documento de Arquitectura)
+/backend/src/modules/solicitudes/         @mjsanchezr
+# /backend/src/modules/empresas/          @USUARIO_MARCEL
+# /backend/src/modules/empleados/         @USUARIO_MIGUEL
+# /backend/src/modules/notificaciones/    @USUARIO_JOSE
+
+# Contratos compartidos: cambian solo con revisión del PO (y de los módulos afectados)
+/docs/api/openapi.yaml                    @mjsanchezr
+/shared/                                  @mjsanchezr
+/backend/db/migrations/                   @mjsanchezr
+/.github/                                 @mjsanchezr
