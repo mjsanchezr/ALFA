@@ -1,0 +1,19 @@
+# CU-03 Gestión de empleados
+
+**Responsable:** Miguel Gonzalez · **Revisión cruzada:** CU-01 Solicitudes
+
+Empleados, importación CSV, cálculo de garantía y saldo disponible. Dueño de `empleado` y
+`saldo_disponible`.
+
+- **Consume:** CU-02 (roles), CU-01 (`montosPorEmpleado`: pagado y comprometido).
+- **Ofrece:** `ServicioEmpleados` (`contrato.ts`) — empleado, saldo precalculado y recálculo.
+- El cálculo de garantía (RN-01) y de saldo (RN-02, RN-03) exige **90% de cobertura** y
+  montos exactos al céntimo: calcula en céntimos enteros, nunca con punto flotante.
+- Formato del CSV de importación: `cedula,nombre,area,cargo,salario_integral,fecha_ingreso`
+  (`npm run datos -w backend -- --perfil demo --solo-csv` genera ejemplos).
+
+| Sprint | Alcance                                                                              |
+| ------ | ------------------------------------------------------------------------------------ |
+| 1      | Registro, modificación, desactivación y consulta de empleados (RF-EML-01, RF-EML-04) |
+| 2      | Cálculo de garantía y saldo disponible (RF-EML-02, RF-EML-03)                        |
+| 4      | Importación CSV y recálculo de saldos (RF-EML-05, RF-EML-06)                         |
