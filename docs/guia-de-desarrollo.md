@@ -1,0 +1,142 @@
+# Guía de desarrollo
+
+Cómo está armado el backend y cómo agregar funcionalidad a tu módulo sin romper los demás.
+Para el flujo de ramas y PR, ver [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Arquitectura en una página
+
+ALFA es un **monolito modular** (sección 11.1): un solo backend, con un módulo por épica.
+
+```
+Navegador ── HTTPS ──▶ Web (React) ── REST/JSON + JWT ──▶ API (Express)
+                                                           │  ├─ modules/solicitudes     CU-01
+                                                           │  ├─ modules/empresas        CU-02
+                                                           │  ├─ modules/empleados       CU-03
+                                                           │  └─ modules/notificaciones  CU-04
+                                                           ├──▶ PostgreSQL (datos + cola pg-boss)
+                                                           └──▶ Almacén S3 (soportes cifrados)
+                        Worker de notificaciones ◀── cola ──┘ ──▶ Servicio de correo
+```
+
+Cada módulo tiene:
+
+| Archivo       | Para qué                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `rutas.ts`    | Endpoints HTTP del módulo, con el control por rol ya aplicado. En el Sprint 0 responden `501`                                         |
+| `contrato.ts` | **Lo que el módulo ofrece a los demás** (interfaz TypeScript). Es un contrato: cambiarlo requiere PR con revisión de los consumidores |
+| `mock.ts`     | Implementación falsa del contrato, con datos fijos, para que los demás avancen sin esperarte                                          |
+| `index.ts`    | Lo único que otros módulos pueden importar                                                                                            |
+
+Los módulos se hablan de dos formas:
+
+1. **Llamadas a contratos** — por ejemplo, CU-01 pide el saldo con
+   `deps.empleados.obtenerSaldo(empresaId, empleadoId, tipoId)`.
+2. **Eventos** — CU-01 publica `solicitud_aprobada` en el bus y CU-04 decide a quién avisar.
+   Así Solicitudes no necesita saber quién debe enterarse de cada evento.
+
+`backend/src/dependencias.ts` decide qué implementación usa cada contrato. Hoy todos son mocks.
+
+## Cómo implementar tu módulo
+
+1. **Crea el servicio real** en tu carpeta, por ejemplo
+   `backend/src/modules/empleados/servicio.ts`, con una clase que implemente tu contrato:
+   ```ts
+   export class ServicioEmpleadosPg implements ServicioEmpleados { … }
+   ```
+2. **Implementa los endpoints** en `rutas.ts`, reemplazando `pendiente` por tu controlador.
+   Valida la entrada con `zod`: si lanza `ZodError`, el manejador común responde `400`.
+   Para errores de negocio lanza `ErrorHttp` (`shared/http/errores.ts`).
+3. **Filtra siempre por empresa** (RN-13): usa `empresaDelUsuario(req.usuario!)` en cada
+   consulta, o `verificarMismaEmpresa(req.usuario!, empresaId)` cuando el id viene en la URL.
+4. **Pagina todos los listados** con `leerPaginacion(req.query)` y `paginar(...)` (RNF-04).
+5. **Cambia el mock por tu implementación** en `dependencias.ts` (una línea).
+   Los demás módulos no cambian nada.
+6. **Pruebas**: unitarias en `backend/tests/unit/`, de base de datos en
+   `backend/tests/integracion/` (corren cuando existe `DATABASE_URL`, siempre en CI).
+   Cobertura mínima: 90% en cálculo y validaciones, 60% en el resto (RNF-11).
+
+### Ejemplo: consumir otro módulo desde CU-01
+
+```ts
+import type { Dependencias } from '../../dependencias';
+
+export async function montoAprobable(
+  deps: Dependencias,
+  empresaId: string,
+  empleadoId: string,
+  tipoId: string,
+  solicitado: string,
+) {
+  const saldo = await deps.empleados.obtenerSaldo(empresaId, empleadoId, tipoId);
+  // ... RN-04: el menor entre lo solicitado y lo disponible
+}
+```
+
+Con el mock de CU-03, `IDS.empleadoConPagoPrevio` tiene 450,00 disponibles: el mismo caso de la
+sección 15.1 del documento. Los IDs fijos están en `backend/src/shared/mocks/datos-fijos.ts`.
+
+## Autenticación y roles
+
+- Todas las rutas bajo `/api`, salvo `/salud`, `/docs` y `/auth/login|recuperar-clave|restablecer-clave`,
+  exigen `Authorization: Bearer <jwt>`.
+- El token lleva `sub` (usuario), `rol`, `empresaId` y `empleadoId`. Expira en 60 minutos o menos (RNF-01).
+- `requerirRol('ADMIN_RRHH', ...)` limita un endpoint a ciertos roles (matriz de impacto, sección 7.1).
+- Roles: `EMPLEADO`, `ADMIN_RRHH`, `TESORERIA` (Administración en pyme), `FINANZAS` (Gerencia en pyme), `ADMIN_PLATAFORMA`.
+
+El login real (`/auth/login` con bcrypt) es del Sprint 1, CU-02. Mientras tanto, las pruebas
+generan tokens con `tokenPara(rol)` (`backend/tests/ayudantes.ts`).
+
+## Base de datos
+
+```bash
+npm run db:migrate   # aplica las migraciones pendientes (idempotente)
+```
+
+- Migraciones en `backend/db/migrations/NNN_descripcion.sql`, en orden, cada una en su transacción.
+- **Nunca edites una migración fusionada.** Crea la siguiente (`002_...`).
+- Montos: `NUMERIC(14,2)` en la base, `string` en TypeScript y en la API. Para calcular,
+  trabaja en céntimos enteros o con una librería decimal; **nunca con `number` de punto flotante**.
+
+## Datos simulados
+
+```bash
+npm run datos:demo                                       # 2 empresas y 65 empleados, con usuarios de todos los roles
+npm run datos:carga                                      # 5.000 empleados y 50.000 solicitudes
+npm run datos -w backend -- --perfil demo --solo-csv     # solo CSV de empleados (formato de RF-EML-05)
+```
+
+Todos los usuarios generados tienen la clave `Alfa2026!`. Los datos son reproducibles
+(semilla fija, cambiable con `--semilla N`) y respetan las reglas de negocio: saldos coherentes
+con las solicitudes pagadas y comprometidas, rechazos con motivo e instrucciones de pago
+solo en solicitudes aprobadas.
+
+> El saldo que calcula el generador es una **aproximación** para poblar la base. El cálculo
+> oficial de la garantía (RN-01) lo implementa CU-03 en el Sprint 2.
+
+## Contrato de la API y mock
+
+- El contrato está en `docs/api/openapi.yaml` y se publica en `http://localhost:3000/api/docs`.
+- `npm run mock` levanta un servidor falso en `http://localhost:4010` que responde según el
+  contrato (con ejemplos coherentes con los casos de la sección 15.1). Sirve las rutas **sin**
+  el prefijo `/api`.
+- `npm run dev:mock -w frontend` levanta el frontend apuntando al mock.
+- La prueba `openapi.test.ts` falla si el contrato tiene un endpoint que el backend no expone.
+- Postman: _Import → File → docs/api/openapi.yaml_ genera la colección completa.
+
+## Pruebas
+
+| Tipo           | Herramienta              | Dónde                         | Comando                                     |
+| -------------- | ------------------------ | ----------------------------- | ------------------------------------------- |
+| Unitarias API  | Jest + Supertest         | `backend/tests/unit`          | `npm test -w backend`                       |
+| Integración BD | Jest + PostgreSQL        | `backend/tests/integracion`   | `DATABASE_URL=... npm test -w backend`      |
+| Frontend       | Vitest + Testing Library | `frontend/src/**/*.test.tsx`  | `npm test -w frontend`                      |
+| Carga          | k6                       | `tests/carga/api.js`          | `k6 run -e PERFIL=carga tests/carga/api.js` |
+| Aceptación     | Casos de la sección 15.1 | se automatizan en cada módulo | —                                           |
+
+Las pruebas de integración crean una base temporal propia y la eliminan al terminar.
+
+## Frontend
+
+- Cada módulo agrega sus pantallas en `frontend/src/pages/<modulo>/` y su ruta en `App.tsx`.
+- Llama a la API con `api<T>(ruta)` de `src/api/cliente.ts`; los tipos de respuesta están en `@alfa/shared`.
+- Diseño responsive desde 360 px de ancho (RNF-07); textos en español (RNF-13).
