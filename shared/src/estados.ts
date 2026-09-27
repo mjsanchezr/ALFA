@@ -1,0 +1,118 @@
+import type { Rol } from './dominio';
+import type { EventoDominio } from './eventos';
+
+/**
+ * Máquina de estados de SolicitudDeAnticipo (sección 12.2).
+ * Tabla congelada en el Sprint 0. La implementación que la aplica
+ * pertenece al módulo CU-01 Solicitudes.
+ */
+export const ESTADOS_SOLICITUD = [
+  'BORRADOR',
+  'ENVIADA',
+  'EN_REVISION',
+  'APROBADA',
+  'RECHAZADA',
+  'CANCELADA',
+  'PAGO_INSTRUIDO',
+  'PAGADA',
+] as const;
+export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
+
+/** Estados que comprometen monto del saldo disponible (RN-03). */
+export const ESTADOS_QUE_COMPROMETEN: readonly EstadoSolicitud[] = [
+  'EN_REVISION',
+  'APROBADA',
+  'PAGO_INSTRUIDO',
+];
+
+/** Estados finales: no admiten más transiciones. */
+export const ESTADOS_FINALES: readonly EstadoSolicitud[] = ['RECHAZADA', 'CANCELADA', 'PAGADA'];
+
+export type AccionSolicitud =
+  | 'ENVIAR'
+  | 'CANCELAR'
+  | 'VALIDACION_CORRECTA'
+  | 'VALIDACION_FALLIDA'
+  | 'APROBAR'
+  | 'RECHAZAR'
+  | 'EMITIR_INSTRUCCION'
+  | 'CONFIRMAR_PAGO';
+
+export type Ejecutor = Rol | 'SISTEMA';
+
+export interface Transicion {
+  origen: EstadoSolicitud;
+  accion: AccionSolicitud;
+  destino: EstadoSolicitud;
+  ejecutor: Ejecutor;
+  /** Evento que se publica para CU-04 al completar la transición, si aplica. */
+  evento: EventoDominio | null;
+}
+
+export const TRANSICIONES: readonly Transicion[] = [
+  { origen: 'BORRADOR', accion: 'ENVIAR', destino: 'ENVIADA', ejecutor: 'EMPLEADO', evento: null },
+  {
+    origen: 'BORRADOR',
+    accion: 'CANCELAR',
+    destino: 'CANCELADA',
+    ejecutor: 'EMPLEADO',
+    evento: null,
+  },
+  {
+    origen: 'ENVIADA',
+    accion: 'VALIDACION_CORRECTA',
+    destino: 'EN_REVISION',
+    ejecutor: 'SISTEMA',
+    evento: 'solicitud_en_revision',
+  },
+  {
+    origen: 'ENVIADA',
+    accion: 'VALIDACION_FALLIDA',
+    destino: 'RECHAZADA',
+    ejecutor: 'SISTEMA',
+    evento: 'solicitud_rechazada',
+  },
+  {
+    origen: 'EN_REVISION',
+    accion: 'APROBAR',
+    destino: 'APROBADA',
+    ejecutor: 'ADMIN_RRHH',
+    evento: null,
+  },
+  {
+    origen: 'EN_REVISION',
+    accion: 'RECHAZAR',
+    destino: 'RECHAZADA',
+    ejecutor: 'ADMIN_RRHH',
+    evento: 'solicitud_rechazada',
+  },
+  {
+    origen: 'EN_REVISION',
+    accion: 'CANCELAR',
+    destino: 'CANCELADA',
+    ejecutor: 'EMPLEADO',
+    evento: 'solicitud_cancelada',
+  },
+  {
+    origen: 'APROBADA',
+    accion: 'EMITIR_INSTRUCCION',
+    destino: 'PAGO_INSTRUIDO',
+    ejecutor: 'SISTEMA',
+    evento: 'solicitud_aprobada',
+  },
+  {
+    origen: 'PAGO_INSTRUIDO',
+    accion: 'CONFIRMAR_PAGO',
+    destino: 'PAGADA',
+    ejecutor: 'TESORERIA',
+    evento: 'pago_confirmado',
+  },
+];
+
+/** Busca la transición válida para un estado y una acción; null si no existe. */
+export function buscarTransicion(
+  origen: EstadoSolicitud,
+  accion: AccionSolicitud,
+): Transicion | null {
+  return TRANSICIONES.find((t) => t.origen === origen && t.accion === accion) ?? null;
+}

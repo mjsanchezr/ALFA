@@ -1,0 +1,146 @@
+/**
+ * Tipos de las respuestas de la API. Reflejan los esquemas de
+ * docs/api/openapi.yaml; si cambias uno, cambia el otro en el mismo PR.
+ *
+ * Los montos viajan como string decimal con dos cifras ("1500.00")
+ * para no perder exactitud al céntimo (RNF-08).
+ */
+import type {
+  CanalNotificacion,
+  CanalPago,
+  CodigoTipoAnticipo,
+  EstadoEnvio,
+  PerfilEmpresa,
+  Rol,
+  TipoSoporte,
+} from './dominio';
+import type { EstadoSolicitud } from './estados';
+import type { EventoDominio, Destinatario } from './eventos';
+
+export type Monto = string;
+export type Uuid = string;
+export type FechaIso = string;
+
+export interface Paginado<T> {
+  datos: T[];
+  pagina: number;
+  tamanoPagina: number;
+  total: number;
+}
+
+export interface ErrorApi {
+  codigo: string;
+  mensaje: string;
+  detalles?: unknown;
+}
+
+export interface Empresa {
+  id: Uuid;
+  nombre: string;
+  rif: string;
+  perfil: PerfilEmpresa;
+  moneda: string;
+  activa: boolean;
+}
+
+export interface TipoDeAnticipo {
+  id: Uuid;
+  empresaId: Uuid;
+  codigo: CodigoTipoAnticipo;
+  nombre: string;
+  baseLegal: string | null;
+  topePorcentaje: string | null;
+  topeMonto: Monto | null;
+  causalesPermitidas: string[];
+  soportesRequeridos: TipoSoporte[];
+  activo: boolean;
+}
+
+export interface ReglaDeNotificacion {
+  id: Uuid;
+  empresaId: Uuid;
+  evento: EventoDominio;
+  rolDestinatario: Destinatario;
+  canal: CanalNotificacion;
+}
+
+export interface Usuario {
+  id: Uuid;
+  empresaId: Uuid | null;
+  empleadoId: Uuid | null;
+  email: string;
+  rol: Rol;
+  activo: boolean;
+}
+
+export interface Empleado {
+  id: Uuid;
+  empresaId: Uuid;
+  cedula: string;
+  nombre: string;
+  area: string;
+  cargo: string;
+  salarioIntegral: Monto;
+  fechaIngreso: string;
+  activo: boolean;
+}
+
+export interface SaldoDisponible {
+  empleadoId: Uuid;
+  tipoId: Uuid;
+  garantiaAcumulada: Monto;
+  tope: Monto;
+  montoAnticipado: Monto;
+  montoComprometido: Monto;
+  montoDisponible: Monto;
+  fechaCalculo: FechaIso;
+}
+
+export interface SoporteDocumental {
+  id: Uuid;
+  solicitudId: Uuid;
+  tipo: TipoSoporte;
+  nombreArchivo: string;
+  hash: string;
+  fechaCarga: FechaIso;
+}
+
+export interface InstruccionDePago {
+  id: Uuid;
+  solicitudId: Uuid;
+  monto: Monto;
+  canal: CanalPago;
+  fechaEmision: FechaIso;
+  referenciaPago: string | null;
+  fechaConfirmacion: string | null;
+  incidencia: string | null;
+}
+
+export interface SolicitudDeAnticipo {
+  id: Uuid;
+  empresaId: Uuid;
+  empleadoId: Uuid;
+  tipoId: Uuid;
+  causal: string;
+  montoSolicitado: Monto;
+  montoAprobable: Monto | null;
+  estado: EstadoSolicitud;
+  motivoRechazo: string | null;
+  fechaCreacion: FechaIso;
+  fechaActualizacion: FechaIso;
+  soportes?: SoporteDocumental[];
+  instruccionPago?: InstruccionDePago | null;
+}
+
+export interface Notificacion {
+  id: Uuid;
+  usuarioId: Uuid;
+  solicitudId: Uuid | null;
+  evento: EventoDominio;
+  canal: CanalNotificacion;
+  titulo: string;
+  mensaje: string;
+  estadoEnvio: EstadoEnvio;
+  leida: boolean;
+  fechaCreacion: FechaIso;
+}
