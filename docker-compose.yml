@@ -110,8 +110,10 @@ services:
       - '1025:1025'
 
   mock:
-    image: stoplight/prism:5
-    command: ['mock', '-h', '0.0.0.0', '/spec/openapi.yaml']
+    # Misma versión de Prism que usa `npm run mock`
+    image: node:24-alpine
+    command:
+      ['npx', '-y', '@stoplight/prism-cli@5.16.0', 'mock', '-h', '0.0.0.0', '/spec/openapi.yaml']
     volumes:
       - ./docs/api:/spec:ro
     ports:
