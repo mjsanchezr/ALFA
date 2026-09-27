@@ -1,0 +1,1406 @@
+openapi: 3.1.0
+info:
+  title: ALFA API
+  version: 0.1.0
+  summary: Contratos entre módulos de ALFA (congelados en el Sprint 0).
+  description: |
+    API REST de ALFA — Adelanto de Liquidez Fácil y Anticipado.
+
+    **Reglas del contrato**
+    - Cada endpoint pertenece a un módulo (etiqueta `CU-0X`). Solo su responsable lo implementa.
+    - Mientras un endpoint no esté implementado, el backend responde `501` y los demás
+      desarrollan contra el mock: `npm run mock` → http://localhost:4010 (sin el prefijo `/api`)
+    - Cambiar este archivo es cambiar un contrato: PR con revisión del módulo dueño y de los consumidores.
+    - Los montos viajan como string decimal con dos cifras (`"1500.00"`) para ser exactos al céntimo (RNF-08).
+    - Todos los listados son paginados (`pagina`, `tamanoPagina`, máximo 100) (RNF-04).
+    - Un usuario solo ve datos de su empresa; acceder a otra devuelve `403` (RN-13, RNF-02).
+
+    **Eventos internos** (no HTTP): CU-01 publica `solicitud_en_revision`, `solicitud_aprobada`,
+    `solicitud_rechazada`, `solicitud_cancelada` y `pago_confirmado`; CU-04 los consume.
+    Ver `shared/src/eventos.ts`.
+  contact:
+    name: Equipo ALFA — UCAB, Ingeniería de Software
+servers:
+  - url: http://localhost:3000/api
+    description: Backend local
+  - url: http://localhost:4010
+    description: Mock (Prism) generado desde este archivo — sirve las rutas sin el prefijo /api
+tags:
+  - name: Salud
+  - name: CU-02 Autenticación
+    description: 'Responsable: Marcel Garavito'
+  - name: CU-02 Empresas
+    description: 'Responsable: Marcel Garavito'
+  - name: CU-03 Empleados
+    description: 'Responsable: Miguel Gonzalez'
+  - name: CU-01 Solicitudes
+    description: 'Responsable: Mario Sánchez'
+  - name: CU-04 Notificaciones
+    description: 'Responsable: José Berroterán'
+  - name: CU-04 Reportes
+    description: 'Responsable: José Berroterán'
+security:
+  - bearerAuth: []
+
+paths:
+  /salud:
+    get:
+      tags: [Salud]
+      summary: Estado del servicio
+      operationId: salud
+      security: []
+      responses:
+        '200':
+          description: Servicio disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado, servicio]
+                properties:
+                  estado: { type: string, example: ok }
+                  servicio: { type: string, example: alfa-api }
+                  version: { type: string, example: 0.1.0 }
+
+  # ------------------------------------------------------------------ CU-02 Auth
+  /auth/login:
+    post:
+      tags: [CU-02 Autenticación]
+      summary: Autenticar y emitir el token (RF-EMR-04)
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, clave]
+              properties:
+                email: { type: string, format: email, example: rrhh@industrias-demo.demo }
+                clave: { type: string, format: password, example: Alfa2026! }
+      responses:
+        '200':
+          description: Autenticado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, expiraEn, usuario]
+                properties:
+                  token: { type: string, example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.firma }
+                  expiraEn:
+                    { type: integer, description: Segundos (máximo 3600, RNF-01), example: 3600 }
+                  usuario: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /auth/recuperar-clave:
+    post:
+      tags: [CU-02 Autenticación]
+      summary: Solicitar recuperación de contraseña (RF-EMR-04)
+      description: Responde 202 aunque el correo no exista, para no revelar usuarios.
+      operationId: recuperarClave
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '202': { description: Si el correo existe, se envía un enlace de recuperación }
+
+  /auth/restablecer-clave:
+    post:
+      tags: [CU-02 Autenticación]
+      summary: Restablecer contraseña con el token recibido por correo
+      operationId: restablecerClave
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, clave]
+              properties:
+                token: { type: string }
+                clave: { type: string, format: password, minLength: 8 }
+      responses:
+        '204': { description: Contraseña actualizada }
+        '400': { $ref: '#/components/responses/Validacion' }
+
+  /auth/yo:
+    get:
+      tags: [CU-02 Autenticación]
+      summary: Usuario autenticado y si ya aceptó el consentimiento
+      operationId: usuarioActual
+      responses:
+        '200':
+          description: Usuario autenticado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Usuario'
+                  - type: object
+                    required: [consentimientoAceptado]
+                    properties:
+                      consentimientoAceptado: { type: boolean, example: true }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /auth/consentimiento:
+    post:
+      tags: [CU-02 Autenticación]
+      summary: Registrar el consentimiento de datos del empleado (RF-EMR-05)
+      operationId: aceptarConsentimiento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versionPolitica]
+              properties:
+                versionPolitica: { type: string, example: '1.0' }
+      responses:
+        '201': { description: Consentimiento registrado }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+
+  # ------------------------------------------------------------------ CU-02 Empresas
+  /empresas:
+    get:
+      tags: [CU-02 Empresas]
+      summary: Listar empresas (Administrador de la plataforma)
+      operationId: listarEmpresas
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+        - name: activa
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Página de empresas
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginado'
+                  - type: object
+                    properties:
+                      datos:
+                        type: array
+                        items: { $ref: '#/components/schemas/Empresa' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+    post:
+      tags: [CU-02 Empresas]
+      summary: Registrar empresa (UC-02.1)
+      description: |
+        Crea la configuración por defecto: tipo "prestaciones sociales" y reglas de
+        notificación según el perfil (RN-10), y el primer Administrador de RRHH.
+      operationId: registrarEmpresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmpresaNueva' }
+      responses:
+        '201':
+          description: Empresa registrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Empresa' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /empresas/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [CU-02 Empresas]
+      summary: Consultar empresa
+      operationId: obtenerEmpresa
+      responses:
+        '200':
+          description: Empresa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Empresa' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [CU-02 Empresas]
+      summary: Modificar empresa
+      operationId: modificarEmpresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmpresaCambios' }
+      responses:
+        '200':
+          description: Empresa modificada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Empresa' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+    delete:
+      tags: [CU-02 Empresas]
+      summary: Desactivar empresa (RN-14, eliminación lógica)
+      operationId: desactivarEmpresa
+      responses:
+        '204': { description: Empresa desactivada; su historial se conserva }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /empresas/{id}/tipos-anticipo:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [CU-02 Empresas]
+      summary: Consultar tipos de anticipo de la empresa
+      operationId: listarTiposAnticipo
+      responses:
+        '200':
+          description: Tipos de anticipo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TipoDeAnticipo' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+    put:
+      tags: [CU-02 Empresas]
+      summary: Configurar tipos de anticipo (RF-EMR-02)
+      description: Reemplaza la configuración. Las causales de PRESTACIONES son fijas (RN-06).
+      operationId: configurarTiposAnticipo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/TipoDeAnticipoConfig' }
+      responses:
+        '200':
+          description: Configuración guardada
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TipoDeAnticipo' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+
+  /empresas/{id}/reglas-notificacion:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [CU-02 Empresas]
+      summary: Consultar destinatarios por evento
+      operationId: listarReglasNotificacion
+      responses:
+        '200':
+          description: Reglas de notificación
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReglaDeNotificacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+    put:
+      tags: [CU-02 Empresas]
+      summary: Configurar destinatarios por evento (UC-02.2, RF-EMR-07 — Fase 2)
+      description: Ningún evento puede quedar sin destinatario (UC-02.2 flujo 2a → 400).
+      operationId: configurarReglasNotificacion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/ReglaDeNotificacionConfig' }
+      responses:
+        '200':
+          description: Reglas guardadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReglaDeNotificacion' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+
+  /empresas/{id}/usuarios:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [CU-02 Empresas]
+      summary: Listar usuarios de la empresa (RF-EMR-03)
+      operationId: listarUsuarios
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+        - name: rol
+          in: query
+          schema: { $ref: '#/components/schemas/Rol' }
+      responses:
+        '200':
+          description: Página de usuarios
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginado'
+                  - type: object
+                    properties:
+                      datos:
+                        type: array
+                        items: { $ref: '#/components/schemas/Usuario' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+    post:
+      tags: [CU-02 Empresas]
+      summary: Crear usuario de la empresa
+      operationId: crearUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioNuevo' }
+      responses:
+        '201':
+          description: Usuario creado; recibe un correo para definir su clave
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /empresas/{id}/usuarios/{usuarioId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: usuarioId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [CU-02 Empresas]
+      summary: Modificar rol o estado de un usuario
+      operationId: modificarUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rol: { $ref: '#/components/schemas/Rol' }
+                activo: { type: boolean }
+      responses:
+        '200':
+          description: Usuario modificado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    delete:
+      tags: [CU-02 Empresas]
+      summary: Desactivar usuario
+      operationId: desactivarUsuario
+      responses:
+        '204': { description: Usuario desactivado }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /auditoria:
+    get:
+      tags: [CU-02 Empresas]
+      summary: Consultar la auditoría con filtros (RF-EMR-08 — Fase 2)
+      operationId: consultarAuditoria
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+        - { name: accion, in: query, schema: { type: string } }
+        - { name: entidad, in: query, schema: { type: string } }
+        - { name: usuarioId, in: query, schema: { type: string, format: uuid } }
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Página de registros de auditoría
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginado'
+                  - type: object
+                    properties:
+                      datos:
+                        type: array
+                        items: { $ref: '#/components/schemas/RegistroDeAuditoria' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+
+  # ------------------------------------------------------------------ CU-03 Empleados
+  /empleados:
+    get:
+      tags: [CU-03 Empleados]
+      summary: Listar empleados de la empresa del usuario (paginado)
+      operationId: listarEmpleados
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+        - { name: buscar, in: query, description: Cédula o nombre, schema: { type: string } }
+        - { name: area, in: query, schema: { type: string } }
+        - { name: activo, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Página de empleados
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginado'
+                  - type: object
+                    properties:
+                      datos:
+                        type: array
+                        items: { $ref: '#/components/schemas/Empleado' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+    post:
+      tags: [CU-03 Empleados]
+      summary: Registrar empleado (UC-03.1)
+      description: Calcula la garantía y el saldo disponible al registrar (UC-03.3).
+      operationId: registrarEmpleado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmpleadoNuevo' }
+      responses:
+        '201':
+          description: Empleado registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Empleado' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /empleados/importar:
+    post:
+      tags: [CU-03 Empleados]
+      summary: Importar empleados desde CSV (UC-03.2, RF-EML-05 — Fase 2)
+      description: |
+        Columnas: `cedula,nombre,area,cargo,salario_integral,fecha_ingreso`.
+        Con `confirmar=false` devuelve la vista previa; con `confirmar=true` registra las filas válidas.
+      operationId: importarEmpleados
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo]
+              properties:
+                archivo: { type: string, format: binary }
+                confirmar: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Resultado de la validación o de la importación
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoImportacion' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+
+  /empleados/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [CU-03 Empleados]
+      summary: Consultar empleado (RRHH o el propio empleado, RF-EML-04)
+      operationId: obtenerEmpleado
+      responses:
+        '200':
+          description: Empleado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Empleado' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [CU-03 Empleados]
+      summary: Modificar empleado
+      description: Un cambio de salario o fecha de ingreso recalcula el saldo (RF-EML-06).
+      operationId: modificarEmpleado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmpleadoCambios' }
+      responses:
+        '200':
+          description: Empleado modificado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Empleado' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    delete:
+      tags: [CU-03 Empleados]
+      summary: Desactivar empleado (RN-14)
+      operationId: desactivarEmpleado
+      responses:
+        '204': { description: Empleado inactivo; su historial se conserva }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /empleados/{id}/saldos:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [CU-03 Empleados]
+      summary: Saldo disponible por tipo de anticipo (RN-02, RN-03)
+      operationId: obtenerSaldos
+      responses:
+        '200':
+          description: Saldos del empleado
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SaldoDisponible' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  # ------------------------------------------------------------------ CU-01 Solicitudes
+  /solicitudes:
+    get:
+      tags: [CU-01 Solicitudes]
+      summary: Listar solicitudes con filtros (paginado)
+      description: |
+        El empleado ve solo las suyas (RF-SOL-09). RRHH, Tesorería y Finanzas ven las de su empresa.
+      operationId: listarSolicitudes
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+        - name: estado
+          in: query
+          schema: { $ref: '#/components/schemas/EstadoSolicitud' }
+        - { name: tipoId, in: query, schema: { type: string, format: uuid } }
+        - { name: empleadoId, in: query, schema: { type: string, format: uuid } }
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Página de solicitudes
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginado'
+                  - type: object
+                    properties:
+                      datos:
+                        type: array
+                        items: { $ref: '#/components/schemas/SolicitudDeAnticipo' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+    post:
+      tags: [CU-01 Solicitudes]
+      summary: Crear solicitud en borrador con la planilla digital (UC-01.1, RF-SOL-01)
+      description: |
+        La respuesta incluye el saldo disponible y el monto aprobable ajustado (RN-04, RF-SOL-02)
+        para mostrarlos antes de enviar. Requiere consentimiento aceptado y saldo mayor que cero (RN-05).
+      operationId: crearSolicitud
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudNueva' }
+      responses:
+        '201':
+          description: Solicitud creada en BORRADOR
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolicitudConVistaPrevia' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '422': { $ref: '#/components/responses/ReglaDeNegocio' }
+
+  /solicitudes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [CU-01 Solicitudes]
+      summary: Consultar estatus y detalle de una solicitud (RF-SOL-09)
+      operationId: obtenerSolicitud
+      responses:
+        '200':
+          description: Solicitud con soportes e instrucción de pago
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolicitudDeAnticipo' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    patch:
+      tags: [CU-01 Solicitudes]
+      summary: Editar la planilla de una solicitud en BORRADOR
+      operationId: editarSolicitud
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                causal: { type: string, example: SALUD }
+                montoSolicitado: { $ref: '#/components/schemas/Monto' }
+      responses:
+        '200':
+          description: Borrador actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolicitudConVistaPrevia' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/TransicionInvalida' }
+
+  /solicitudes/{id}/soportes:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [CU-01 Solicitudes]
+      summary: Adjuntar un soporte (RF-SOL-03 — PDF, JPG o PNG, máximo 10 MB)
+      operationId: adjuntarSoporte
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [tipo, archivo]
+              properties:
+                tipo: { $ref: '#/components/schemas/TipoSoporte' }
+                archivo: { type: string, format: binary }
+      responses:
+        '201':
+          description: Soporte adjuntado y cifrado en reposo (RNF-03)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SoporteDocumental' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/TransicionInvalida' }
+        '413': { description: Archivo mayor a 10 MB }
+
+  /solicitudes/{id}/soportes/{soporteId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: soporteId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [CU-01 Solicitudes]
+      summary: Descargar un soporte (solo su dueño y RRHH de su empresa; queda auditado)
+      operationId: descargarSoporte
+      responses:
+        '200':
+          description: Contenido del archivo
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /solicitudes/{id}/enviar:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [CU-01 Solicitudes]
+      summary: Enviar y procesar automáticamente (UC-01.1 paso 4 y UC-01.2)
+      description: |
+        Valida causal (RN-06), soportes requeridos (RN-07) y saldo (RN-05); fija el monto aprobable
+        (RN-04). La solicitud nunca queda en ENVIADA: termina en EN_REVISION o RECHAZADA.
+        Falta de soportes → 422 y la solicitud sigue en BORRADOR (UC-01.1 flujo 3a).
+      operationId: enviarSolicitud
+      responses:
+        '200':
+          description: Solicitud procesada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolicitudDeAnticipo' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/TransicionInvalida' }
+        '422': { $ref: '#/components/responses/ReglaDeNegocio' }
+
+  /solicitudes/{id}/cancelar:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [CU-01 Solicitudes]
+      summary: Cancelar una solicitud en BORRADOR o EN_REVISION (RF-SOL-05)
+      operationId: cancelarSolicitud
+      responses:
+        '200':
+          description: Solicitud cancelada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolicitudDeAnticipo' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/TransicionInvalida' }
+
+  /solicitudes/{id}/decision:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [CU-01 Solicitudes]
+      summary: Aprobar o rechazar con motivo (UC-01.3, RN-08)
+      description: |
+        Al aprobar, el sistema emite la instrucción de pago y la solicitud pasa a PAGO_INSTRUIDO.
+        Rechazar exige `motivo`.
+      operationId: decidirSolicitud
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Decision' }
+      responses:
+        '200':
+          description: Decisión registrada y auditada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolicitudDeAnticipo' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/TransicionInvalida' }
+
+  /solicitudes/{id}/confirmacion-pago:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [CU-01 Solicitudes]
+      summary: Registrar la confirmación del pago o una incidencia (UC-01.4, RF-SOL-08)
+      operationId: confirmarPago
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmacionPago' }
+      responses:
+        '200':
+          description: Pago confirmado (PAGADA) o incidencia registrada (sigue en PAGO_INSTRUIDO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolicitudDeAnticipo' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/TransicionInvalida' }
+
+  # ------------------------------------------------------------------ CU-04
+  /notificaciones:
+    get:
+      tags: [CU-04 Notificaciones]
+      summary: Bandeja del usuario autenticado (RF-NOT-05)
+      operationId: listarNotificaciones
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+        - { name: leida, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Página de avisos y total de no leídos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginado'
+                  - type: object
+                    required: [noLeidas]
+                    properties:
+                      noLeidas: { type: integer, example: 3 }
+                      datos:
+                        type: array
+                        items: { $ref: '#/components/schemas/Notificacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /notificaciones/{id}/leida:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [CU-04 Notificaciones]
+      summary: Marcar como leída
+      operationId: marcarNotificacionLeida
+      responses:
+        '200':
+          description: Aviso actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notificacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /reportes/dashboard:
+    get:
+      tags: [CU-04 Reportes]
+      summary: Dashboard de solicitudes por estado y tipo (RF-REP-01)
+      operationId: obtenerDashboard
+      responses:
+        '200':
+          description: Conteos y montos agregados
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dashboard' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+
+  /reportes/anticipos:
+    get:
+      tags: [CU-04 Reportes]
+      summary: Datos por total, tipo, empleado, área y periodo (RF-REP-02 — Fase 2)
+      operationId: reporteAnticipos
+      parameters:
+        - name: agrupar
+          in: query
+          required: true
+          schema: { type: string, enum: [total, tipo, empleado, area] }
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+        - name: formato
+          in: query
+          schema: { type: string, enum: [json, pdf, xlsx], default: json }
+      responses:
+        '200':
+          description: Filas del reporte (o archivo si formato es pdf/xlsx)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FilaReporte' }
+            application/pdf: { schema: { type: string, format: binary } }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token emitido por /auth/login; expira en 60 minutos o menos (RNF-01).
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Pagina:
+      name: pagina
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    TamanoPagina:
+      name: tamanoPagina
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    Validacion:
+      description: Datos de entrada inválidos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            {
+              codigo: VALIDACION,
+              mensaje: Datos de entrada inválidos,
+              detalles: [{ campo: montoSolicitado, mensaje: Requerido }],
+            }
+    NoAutenticado:
+      description: Falta el token o es inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: NO_AUTENTICADO, mensaje: Autenticación requerida }
+    AccesoDenegado:
+      description: El rol no tiene permiso o el recurso es de otra empresa (RN-13)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: ACCESO_DENEGADO, mensaje: Acceso denegado }
+    NoEncontrado:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: NO_ENCONTRADO, mensaje: Recurso no encontrado }
+    Conflicto:
+      description: Duplicado (RIF, cédula o correo ya registrados)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            { codigo: DUPLICADO, mensaje: Ya existe un empleado con esa cédula en la empresa }
+    TransicionInvalida:
+      description: La acción no es válida en el estado actual de la solicitud
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            {
+              codigo: TRANSICION_INVALIDA,
+              mensaje: No se puede aprobar una solicitud en estado BORRADOR,
+            }
+    ReglaDeNegocio:
+      description: Una regla de negocio impide la operación
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            {
+              codigo: SOPORTES_INCOMPLETOS,
+              mensaje: 'Falta el soporte requerido: PRESUPUESTO',
+              detalles: { faltantes: [PRESUPUESTO] },
+            }
+
+  schemas:
+    Uuid: { type: string, format: uuid }
+    Monto:
+      type: string
+      pattern: '^\d+\.\d{2}$'
+      description: Monto decimal con dos cifras, exacto al céntimo (RNF-08).
+      example: '500.00'
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo: { type: string }
+        mensaje: { type: string }
+        detalles: {}
+    Paginado:
+      type: object
+      required: [datos, pagina, tamanoPagina, total]
+      properties:
+        datos: { type: array, items: {} }
+        pagina: { type: integer, example: 1 }
+        tamanoPagina: { type: integer, example: 20 }
+        total: { type: integer, example: 57 }
+
+    PerfilEmpresa: { type: string, enum: [GRANDE, PYME] }
+    Rol: { type: string, enum: [EMPLEADO, ADMIN_RRHH, TESORERIA, FINANZAS, ADMIN_PLATAFORMA] }
+    CodigoTipoAnticipo: { type: string, enum: [PRESTACIONES, JORNADA_EXTENDIDA, VIATICOS] }
+    TipoSoporte: { type: string, enum: [PLANILLA, PRESUPUESTO, FACTURA, RECIBO] }
+    CanalPago: { type: string, enum: [CONTABILIDAD, FIDEICOMISO] }
+    CanalNotificacion: { type: string, enum: [CORREO, APP] }
+    EstadoEnvio: { type: string, enum: [PENDIENTE, ENVIADO, FALLIDO] }
+    EventoDominio:
+      type: string
+      enum:
+        [
+          solicitud_en_revision,
+          solicitud_aprobada,
+          solicitud_rechazada,
+          solicitud_cancelada,
+          pago_confirmado,
+        ]
+    EstadoSolicitud:
+      type: string
+      enum: [BORRADOR, ENVIADA, EN_REVISION, APROBADA, RECHAZADA, CANCELADA, PAGO_INSTRUIDO, PAGADA]
+
+    Empresa:
+      type: object
+      required: [id, nombre, rif, perfil, moneda, activa]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        nombre: { type: string, example: Industrias Demo C.A. }
+        rif: { type: string, example: J-12345678-9 }
+        perfil: { $ref: '#/components/schemas/PerfilEmpresa' }
+        moneda: { type: string, example: VES }
+        activa: { type: boolean, example: true }
+    EmpresaNueva:
+      type: object
+      required: [nombre, rif, perfil, adminRrhh]
+      properties:
+        nombre: { type: string, maxLength: 200, example: Industrias Demo C.A. }
+        rif: { type: string, pattern: '^[JGVEP]-\d{8}-\d$', example: J-12345678-9 }
+        perfil: { $ref: '#/components/schemas/PerfilEmpresa' }
+        moneda: { type: string, default: VES, example: VES }
+        adminRrhh:
+          type: object
+          description: Primer Administrador de RRHH (UC-02.1 paso 3)
+          required: [email]
+          properties:
+            email: { type: string, format: email, example: rrhh@industrias-demo.demo }
+    EmpresaCambios:
+      type: object
+      properties:
+        nombre: { type: string, maxLength: 200 }
+        perfil: { $ref: '#/components/schemas/PerfilEmpresa' }
+        moneda: { type: string }
+
+    TipoDeAnticipo:
+      type: object
+      required: [id, empresaId, codigo, nombre, causalesPermitidas, soportesRequeridos, activo]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        empresaId: { $ref: '#/components/schemas/Uuid' }
+        codigo: { $ref: '#/components/schemas/CodigoTipoAnticipo' }
+        nombre: { type: string, example: Anticipo de prestaciones sociales }
+        baseLegal: { type: [string, 'null'], example: Art. 144 LOTTT }
+        topePorcentaje: { type: [string, 'null'], example: '75.00' }
+        topeMonto: { oneOf: [{ $ref: '#/components/schemas/Monto' }, { type: 'null' }] }
+        causalesPermitidas:
+          type: array
+          items: { type: string }
+          example: [VIVIENDA, LIBERACION_HIPOTECA, EDUCACION, SALUD]
+        soportesRequeridos:
+          type: array
+          items: { $ref: '#/components/schemas/TipoSoporte' }
+          example: [PLANILLA, PRESUPUESTO]
+        activo: { type: boolean, example: true }
+    TipoDeAnticipoConfig:
+      type: object
+      required: [codigo, activo]
+      properties:
+        codigo: { $ref: '#/components/schemas/CodigoTipoAnticipo' }
+        activo: { type: boolean }
+        topeMonto: { oneOf: [{ $ref: '#/components/schemas/Monto' }, { type: 'null' }] }
+        causalesPermitidas: { type: array, items: { type: string } }
+        soportesRequeridos: { type: array, items: { $ref: '#/components/schemas/TipoSoporte' } }
+
+    ReglaDeNotificacion:
+      type: object
+      required: [id, empresaId, evento, rolDestinatario, canal]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        empresaId: { $ref: '#/components/schemas/Uuid' }
+        evento: { $ref: '#/components/schemas/EventoDominio' }
+        rolDestinatario:
+          type: string
+          enum: [EMPLEADO_SOLICITANTE, ADMIN_RRHH, TESORERIA, FINANZAS]
+        canal: { $ref: '#/components/schemas/CanalNotificacion' }
+    ReglaDeNotificacionConfig:
+      type: object
+      required: [evento, rolDestinatario, canal]
+      properties:
+        evento: { $ref: '#/components/schemas/EventoDominio' }
+        rolDestinatario:
+          type: string
+          enum: [EMPLEADO_SOLICITANTE, ADMIN_RRHH, TESORERIA, FINANZAS]
+        canal: { $ref: '#/components/schemas/CanalNotificacion' }
+
+    Usuario:
+      type: object
+      required: [id, empresaId, empleadoId, email, rol, activo]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        empresaId: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        empleadoId: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        email: { type: string, format: email, example: rrhh@industrias-demo.demo }
+        rol: { $ref: '#/components/schemas/Rol' }
+        activo: { type: boolean, example: true }
+    UsuarioNuevo:
+      type: object
+      required: [email, rol]
+      properties:
+        email: { type: string, format: email }
+        rol: { $ref: '#/components/schemas/Rol' }
+        empleadoId: { $ref: '#/components/schemas/Uuid' }
+
+    RegistroDeAuditoria:
+      type: object
+      required: [id, accion, entidad, fechaHora]
+      properties:
+        id: { type: integer, example: 1024 }
+        usuarioId: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        accion: { type: string, example: CAMBIO_ESTADO }
+        entidad: { type: string, example: solicitud_anticipo }
+        entidadId: { type: [string, 'null'] }
+        detalle: { type: [object, 'null'] }
+        fechaHora: { type: string, format: date-time }
+
+    Empleado:
+      type: object
+      required: [id, empresaId, cedula, nombre, area, cargo, salarioIntegral, fechaIngreso, activo]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        empresaId: { $ref: '#/components/schemas/Uuid' }
+        cedula: { type: string, example: V-20111222 }
+        nombre: { type: string, example: Ana Pérez }
+        area: { type: string, example: Operaciones }
+        cargo: { type: string, example: Analista }
+        salarioIntegral: { $ref: '#/components/schemas/Monto' }
+        fechaIngreso: { type: string, format: date, example: '2023-01-16' }
+        activo: { type: boolean, example: true }
+    EmpleadoNuevo:
+      type: object
+      required: [cedula, nombre, area, cargo, salarioIntegral, fechaIngreso]
+      properties:
+        cedula: { type: string, pattern: '^[VE]-\d{6,9}$', example: V-20111222 }
+        nombre: { type: string, maxLength: 200, example: Ana Pérez }
+        area: { type: string, example: Operaciones }
+        cargo: { type: string, example: Analista }
+        salarioIntegral: { $ref: '#/components/schemas/Monto' }
+        fechaIngreso: { type: string, format: date, example: '2023-01-16' }
+        crearUsuario:
+          type: object
+          description: Opcional (UC-03.1 paso 3)
+          properties:
+            email: { type: string, format: email }
+    EmpleadoCambios:
+      type: object
+      properties:
+        nombre: { type: string }
+        area: { type: string }
+        cargo: { type: string }
+        salarioIntegral: { $ref: '#/components/schemas/Monto' }
+        fechaIngreso: { type: string, format: date }
+    ResultadoImportacion:
+      type: object
+      required: [confirmado, filasValidas, errores]
+      properties:
+        confirmado: { type: boolean, example: false }
+        filasValidas: { type: integer, example: 48 }
+        errores:
+          type: array
+          items:
+            type: object
+            required: [fila, mensaje]
+            properties:
+              fila: { type: integer, example: 7 }
+              campo: { type: string, example: cedula }
+              mensaje: { type: string, example: Cédula duplicada en la empresa }
+
+    SaldoDisponible:
+      type: object
+      required:
+        [
+          empleadoId,
+          tipoId,
+          garantiaAcumulada,
+          tope,
+          montoAnticipado,
+          montoComprometido,
+          montoDisponible,
+          fechaCalculo,
+        ]
+      example:
+        empleadoId: eeeeeeee-0000-4000-8000-000000000002
+        tipoId: aaaaaaaa-0000-4000-8000-000000000001
+        garantiaAcumulada: '1000.00'
+        tope: '750.00'
+        montoAnticipado: '300.00'
+        montoComprometido: '0.00'
+        montoDisponible: '450.00'
+        fechaCalculo: '2026-09-30T00:00:00Z'
+      properties:
+        empleadoId: { $ref: '#/components/schemas/Uuid' }
+        tipoId: { $ref: '#/components/schemas/Uuid' }
+        garantiaAcumulada: { allOf: [{ $ref: '#/components/schemas/Monto' }], example: '1000.00' }
+        tope: { allOf: [{ $ref: '#/components/schemas/Monto' }], example: '750.00' }
+        montoAnticipado: { allOf: [{ $ref: '#/components/schemas/Monto' }], example: '300.00' }
+        montoComprometido: { allOf: [{ $ref: '#/components/schemas/Monto' }], example: '0.00' }
+        montoDisponible: { allOf: [{ $ref: '#/components/schemas/Monto' }], example: '450.00' }
+        fechaCalculo: { type: string, format: date-time }
+
+    SolicitudNueva:
+      type: object
+      required: [tipoId, causal, montoSolicitado]
+      properties:
+        tipoId: { $ref: '#/components/schemas/Uuid' }
+        causal: { type: string, example: SALUD }
+        montoSolicitado: { allOf: [{ $ref: '#/components/schemas/Monto' }], example: '900.00' }
+    SolicitudDeAnticipo:
+      type: object
+      required:
+        [
+          id,
+          empresaId,
+          empleadoId,
+          tipoId,
+          causal,
+          montoSolicitado,
+          montoAprobable,
+          estado,
+          motivoRechazo,
+          fechaCreacion,
+          fechaActualizacion,
+        ]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        empresaId: { $ref: '#/components/schemas/Uuid' }
+        empleadoId: { $ref: '#/components/schemas/Uuid' }
+        tipoId: { $ref: '#/components/schemas/Uuid' }
+        causal: { type: string, example: SALUD }
+        montoSolicitado: { allOf: [{ $ref: '#/components/schemas/Monto' }], example: '900.00' }
+        montoAprobable:
+          oneOf: [{ $ref: '#/components/schemas/Monto' }, { type: 'null' }]
+          example: '750.00'
+        estado: { $ref: '#/components/schemas/EstadoSolicitud' }
+        motivoRechazo: { type: [string, 'null'], example: null }
+        fechaCreacion: { type: string, format: date-time }
+        fechaActualizacion: { type: string, format: date-time }
+        soportes:
+          type: array
+          items: { $ref: '#/components/schemas/SoporteDocumental' }
+        instruccionPago:
+          oneOf: [{ $ref: '#/components/schemas/InstruccionDePago' }, { type: 'null' }]
+    SolicitudConVistaPrevia:
+      example:
+        id: 5a1c2e9b-7d41-4c1e-9a63-2f0b8f1d4c11
+        empresaId: 11111111-1111-4111-8111-111111111111
+        empleadoId: eeeeeeee-0000-4000-8000-000000000001
+        tipoId: aaaaaaaa-0000-4000-8000-000000000001
+        causal: SALUD
+        montoSolicitado: '900.00'
+        montoAprobable: '750.00'
+        estado: BORRADOR
+        motivoRechazo: null
+        fechaCreacion: '2026-09-30T14:00:00Z'
+        fechaActualizacion: '2026-09-30T14:00:00Z'
+        soportes: []
+        instruccionPago: null
+        montoAjustado: true
+        saldo:
+          empleadoId: eeeeeeee-0000-4000-8000-000000000001
+          tipoId: aaaaaaaa-0000-4000-8000-000000000001
+          garantiaAcumulada: '1000.00'
+          tope: '750.00'
+          montoAnticipado: '0.00'
+          montoComprometido: '0.00'
+          montoDisponible: '750.00'
+          fechaCalculo: '2026-09-30T00:00:00Z'
+      allOf:
+        - $ref: '#/components/schemas/SolicitudDeAnticipo'
+        - type: object
+          required: [saldo, montoAjustado]
+          properties:
+            saldo: { $ref: '#/components/schemas/SaldoDisponible' }
+            montoAjustado:
+              type: boolean
+              description: true si el monto solicitado supera el disponible y se ajustó (RN-04)
+              example: true
+    SoporteDocumental:
+      type: object
+      required: [id, solicitudId, tipo, nombreArchivo, hash, fechaCarga]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        solicitudId: { $ref: '#/components/schemas/Uuid' }
+        tipo: { $ref: '#/components/schemas/TipoSoporte' }
+        nombreArchivo: { type: string, example: presupuesto-clinica.pdf }
+        hash:
+          {
+            type: string,
+            description: SHA-256,
+            example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08,
+          }
+        fechaCarga: { type: string, format: date-time }
+    InstruccionDePago:
+      type: object
+      required:
+        [id, solicitudId, monto, canal, fechaEmision, referenciaPago, fechaConfirmacion, incidencia]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        solicitudId: { $ref: '#/components/schemas/Uuid' }
+        monto: { $ref: '#/components/schemas/Monto' }
+        canal: { $ref: '#/components/schemas/CanalPago' }
+        fechaEmision: { type: string, format: date-time }
+        referenciaPago: { type: [string, 'null'], example: REF-0012345678 }
+        fechaConfirmacion: { type: [string, 'null'], format: date }
+        incidencia: { type: [string, 'null'] }
+    Decision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [APROBAR, RECHAZAR] }
+        motivo:
+          {
+            type: string,
+            description: Obligatorio al rechazar (RN-08),
+            example: El presupuesto está ilegible.,
+          }
+        canalPago:
+          allOf: [{ $ref: '#/components/schemas/CanalPago' }]
+          description: Canal de la instrucción de pago al aprobar (RF-SOL-07)
+    ConfirmacionPago:
+      type: object
+      required: [resultado]
+      properties:
+        resultado: { type: string, enum: [PAGADO, INCIDENCIA] }
+        referenciaPago:
+          { type: string, description: Obligatoria si resultado es PAGADO, example: REF-0012345678 }
+        fechaPago: { type: string, format: date, description: Obligatoria si resultado es PAGADO }
+        incidencia: { type: string, description: Obligatoria si resultado es INCIDENCIA }
+
+    Notificacion:
+      type: object
+      required:
+        [
+          id,
+          usuarioId,
+          solicitudId,
+          evento,
+          canal,
+          titulo,
+          mensaje,
+          estadoEnvio,
+          leida,
+          fechaCreacion,
+        ]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        usuarioId: { $ref: '#/components/schemas/Uuid' }
+        solicitudId: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        evento: { $ref: '#/components/schemas/EventoDominio' }
+        canal: { $ref: '#/components/schemas/CanalNotificacion' }
+        titulo: { type: string, example: Nueva solicitud lista para revisión }
+        mensaje: { type: string, example: Ana Pérez solicitó 900.00 VES (aprobable 750.00). }
+        estadoEnvio: { $ref: '#/components/schemas/EstadoEnvio' }
+        leida: { type: boolean, example: false }
+        fechaCreacion: { type: string, format: date-time }
+
+    Dashboard:
+      type: object
+      required: [porEstado, porTipo]
+      properties:
+        porEstado:
+          type: array
+          items:
+            type: object
+            required: [estado, cantidad, monto]
+            properties:
+              estado: { $ref: '#/components/schemas/EstadoSolicitud' }
+              cantidad: { type: integer, example: 12 }
+              monto: { $ref: '#/components/schemas/Monto' }
+        porTipo:
+          type: array
+          items:
+            type: object
+            required: [codigo, cantidad, monto]
+            properties:
+              codigo: { $ref: '#/components/schemas/CodigoTipoAnticipo' }
+              cantidad: { type: integer, example: 40 }
+              monto: { $ref: '#/components/schemas/Monto' }
+    FilaReporte:
+      type: object
+      required: [grupo, cantidad, montoSolicitado, montoPagado]
+      properties:
+        grupo: { type: string, example: Operaciones }
+        cantidad: { type: integer, example: 18 }
+        montoSolicitado: { $ref: '#/components/schemas/Monto' }
+        montoPagado: { $ref: '#/components/schemas/Monto' }
