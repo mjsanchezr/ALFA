@@ -1,0 +1,122 @@
+# Entorno completo de ALFA con un solo comando (RNF-12):
+#   docker compose up --build
+#
+# Servicios:
+#   web      http://localhost:8080        aplicación React (nginx)
+#   api      http://localhost:3000/api    API REST  ·  documentación en /api/docs
+#   worker   —                            worker de notificaciones (pg-boss)
+#   db       localhost:5432               PostgreSQL (usuario/clave/base: alfa)
+#   minio    http://localhost:9001        almacén de soportes S3 (consola; alfa / alfa-minio-secret)
+#   mailpit  http://localhost:8025        bandeja donde llegan los correos de prueba
+#   mock     http://localhost:4010        mock de la API generado desde docs/api/openapi.yaml
+#
+# Datos simulados:  docker compose run --rm api node dist/scripts/generar-datos.js --perfil demo
+# Empezar de cero:  docker compose down -v
+
+x-backend-env: &backend-env
+  NODE_ENV: development
+  DATABASE_URL: postgres://alfa:alfa@db:5432/alfa
+  JWT_SECRET: ${JWT_SECRET:-secreto-solo-para-desarrollo-local-cambiar-en-produccion}
+  JWT_EXPIRA_MINUTOS: 60
+  CORS_ORIGEN: http://localhost:8080
+  S3_ENDPOINT: http://minio:9000
+  S3_BUCKET: alfa-soportes
+  S3_ACCESS_KEY: alfa
+  S3_SECRET_KEY: alfa-minio-secret
+  SMTP_HOST: mailpit
+  SMTP_PORT: 1025
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: alfa
+      POSTGRES_PASSWORD: alfa
+      POSTGRES_DB: alfa
+    ports:
+      - '5432:5432'
+    volumes:
+      - datos-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U alfa -d alfa']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment: *backend-env
+    ports:
+      - '3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/api/salud || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ['node', 'dist/src/worker.js']
+    environment: *backend-env
+    depends_on:
+      api:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - '8080:80'
+    depends_on:
+      api:
+        condition: service_healthy
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: alfa
+      MINIO_ROOT_PASSWORD: alfa-minio-secret
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - datos-minio:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      sh -c "until mc alias set local http://minio:9000 alfa alfa-minio-secret; do sleep 1; done;
+             mc mb --ignore-existing local/alfa-soportes;
+             mc encrypt set sse-s3 local/alfa-soportes || true"
+    restart: 'no'
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '8025:8025'
+      - '1025:1025'
+
+  mock:
+    image: stoplight/prism:5
+    command: ['mock', '-h', '0.0.0.0', '/spec/openapi.yaml']
+    volumes:
+      - ./docs/api:/spec:ro
+    ports:
+      - '4010:4010'
+
+volumes:
+  datos-db:
+  datos-minio:
