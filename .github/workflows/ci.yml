@@ -111,7 +111,8 @@ jobs:
           curl -fsS http://localhost:8080/api/salud
           curl -fsS -o /dev/null http://localhost:8080/
           curl -fsS -o /dev/null http://localhost:3000/api/docs/
-          for i in $(seq 1 20); do curl -fsS -o /dev/null -H "Authorization: Bearer x" http://localhost:4010/notificaciones && break; sleep 2; done
+          for i in $(seq 1 60); do curl -fsS -o /dev/null -H "Authorization: Bearer x" http://localhost:4010/notificaciones && break; sleep 3; done
+          curl -fsS -o /dev/null -H "Authorization: Bearer x" http://localhost:4010/notificaciones
           docker compose ps worker --format '{{.State}}' | grep -q running
       - name: Generador de datos dentro del contenedor
         run: docker compose run --rm api node dist/scripts/generar-datos.js --perfil demo
