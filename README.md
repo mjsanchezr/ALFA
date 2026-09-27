@@ -122,6 +122,7 @@ ALFA/
 ├── frontend/                   # aplicación React
 ├── shared/                     # tipos y constantes de dominio compartidos
 ├── docs/
+│   ├── proyecto-alfa.md        # guía del proyecto (contenido de los documentos del curso)
 │   ├── api/openapi.yaml        # contratos entre módulos
 │   ├── modelo-de-datos.md      # diagrama ER y máquina de estados
 │   ├── guia-de-desarrollo.md   # cómo agregar funcionalidad
@@ -133,6 +134,7 @@ ALFA/
 
 ## Documentación
 
+- [Guía del proyecto](docs/proyecto-alfa.md) — el contenido del Brief, la Especificación de Requisitos y el Documento de Arquitectura en un solo lugar
 - [Guía de contribución y reglas para evitar conflictos](CONTRIBUTING.md) — **léela antes de tu primer PR**
 - [Guía de desarrollo](docs/guia-de-desarrollo.md)
 - [Modelo de datos y máquina de estados](docs/modelo-de-datos.md)

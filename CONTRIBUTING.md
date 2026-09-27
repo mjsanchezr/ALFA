@@ -15,14 +15,14 @@ develop ────●───●───●───●───●───
 feature/...   ●───●       ●───●              una rama por historia
 ```
 
-| Rama                                        | Para qué                                        | Quién fusiona                              | Cómo llega el código                      |
-| ------------------------------------------- | ----------------------------------------------- | ------------------------------------------ | ----------------------------------------- |
-| `main`                                      | Versiones entregadas (v1.0, v2.0, v3.0)         | **Solo Mario Sánchez** (Product Owner)     | PR desde `develop` (o `hotfix/*`)         |
-| `develop`                                   | Integración de todo el equipo                   | Cualquiera, con 1 aprobación y CI en verde | PR desde tu rama de historia              |
-| `feature/*`                                 | Una historia de usuario                         | —                                          | Tus commits                               |
-| `fix/*`                                     | Corrección de un error encontrado en develop    | —                                          | Tus commits                               |
-| `hotfix/*`                                  | Corrección urgente de algo ya entregado         | —                                          | PR directo a `main` (y luego a `develop`) |
-| `docs/*`, `test/*`, `refactor/*`, `chore/*` | Documentación, pruebas, refactor, mantenimiento | —                                          | Tus commits                               |
+| Rama                                        | Para qué                                        | Quién fusiona                                                                    | Cómo llega el código                      |
+| ------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- |
+| `main`                                      | Versiones entregadas (v1.0, v2.0, v3.0)         | **Solo Mario Sánchez** (Product Owner)                                           | PR desde `develop` (o `hotfix/*`)         |
+| `develop`                                   | Integración de todo el equipo                   | Cualquiera, con 1 aprobación y CI en verde (el PO puede fusionar sin aprobación) | PR desde tu rama de historia              |
+| `feature/*`                                 | Una historia de usuario                         | —                                                                                | Tus commits                               |
+| `fix/*`                                     | Corrección de un error encontrado en develop    | —                                                                                | Tus commits                               |
+| `hotfix/*`                                  | Corrección urgente de algo ya entregado         | —                                                                                | PR directo a `main` (y luego a `develop`) |
+| `docs/*`, `test/*`, `refactor/*`, `chore/*` | Documentación, pruebas, refactor, mantenimiento | —                                                                                | Tus commits                               |
 
 Protecciones configuradas en GitHub (no se pueden saltar):
 
@@ -30,6 +30,9 @@ Protecciones configuradas en GitHub (no se pueden saltar):
 - En `develop`, el PR necesita **1 aprobación** de otro integrante y **CI en verde**.
   Si subes commits nuevos después de la aprobación, hay que volver a aprobar.
 - En `main`, **solo Mario** puede fusionar.
+- **Excepción del Product Owner:** Mario (administrador del repositorio) puede fusionar sus
+  propios PR a `develop` sin esperar aprobación. Igual debe entrar por PR: tampoco él puede
+  hacer push directo. Para todos los demás, la aprobación es obligatoria.
 - No se permite `push --force` ni borrar `main` o `develop`.
 - El workflow _Reglas del PR_ rechaza el PR si la rama o el título no siguen el formato.
 
