@@ -1,14 +1,70 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { noImplementado } from '../../shared/http/errores';
-import { requerirRol } from '../../shared/middleware/autenticacion';
+import { CODIGOS_TIPO_ANTICIPO, PERFILES_EMPRESA, TIPOS_SOPORTE } from '@alfa/shared';
+import { noEncontrado, noImplementado } from '../../shared/http/errores';
+import { leerPaginacion } from '../../shared/http/paginacion';
+import { requerirRol, verificarMismaEmpresa } from '../../shared/middleware/autenticacion';
 import { esquemaClave } from './claves';
 import type { ContextoEmpresas } from './contexto';
 import { ServicioAutenticacion } from './servicio-autenticacion';
+import { ServicioGestionEmpresas } from './servicio-empresas';
 
 const pendiente = noImplementado('CU-02 Empresas');
 
-const esquemaEmail = z.email('Correo inválido').max(254);
+// Los correos se guardan en minúsculas para que el inicio de sesión no dependa de mayúsculas.
+const esquemaEmail = z.email('Correo inválido').max(254).toLowerCase();
+const esquemaMonto = z
+  .string()
+  .regex(/^\d{1,12}\.\d{2}$/, 'Monto con dos decimales, p. ej. "150.00"');
+const esquemaMoneda = z.string().regex(/^[A-Z]{3}$/, 'Código de moneda de 3 letras (ISO 4217)');
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Id de la URL. Un id mal formado se trata como inexistente (404). */
+export function idDeRuta(req: Request, nombre = 'id'): string {
+  const id = String(req.params[nombre]);
+  if (!UUID.test(id)) throw noEncontrado();
+  return id;
+}
+
+/** Id de empresa de la URL, verificando que el usuario pertenezca a ella (RN-13). */
+function empresaDeRuta(req: Request): string {
+  const id = idDeRuta(req);
+  verificarMismaEmpresa(req.usuario!, id);
+  return id;
+}
+
+const esquemaEmpresaNueva = z.object({
+  nombre: z.string().trim().min(1).max(200),
+  rif: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[JGVEP]-\d{8}-\d$/, 'RIF con formato J-12345678-9'),
+  perfil: z.enum(PERFILES_EMPRESA),
+  moneda: esquemaMoneda.default('VES'),
+  adminRrhh: z.object({ email: esquemaEmail }),
+});
+
+const esquemaEmpresaCambios = z
+  .object({
+    nombre: z.string().trim().min(1).max(200),
+    perfil: z.enum(PERFILES_EMPRESA),
+    moneda: esquemaMoneda,
+  })
+  .partial()
+  .strict();
+
+const esquemaTiposConfig = z
+  .array(
+    z.object({
+      codigo: z.enum(CODIGOS_TIPO_ANTICIPO),
+      activo: z.boolean(),
+      topeMonto: esquemaMonto.nullable().optional(),
+      causalesPermitidas: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
+      soportesRequeridos: z.array(z.enum(TIPOS_SOPORTE)).max(4).optional(),
+    }),
+  )
+  .max(CODIGOS_TIPO_ANTICIPO.length);
 
 /**
  * Rutas públicas de autenticación (RF-EMR-04, RF-EMR-05).
@@ -49,23 +105,57 @@ export function crearRutasAuthPrivadas(_ctx: ContextoEmpresas): Router {
 }
 
 /** CU-02 Gestión de empresas. Responsable: Marcel Garavito. */
-export function crearRutasEmpresas(_ctx: ContextoEmpresas): Router {
+export function crearRutasEmpresas(ctx: ContextoEmpresas): Router {
   const r = Router();
+  const empresas = new ServicioGestionEmpresas(ctx);
   const plataforma = requerirRol('ADMIN_PLATAFORMA');
   const rrhh = requerirRol('ADMIN_RRHH');
   const rrhhOPlataforma = requerirRol('ADMIN_RRHH', 'ADMIN_PLATAFORMA');
 
-  r.get('/', plataforma, pendiente);
-  r.post('/', plataforma, pendiente);
-  r.get('/:id', rrhhOPlataforma, pendiente);
-  r.put('/:id', plataforma, pendiente);
-  r.delete('/:id', plataforma, pendiente);
+  r.get('/', plataforma, async (req, res) => {
+    const { activa } = z.object({ activa: z.enum(['true', 'false']).optional() }).parse(req.query);
+    res.json(
+      await empresas.listar(
+        leerPaginacion(req.query),
+        activa === undefined ? undefined : activa === 'true',
+      ),
+    );
+  });
+
+  r.post('/', plataforma, async (req, res) => {
+    const datos = esquemaEmpresaNueva.parse(req.body);
+    res.status(201).json(await empresas.registrar(datos, req.usuario!));
+  });
+
+  r.get('/:id', rrhhOPlataforma, async (req, res) => {
+    res.json(await empresas.obtener(empresaDeRuta(req)));
+  });
+
+  r.put('/:id', plataforma, async (req, res) => {
+    const id = idDeRuta(req);
+    const cambios = esquemaEmpresaCambios.parse(req.body);
+    res.json(await empresas.modificar(id, cambios, req.usuario!));
+  });
+
+  r.delete('/:id', plataforma, async (req, res) => {
+    await empresas.desactivar(idDeRuta(req), req.usuario!);
+    res.status(204).end();
+  });
 
   // Cualquier usuario de la empresa consulta los tipos (el empleado elige uno al solicitar).
-  r.get('/:id/tipos-anticipo', pendiente);
-  r.put('/:id/tipos-anticipo', rrhh, pendiente);
+  r.get('/:id/tipos-anticipo', async (req, res) => {
+    res.json(await empresas.listarTipos(empresaDeRuta(req)));
+  });
 
-  r.get('/:id/reglas-notificacion', rrhh, pendiente);
+  r.put('/:id/tipos-anticipo', rrhh, async (req, res) => {
+    const id = empresaDeRuta(req);
+    const config = esquemaTiposConfig.parse(req.body);
+    res.json(await empresas.configurarTipos(id, config, req.usuario!));
+  });
+
+  r.get('/:id/reglas-notificacion', rrhh, async (req, res) => {
+    res.json(await empresas.listarReglas(empresaDeRuta(req)));
+  });
   r.put('/:id/reglas-notificacion', rrhh, pendiente); // Fase 2 (RF-EMR-07)
 
   r.get('/:id/usuarios', rrhhOPlataforma, pendiente);
