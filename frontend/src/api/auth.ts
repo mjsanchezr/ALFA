@@ -60,3 +60,13 @@ export const restablecerClave = (token: string, clave: string) =>
     method: 'POST',
     body: JSON.stringify({ token, clave }),
   });
+
+export type UsuarioActual = Usuario & { consentimientoAceptado: boolean };
+
+export const obtenerUsuarioActual = () => api<UsuarioActual>('/auth/yo');
+
+export const aceptarConsentimiento = (versionPolitica: string) =>
+  api<void>('/auth/consentimiento', {
+    method: 'POST',
+    body: JSON.stringify({ versionPolitica }),
+  });

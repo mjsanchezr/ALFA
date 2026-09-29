@@ -78,3 +78,10 @@ export type EstadoEnvio = (typeof ESTADOS_ENVIO)[number];
 
 /** Reintentos máximos de un correo antes de marcarlo como fallido (RF-NOT-06). */
 export const MAX_REINTENTOS_CORREO = 3;
+
+/**
+ * Versión vigente de la política de protección de datos que el empleado acepta
+ * antes de su primera solicitud (RF-EMR-05). Si la política cambia, se sube la
+ * versión y el empleado debe aceptarla de nuevo.
+ */
+export const VERSION_POLITICA_DATOS = '1.0';

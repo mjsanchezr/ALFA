@@ -1,12 +1,13 @@
 import { BusEnMemoria, type BusDeEventos } from './shared/eventos/bus';
-import { ServicioEmpresasMock, type ServicioEmpresas } from './modules/empresas';
+import { obtenerPool } from './shared/db/pool';
+import { ServicioEmpresasPg, type ServicioEmpresas } from './modules/empresas';
 import { ServicioEmpleadosMock, type ServicioEmpleados } from './modules/empleados';
 import { ServicioSolicitudesMock, type ServicioSolicitudes } from './modules/solicitudes';
 import { ServicioNotificacionesMock, type ServicioNotificaciones } from './modules/notificaciones';
 
 /**
  * Raíz de composición: aquí se decide qué implementación de cada contrato
- * se usa. En el Sprint 0 todos los módulos son mocks; cada responsable
+ * se usa. En el Sprint 0 todos los módulos eran mocks; cada responsable
  * reemplaza su mock por la implementación real cuando esté lista, sin
  * que los demás módulos cambien.
  */
@@ -21,7 +22,7 @@ export interface Dependencias {
 export function crearDependencias(sobrescribir: Partial<Dependencias> = {}): Dependencias {
   const deps: Dependencias = {
     bus: new BusEnMemoria(),
-    empresas: new ServicioEmpresasMock(),
+    empresas: new ServicioEmpresasPg(obtenerPool()), // CU-02: implementación real (Sprint 1)
     empleados: new ServicioEmpleadosMock(),
     solicitudes: new ServicioSolicitudesMock(),
     notificaciones: new ServicioNotificacionesMock(),

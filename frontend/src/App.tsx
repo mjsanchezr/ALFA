@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { MODULOS } from './modulos';
 import { Inicio } from './pages/Inicio';
+import { Consentimiento } from './pages/empresas/Consentimiento';
 import { Empresas } from './pages/empresas/Empresas';
 import { Ingresar } from './pages/empresas/Ingresar';
 import { RecuperarClave } from './pages/empresas/RecuperarClave';
@@ -17,6 +18,7 @@ export function App() {
         <Route path="ingresar" element={<Ingresar />} />
         <Route path="recuperar-clave" element={<RecuperarClave />} />
         <Route path="restablecer-clave" element={<RestablecerClave />} />
+        <Route path="consentimiento" element={<Consentimiento />} />
         {MODULOS.map((m) => (
           <Route
             key={m.codigo}

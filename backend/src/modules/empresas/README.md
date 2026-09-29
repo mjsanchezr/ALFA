@@ -9,8 +9,29 @@ consentimiento y auditoría. Dueño de `empresa`, `tipo_anticipo`, `regla_notifi
 - **Consume:** nada (es la base de los demás).
 - **Ofrece:** `ServicioEmpresas` (`contrato.ts`) — empresa, tipos, reglas por evento, usuarios
   por rol, consentimiento y registro de auditoría.
-- El middleware JWT, el control por rol y el aislamiento por empresa ya existen en
-  `backend/src/shared/middleware/autenticacion.ts`; falta el login real con bcrypt.
+- El middleware JWT, el control por rol y el aislamiento por empresa están en
+  `backend/src/shared/middleware/autenticacion.ts`.
+- `dependencias.ts` ya usa la implementación real (`ServicioEmpresasPg`). Para probar tu módulo
+  sin base de datos usa el mock: `crearDependencias({ empresas: new ServicioEmpresasMock() })`.
+
+### MVP implementado (Sprint 1)
+
+| Archivo                      | Qué hace                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `servicio.ts`                | `ServicioEmpresasPg`: el contrato para los demás módulos, incluida la auditoría    |
+| `servicio-autenticacion.ts`  | Login con bcrypt, recuperar y restablecer clave (enlace de un solo uso)            |
+| `servicio-empresas.ts`       | Registro con configuración por defecto, modificación, desactivación y tipos        |
+| `servicio-usuarios.ts`       | Usuarios y roles de la empresa; siempre queda un Administrador de RRHH activo      |
+| `servicio-consentimiento.ts` | `GET /auth/yo` y `POST /auth/consentimiento` (versión en `VERSION_POLITICA_DATOS`) |
+| `auditoria.ts`               | Escritura en `registro_auditoria` (inmutable, RNF-09)                              |
+| `claves.ts`, `correo.ts`     | bcrypt, tokens de restablecimiento y correos propios de CU-02                      |
+
+Acciones que CU-02 escribe en la auditoría: `LOGIN`, `LOGIN_FALLIDO`, `RECUPERAR_CLAVE`,
+`RESTABLECER_CLAVE`, `EMPRESA_REGISTRADA`, `EMPRESA_MODIFICADA`, `EMPRESA_DESACTIVADA`,
+`CAMBIO_CONFIG`, `USUARIO_CREADO`, `USUARIO_MODIFICADO`, `USUARIO_DESACTIVADO` y `CONSENTIMIENTO`.
+
+Pendiente de fases posteriores (siguen en `501`): `PUT /empresas/{id}/reglas-notificacion`
+(RF-EMR-07) y `GET /auditoria` (RF-EMR-08), en la Fase 2; 2FA (RF-EMR-09), en la Fase 3.
 
 | Sprint | Alcance                                                                                        |
 | ------ | ---------------------------------------------------------------------------------------------- |

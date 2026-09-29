@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { iniciarSesion } from '../../api/auth';
+import { iniciarSesion, obtenerUsuarioActual } from '../../api/auth';
 import { ErrorDeApi } from '../../api/cliente';
 import './empresas.css';
 
@@ -17,8 +17,11 @@ export function Ingresar() {
     setError(null);
     setEnviando(true);
     try {
-      await iniciarSesion(email, clave);
-      navegar('/');
+      const usuario = await iniciarSesion(email, clave);
+      // RF-EMR-05: el empleado acepta la política de datos antes de su primera solicitud.
+      const pendiente =
+        usuario.rol === 'EMPLEADO' && !(await obtenerUsuarioActual()).consentimientoAceptado;
+      navegar(pendiente ? '/consentimiento' : '/');
     } catch (err) {
       setError(err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA');
     } finally {
