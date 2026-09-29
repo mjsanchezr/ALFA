@@ -2,7 +2,7 @@ import { BusEnMemoria, type BusDeEventos } from './shared/eventos/bus';
 import { obtenerPool } from './shared/db/pool';
 import { ServicioEmpresasPg, type ServicioEmpresas } from './modules/empresas';
 import { ServicioEmpleadosMock, type ServicioEmpleados } from './modules/empleados';
-import { ServicioSolicitudesMock, type ServicioSolicitudes } from './modules/solicitudes';
+import { ServicioSolicitudesPg, type ServicioSolicitudes } from './modules/solicitudes';
 import { ServicioNotificacionesMock, type ServicioNotificaciones } from './modules/notificaciones';
 
 /**
@@ -24,7 +24,7 @@ export function crearDependencias(sobrescribir: Partial<Dependencias> = {}): Dep
     bus: new BusEnMemoria(),
     empresas: new ServicioEmpresasPg(obtenerPool()), // CU-02: implementación real (Sprint 1)
     empleados: new ServicioEmpleadosMock(),
-    solicitudes: new ServicioSolicitudesMock(),
+    solicitudes: new ServicioSolicitudesPg(obtenerPool()), // CU-01: implementación real (MVP)
     notificaciones: new ServicioNotificacionesMock(),
     ...sobrescribir,
   };

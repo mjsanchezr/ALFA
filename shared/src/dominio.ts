@@ -54,12 +54,23 @@ export const CAUSALES_PRESTACIONES = [
 ] as const;
 export type CausalPrestaciones = (typeof CAUSALES_PRESTACIONES)[number];
 
+/** Texto visible de cada causal de prestaciones (RN-06). */
+export const ETIQUETA_CAUSAL: Record<CausalPrestaciones, string> = {
+  VIVIENDA: 'Vivienda (construcción, adquisición, mejora o reparación)',
+  LIBERACION_HIPOTECA: 'Liberación de hipoteca',
+  EDUCACION: 'Educación',
+  SALUD: 'Atención médica y hospitalaria',
+};
+
 /** Tipos de soporte documental. */
 export const TIPOS_SOPORTE = ['PLANILLA', 'PRESUPUESTO', 'FACTURA', 'RECIBO'] as const;
 export type TipoSoporte = (typeof TIPOS_SOPORTE)[number];
 
 /** Soportes obligatorios del anticipo de prestaciones (RN-07). */
 export const SOPORTES_REQUERIDOS_PRESTACIONES: readonly TipoSoporte[] = ['PLANILLA', 'PRESUPUESTO'];
+
+/** Soportes que genera ALFA al enviar (la planilla, RN-07): el empleado no los adjunta. */
+export const SOPORTES_GENERADOS: readonly TipoSoporte[] = ['PLANILLA'];
 
 /** Restricciones de archivos de soporte (RF-SOL-03). */
 export const SOPORTE_MAX_BYTES = 10 * 1024 * 1024;

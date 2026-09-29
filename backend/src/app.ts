@@ -20,7 +20,12 @@ import {
   type EnviadorCorreo,
 } from './modules/empresas';
 import { crearRutasEmpleados } from './modules/empleados';
-import { crearRutasSolicitudes } from './modules/solicitudes';
+import {
+  Cifrador,
+  crearAlmacen,
+  crearRutasSolicitudes,
+  type AlmacenSoportes,
+} from './modules/solicitudes';
 import { crearRutasNotificaciones, crearRutasReportes } from './modules/notificaciones';
 
 export const RUTA_OPENAPI = path.resolve(__dirname, '../../docs/api/openapi.yaml');
@@ -36,6 +41,8 @@ function cargarOpenApi(): object | null {
 export interface Infraestructura {
   db?: Pool;
   correo?: EnviadorCorreo;
+  /** Dónde se guardan los soportes cifrados de CU-01 (S3, disco o memoria en pruebas). */
+  almacen?: AlmacenSoportes;
 }
 
 export function crearApp(
@@ -50,6 +57,14 @@ export function crearApp(
     deps,
     db: infra.db ?? obtenerPool(env.DATABASE_URL),
     correo: infra.correo ?? crearEnviadorSmtp(env),
+  };
+  // CU-01: soportes cifrados en reposo (RNF-03).
+  const cu01 = {
+    env,
+    deps,
+    db: cu02.db,
+    almacen: infra.almacen ?? crearAlmacen(env),
+    cifrador: Cifrador.desdeEntorno(env.SOPORTES_CLAVE, env.JWT_SECRET),
   };
   app.disable('x-powered-by');
   app.use(helmet());
@@ -84,7 +99,7 @@ export function crearApp(
   api.use('/empresas', crearRutasEmpresas(cu02));
   api.use('/auditoria', crearRutasAuditoria(cu02));
   api.use('/empleados', crearRutasEmpleados());
-  api.use('/solicitudes', crearRutasSolicitudes());
+  api.use('/solicitudes', crearRutasSolicitudes(cu01));
   api.use('/notificaciones', crearRutasNotificaciones());
   api.use('/reportes', crearRutasReportes());
 

@@ -130,6 +130,22 @@ export interface SolicitudDeAnticipo {
   fechaActualizacion: FechaIso;
   soportes?: SoporteDocumental[];
   instruccionPago?: InstruccionDePago | null;
+  /** Datos básicos del solicitante, para las bandejas de RRHH y Tesorería (los aporta CU-03). */
+  empleado?: ResumenEmpleado | null;
+}
+
+export interface ResumenEmpleado {
+  id: Uuid;
+  nombre: string;
+  cedula: string;
+  area: string;
+}
+
+/** Respuesta al crear o editar un borrador: el saldo y el ajuste se ven antes de enviar (RF-SOL-02). */
+export interface SolicitudConVistaPrevia extends SolicitudDeAnticipo {
+  saldo: SaldoDisponible;
+  /** true si lo solicitado supera el disponible y el monto aprobable se ajustó (RN-04). */
+  montoAjustado: boolean;
 }
 
 export interface Notificacion {
