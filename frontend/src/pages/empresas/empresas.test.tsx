@@ -118,6 +118,9 @@ describe('CU-02 pantalla de empresas', () => {
     iniciarComo({ rol: 'ADMIN_RRHH', empresaId: 'e1' });
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url === '/api/empresas/e1') return json(EMPRESA);
+      if (url.startsWith('/api/empresas/e1/usuarios')) {
+        return json({ datos: [], pagina: 1, tamanoPagina: 50, total: 0 });
+      }
       if (url === '/api/empresas/e1/tipos-anticipo' && init?.method === 'PUT') {
         return json([
           PRESTACIONES,

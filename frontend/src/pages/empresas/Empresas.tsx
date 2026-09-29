@@ -22,7 +22,7 @@ export function Empresas() {
   }
   if (usuario.rol === 'ADMIN_PLATAFORMA') return <AdministrarEmpresas />;
   if (usuario.rol === 'ADMIN_RRHH' && usuario.empresaId) {
-    return <MiEmpresa empresaId={usuario.empresaId} />;
+    return <MiEmpresa empresaId={usuario.empresaId} usuarioId={usuario.id} />;
   }
   return (
     <section className="modulo">

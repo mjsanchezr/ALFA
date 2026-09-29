@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Empresa, TipoDeAnticipo } from '@alfa/shared';
 import { ErrorDeApi } from '../../api/cliente';
+import { UsuariosEmpresa } from './UsuariosEmpresa';
 import { configurarTipos, listarTipos, obtenerEmpresa, type TipoConfig } from '../../api/empresas';
 
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
 /** Empresa del Administrador de RRHH y sus tipos de anticipo (RF-EMR-02). */
-export function MiEmpresa({ empresaId }: { empresaId: string }) {
+export function MiEmpresa({ empresaId, usuarioId }: { empresaId: string; usuarioId: string }) {
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
   const [tipos, setTipos] = useState<TipoDeAnticipo[]>([]);
   const [jornadaActiva, setJornadaActiva] = useState(false);
@@ -136,6 +137,13 @@ export function MiEmpresa({ empresaId }: { empresaId: string }) {
           Guardar configuración
         </button>
       </form>
+      {empresa && (
+        <UsuariosEmpresa
+          empresaId={empresaId}
+          perfil={empresa.perfil}
+          usuarioActualId={usuarioId}
+        />
+      )}
     </section>
   );
 }

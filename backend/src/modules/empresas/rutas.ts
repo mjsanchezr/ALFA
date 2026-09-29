@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { CODIGOS_TIPO_ANTICIPO, PERFILES_EMPRESA, TIPOS_SOPORTE } from '@alfa/shared';
+import { CODIGOS_TIPO_ANTICIPO, PERFILES_EMPRESA, ROLES, TIPOS_SOPORTE } from '@alfa/shared';
 import { noEncontrado, noImplementado } from '../../shared/http/errores';
 import { leerPaginacion } from '../../shared/http/paginacion';
 import { requerirRol, verificarMismaEmpresa } from '../../shared/middleware/autenticacion';
@@ -8,6 +8,7 @@ import { esquemaClave } from './claves';
 import type { ContextoEmpresas } from './contexto';
 import { ServicioAutenticacion } from './servicio-autenticacion';
 import { ServicioGestionEmpresas } from './servicio-empresas';
+import { ServicioUsuarios } from './servicio-usuarios';
 
 const pendiente = noImplementado('CU-02 Empresas');
 
@@ -51,6 +52,20 @@ const esquemaEmpresaCambios = z
     perfil: z.enum(PERFILES_EMPRESA),
     moneda: esquemaMoneda,
   })
+  .partial()
+  .strict();
+
+// ADMIN_PLATAFORMA no se asigna desde una empresa.
+const esquemaRolDeEmpresa = z.enum(['EMPLEADO', 'ADMIN_RRHH', 'TESORERIA', 'FINANZAS']);
+
+const esquemaUsuarioNuevo = z.object({
+  email: esquemaEmail,
+  rol: esquemaRolDeEmpresa,
+  empleadoId: z.string().regex(UUID, 'Id de empleado inválido').optional(),
+});
+
+const esquemaUsuarioCambios = z
+  .object({ rol: esquemaRolDeEmpresa, activo: z.boolean() })
   .partial()
   .strict();
 
@@ -108,6 +123,7 @@ export function crearRutasAuthPrivadas(_ctx: ContextoEmpresas): Router {
 export function crearRutasEmpresas(ctx: ContextoEmpresas): Router {
   const r = Router();
   const empresas = new ServicioGestionEmpresas(ctx);
+  const usuarios = new ServicioUsuarios(ctx);
   const plataforma = requerirRol('ADMIN_PLATAFORMA');
   const rrhh = requerirRol('ADMIN_RRHH');
   const rrhhOPlataforma = requerirRol('ADMIN_RRHH', 'ADMIN_PLATAFORMA');
@@ -158,10 +174,31 @@ export function crearRutasEmpresas(ctx: ContextoEmpresas): Router {
   });
   r.put('/:id/reglas-notificacion', rrhh, pendiente); // Fase 2 (RF-EMR-07)
 
-  r.get('/:id/usuarios', rrhhOPlataforma, pendiente);
-  r.post('/:id/usuarios', rrhhOPlataforma, pendiente);
-  r.put('/:id/usuarios/:usuarioId', rrhhOPlataforma, pendiente);
-  r.delete('/:id/usuarios/:usuarioId', rrhhOPlataforma, pendiente);
+  r.get('/:id/usuarios', rrhhOPlataforma, async (req, res) => {
+    const id = empresaDeRuta(req);
+    const { rol } = z.object({ rol: z.enum(ROLES).optional() }).parse(req.query);
+    res.json(await usuarios.listar(id, leerPaginacion(req.query), rol));
+  });
+
+  r.post('/:id/usuarios', rrhhOPlataforma, async (req, res) => {
+    const id = empresaDeRuta(req);
+    const datos = esquemaUsuarioNuevo.parse(req.body);
+    res.status(201).json(await usuarios.crear(id, datos, req.usuario!));
+  });
+
+  r.put('/:id/usuarios/:usuarioId', rrhhOPlataforma, async (req, res) => {
+    const id = empresaDeRuta(req);
+    const usuarioId = idDeRuta(req, 'usuarioId');
+    const cambios = esquemaUsuarioCambios.parse(req.body);
+    res.json(await usuarios.modificar(id, usuarioId, cambios, req.usuario!));
+  });
+
+  r.delete('/:id/usuarios/:usuarioId', rrhhOPlataforma, async (req, res) => {
+    const id = empresaDeRuta(req);
+    const usuarioId = idDeRuta(req, 'usuarioId');
+    await usuarios.modificar(id, usuarioId, { activo: false }, req.usuario!);
+    res.status(204).end();
+  });
   return r;
 }
 
