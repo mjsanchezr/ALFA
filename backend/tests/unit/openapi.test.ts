@@ -60,14 +60,18 @@ describe('contrato OpenAPI', () => {
     const app = appDePrueba();
     it.each(operaciones)('$metodo $ruta', async ({ ruta, metodo, publica }) => {
       const url = '/api' + ruta.replace(/\{[^}]+\}/g, UUID);
-      // La ruta existe si al menos un rol recibe algo distinto de 404.
-      const estados: number[] = [];
+      // La ruta existe si al menos un rol NO recibe el 404 de "ruta inexistente".
+      // (Un 404 de negocio, como "empresa no encontrada", sí cuenta como ruta existente.)
+      const existe: boolean[] = [];
       for (const rol of publica ? [null] : ROLES) {
         const req = request(app)[metodo](url);
         if (rol) req.set('Authorization', `Bearer ${tokenPara(rol)}`);
-        estados.push((await req).status);
+        const res = await req;
+        existe.push(
+          res.status !== 404 || !String(res.body?.mensaje).startsWith('No existe la ruta'),
+        );
       }
-      expect(estados.some((e) => e !== 404)).toBe(true);
+      expect(existe.some(Boolean)).toBe(true);
     });
   });
 });

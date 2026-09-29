@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router';
 import { MODULOS } from '../modulos';
+import { SesionUsuario } from '../pages/empresas/SesionUsuario';
 
 export function Layout() {
   return (
@@ -20,6 +21,7 @@ export function Layout() {
             ))}
           </ul>
         </nav>
+        <SesionUsuario />
       </header>
       <main className="contenido">
         <Outlet />
