@@ -1,11 +1,12 @@
 import { DESTINATARIOS_POR_DEFECTO, ETIQUETA_ROL } from '@alfa/shared';
 import { crearDependencias } from '../../src/dependencias';
 import { type ServicioNotificacionesMock } from '../../src/modules/notificaciones';
-import { type ServicioEmpresasMock } from '../../src/modules/empresas';
+import { ServicioEmpresasMock } from '../../src/modules/empresas';
 import { IDS, REGLAS_NOTIFICACION } from '../../src/shared/mocks/datos-fijos';
 
 describe('mocks de los módulos (contratos del Sprint 0)', () => {
-  const deps = crearDependencias();
+  // CU-02 ya usa su implementación real en dependencias.ts; aquí se prueba su mock.
+  const deps = crearDependencias({ empresas: new ServicioEmpresasMock() });
 
   describe('CU-03 saldos: datos de los casos de prueba de la sección 15.1', () => {
     it.each([

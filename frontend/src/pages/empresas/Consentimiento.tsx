@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { VERSION_POLITICA_DATOS } from '@alfa/shared';
+import { aceptarConsentimiento } from '../../api/auth';
+import { ErrorDeApi } from '../../api/cliente';
+import { useSesion } from './useSesion';
+import './empresas.css';
+
+/** Aceptación de la política de protección de datos (RF-EMR-05). */
+export function Consentimiento() {
+  const usuario = useSesion();
+  const navegar = useNavigate();
+  const [acepto, setAcepto] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!usuario) {
+    return (
+      <section className="modulo">
+        <h1>Política de protección de datos</h1>
+        <p>
+          <Link to="/ingresar">Inicia sesión</Link> para continuar.
+        </p>
+      </section>
+    );
+  }
+
+  async function aceptar() {
+    setError(null);
+    try {
+      await aceptarConsentimiento(VERSION_POLITICA_DATOS);
+      navegar('/');
+    } catch (err) {
+      setError(err instanceof ErrorDeApi ? err.message : 'No se pudo registrar tu aceptación');
+    }
+  }
+
+  return (
+    <section className="modulo">
+      <h1>Política de protección de datos</h1>
+      <p>
+        Versión {VERSION_POLITICA_DATOS}. Antes de tu primera solicitud necesitamos tu
+        consentimiento.
+      </p>
+      <ul>
+        <li>
+          ALFA trata tus datos laborales (cédula, cargo, salario, antigüedad) solo para calcular y
+          gestionar tus anticipos.
+        </li>
+        <li>Tus soportes se guardan cifrados y solo los ven tú y el área de RRHH de tu empresa.</li>
+        <li>Nadie de otra empresa puede ver tus datos.</li>
+        <li>
+          Cada consulta o cambio sensible queda registrado en una auditoría que no se puede borrar.
+        </li>
+      </ul>
+      <div className="formulario">
+        <label>
+          <span>
+            <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />{' '}
+            Leí y acepto la política de protección de datos
+          </span>
+        </label>
+        {error && (
+          <p className="mensaje-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="boton" type="button" disabled={!acepto} onClick={aceptar}>
+          Aceptar y continuar
+        </button>
+      </div>
+    </section>
+  );
+}

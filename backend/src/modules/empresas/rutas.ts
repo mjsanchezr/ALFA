@@ -7,6 +7,7 @@ import { requerirRol, verificarMismaEmpresa } from '../../shared/middleware/aute
 import { esquemaClave } from './claves';
 import type { ContextoEmpresas } from './contexto';
 import { ServicioAutenticacion } from './servicio-autenticacion';
+import { ServicioConsentimiento } from './servicio-consentimiento';
 import { ServicioGestionEmpresas } from './servicio-empresas';
 import { ServicioUsuarios } from './servicio-usuarios';
 
@@ -112,10 +113,21 @@ export function crearRutasAuthPublicas(ctx: ContextoEmpresas): Router {
   return r;
 }
 
-export function crearRutasAuthPrivadas(_ctx: ContextoEmpresas): Router {
+export function crearRutasAuthPrivadas(ctx: ContextoEmpresas): Router {
   const r = Router();
-  r.get('/yo', pendiente); // Sprint 1
-  r.post('/consentimiento', requerirRol('EMPLEADO'), pendiente); // Sprint 1
+  const consentimiento = new ServicioConsentimiento(ctx);
+
+  r.get('/yo', async (req, res) => {
+    res.json(await consentimiento.yo(req.usuario!));
+  });
+
+  r.post('/consentimiento', requerirRol('EMPLEADO'), async (req, res) => {
+    const { versionPolitica } = z
+      .object({ versionPolitica: z.string().trim().min(1).max(20) })
+      .parse(req.body);
+    await consentimiento.aceptar(req.usuario!, versionPolitica);
+    res.status(201).end();
+  });
   return r;
 }
 
