@@ -163,6 +163,23 @@ git status
 
 ¿Te perdiste? `git rebase --abort` deja todo como estaba antes de empezar.
 
+### PR apilados (una historia que depende de otra que aún no entra)
+
+Si la historia B necesita el código de la historia A, puedes abrir B con base en la rama de A
+(`feature/A` en vez de `develop`). El CI corre igual en ambos. Dos cuidados:
+
+1. **Fusiona en orden** (A y después B) y **antes de borrar la rama de A, cambia la base de B a
+   `develop`** (_Edit_ junto al título del PR). Si la rama base se borra primero, GitHub puede
+   cerrar B solo y no dejar reabrirlo.
+2. Como A entra con _squash_, la rama de B todavía trae el commit original de A y va a mostrar
+   conflictos. No los resuelvas a mano: deja en B solo sus propios commits.
+   ```bash
+   git fetch origin
+   git switch feature/B
+   git rebase --onto origin/develop <último-commit-de-A>   # el hash del commit de A en tu rama
+   git push --force-with-lease
+   ```
+
 ## 5. Mensajes de commit y títulos de PR
 
 Usamos [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) en español:
