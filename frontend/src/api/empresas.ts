@@ -1,4 +1,4 @@
-import type { Empresa, Paginado, PerfilEmpresa, TipoDeAnticipo } from '@alfa/shared';
+import type { Empresa, Paginado, PerfilEmpresa, TipoDeAnticipo, Usuario } from '@alfa/shared';
 import { api } from './cliente';
 
 /** Llamadas de CU-02 Empresas. Responsable: Marcel Garavito. */
@@ -29,4 +29,28 @@ export const configurarTipos = (empresaId: string, tipos: TipoConfig[]) =>
   api<TipoDeAnticipo[]>(`/empresas/${empresaId}/tipos-anticipo`, {
     method: 'PUT',
     body: JSON.stringify(tipos),
+  });
+
+export type RolDeEmpresa = 'EMPLEADO' | 'ADMIN_RRHH' | 'TESORERIA' | 'FINANZAS';
+
+export interface UsuarioNuevo {
+  email: string;
+  rol: RolDeEmpresa;
+  empleadoId?: string;
+}
+
+export const listarUsuarios = (empresaId: string, pagina = 1) =>
+  api<Paginado<Usuario>>(`/empresas/${empresaId}/usuarios?pagina=${pagina}&tamanoPagina=50`);
+
+export const crearUsuario = (empresaId: string, datos: UsuarioNuevo) =>
+  api<Usuario>(`/empresas/${empresaId}/usuarios`, { method: 'POST', body: JSON.stringify(datos) });
+
+export const modificarUsuario = (
+  empresaId: string,
+  usuarioId: string,
+  cambios: { rol?: RolDeEmpresa; activo?: boolean },
+) =>
+  api<Usuario>(`/empresas/${empresaId}/usuarios/${usuarioId}`, {
+    method: 'PUT',
+    body: JSON.stringify(cambios),
   });
