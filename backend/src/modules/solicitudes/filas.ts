@@ -54,7 +54,7 @@ export interface FilaSoporte {
   fecha_carga: Date;
 }
 
-export type Soporte = SoporteDocumental & { tipoMime: string; tamanoBytes: number };
+export type Soporte = SoporteDocumental;
 
 export const aSoporte = (f: FilaSoporte): Soporte => ({
   id: f.id,

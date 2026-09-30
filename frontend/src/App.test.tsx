@@ -36,9 +36,10 @@ describe('App', () => {
   });
 
   it('muestra la pantalla del módulo con su responsable', () => {
-    renderizar('/solicitudes');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Solicitudes de anticipo');
-    expect(screen.getByText('Mario Sánchez')).toBeInTheDocument();
+    // CU-03 sigue con la pantalla provisional hasta que su responsable la implemente.
+    renderizar('/empleados');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Empleados');
+    expect(screen.getByText('Miguel Gonzalez')).toBeInTheDocument();
   });
 
   it('muestra 404 en rutas desconocidas', () => {

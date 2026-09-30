@@ -9,6 +9,9 @@ import { RecuperarClave } from './pages/empresas/RecuperarClave';
 import { RestablecerClave } from './pages/empresas/RestablecerClave';
 import { ModuloPendiente } from './pages/ModuloPendiente';
 import { NoEncontrado } from './pages/NoEncontrado';
+import { DetalleSolicitud } from './pages/solicitudes/DetalleSolicitud';
+import { NuevaSolicitud } from './pages/solicitudes/NuevaSolicitud';
+import { Solicitudes } from './pages/solicitudes/Solicitudes';
 
 export function App() {
   return (
@@ -23,9 +26,19 @@ export function App() {
           <Route
             key={m.codigo}
             path={m.ruta}
-            element={m.codigo === 'CU-02' ? <Empresas /> : <ModuloPendiente modulo={m} />}
+            element={
+              m.codigo === 'CU-02' ? (
+                <Empresas />
+              ) : m.codigo === 'CU-01' ? (
+                <Solicitudes />
+              ) : (
+                <ModuloPendiente modulo={m} />
+              )
+            }
           />
         ))}
+        <Route path="solicitudes/nueva" element={<NuevaSolicitud />} />
+        <Route path="solicitudes/:id" element={<DetalleSolicitud />} />
         <Route path="*" element={<NoEncontrado />} />
       </Route>
     </Routes>

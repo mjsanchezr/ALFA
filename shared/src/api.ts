@@ -101,6 +101,8 @@ export interface SoporteDocumental {
   solicitudId: Uuid;
   tipo: TipoSoporte;
   nombreArchivo: string;
+  tipoMime: string;
+  tamanoBytes: number;
   hash: string;
   fechaCarga: FechaIso;
 }
