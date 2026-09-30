@@ -4,8 +4,8 @@
 name: CI
 
 on:
+  # Todos los PR, incluidos los apilados (cuya base es otra rama de historia).
   pull_request:
-    branches: [develop, main]
   push:
     branches: [develop, main]
   workflow_dispatch:
