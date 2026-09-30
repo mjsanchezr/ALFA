@@ -685,6 +685,10 @@ paths:
     post:
       tags: [CU-01 Solicitudes]
       summary: Adjuntar un soporte (RF-SOL-03 — PDF, JPG o PNG, máximo 10 MB)
+      description: |
+        Solo el dueño, en BORRADOR. El tipo real se detecta por el contenido del archivo.
+        `PLANILLA` no se adjunta: ALFA la genera al enviar (RN-07). El archivo se guarda
+        cifrado con AES-256-GCM (RNF-03).
       operationId: adjuntarSoporte
       requestBody:
         required: true
@@ -727,6 +731,16 @@ paths:
             image/png: { schema: { type: string, format: binary } }
         '403': { $ref: '#/components/responses/AccesoDenegado' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
+
+    delete:
+      tags: [CU-01 Solicitudes]
+      summary: Quitar un soporte de una solicitud en BORRADOR
+      operationId: eliminarSoporte
+      responses:
+        '204': { description: Soporte eliminado }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/TransicionInvalida' }
 
   /solicitudes/{id}/enviar:
     parameters:
@@ -1260,6 +1274,17 @@ components:
           items: { $ref: '#/components/schemas/SoporteDocumental' }
         instruccionPago:
           oneOf: [{ $ref: '#/components/schemas/InstruccionDePago' }, { type: 'null' }]
+        empleado:
+          description: Datos básicos del solicitante (los aporta CU-03). Solo para RRHH, Tesorería y Finanzas.
+          oneOf: [{ $ref: '#/components/schemas/ResumenEmpleado' }, { type: 'null' }]
+    ResumenEmpleado:
+      type: object
+      required: [id, nombre, cedula, area]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        nombre: { type: string, example: Ana Pérez }
+        cedula: { type: string, example: V-20111222 }
+        area: { type: string, example: Operaciones }
     SolicitudConVistaPrevia:
       example:
         id: 5a1c2e9b-7d41-4c1e-9a63-2f0b8f1d4c11
@@ -1303,6 +1328,9 @@ components:
         solicitudId: { $ref: '#/components/schemas/Uuid' }
         tipo: { $ref: '#/components/schemas/TipoSoporte' }
         nombreArchivo: { type: string, example: presupuesto-clinica.pdf }
+        tipoMime:
+          { type: string, enum: [application/pdf, image/jpeg, image/png], example: application/pdf }
+        tamanoBytes: { type: integer, maximum: 10485760, example: 184320 }
         hash:
           {
             type: string,

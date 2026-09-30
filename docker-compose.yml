@@ -23,6 +23,8 @@ x-backend-env: &backend-env
   S3_BUCKET: alfa-soportes
   S3_ACCESS_KEY: alfa
   S3_SECRET_KEY: alfa-minio-secret
+  # Clave de cifrado de soportes SOLO para desarrollo local (RNF-03)
+  SOPORTES_CLAVE: ${SOPORTES_CLAVE:-6b1f0d7a3c2e4f5a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a}
   SMTP_HOST: mailpit
   SMTP_PORT: 1025
 

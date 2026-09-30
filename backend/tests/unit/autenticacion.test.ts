@@ -58,7 +58,7 @@ describe('autenticación y control por rol', () => {
       .patch(ruta)
       .set('Authorization', `Bearer ${tokenPara('ADMIN_RRHH')}`);
     expect(tesoreria.status).toBe(403);
-    expect(rrhh.status).toBe(501); // permitido; pendiente de implementar en CU-01
+    expect(rrhh.status).toBe(400); // pasa el control de rol; falla la validación del cuerpo vacío
   });
 
   it('requerirRol sin usuario autenticado responde 401', async () => {
