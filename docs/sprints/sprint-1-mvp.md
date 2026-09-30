@@ -20,10 +20,10 @@ Estado al 30 de septiembre de 2026.
 | #10   | CU-02 Registrar, modificar, desactivar y consultar empresas       | Marcel      | ✅ En `develop` (#17)              |
 | #11   | CU-02 Usuarios y roles de la empresa                              | Marcel      | ✅ En `develop` (#18)              |
 | #12   | CU-02 Consentimiento de datos y auditoría                         | Marcel      | ✅ En `develop` (#19)              |
-| #14   | CU-01 Solicitud en borrador con planilla digital                  | Mario       | 🔍 En revisión (#28, #29)          |
-| #21   | CU-01 Soportes y envío con procesamiento automático               | Mario       | 🔍 En revisión (#28, #29)          |
-| #22   | CU-01 Bandeja de RRHH: aprobar o rechazar con instrucción de pago | Mario       | 🔍 En revisión (#28, #29)          |
-| #23   | CU-01 Confirmación de pago e historial de solicitudes             | Mario       | 🔍 En revisión (#28, #29)          |
+| #14   | CU-01 Solicitud en borrador con planilla digital                  | Mario       | ✅ En `develop` (#28, #29)         |
+| #21   | CU-01 Soportes y envío con procesamiento automático               | Mario       | ✅ En `develop` (#28, #29)         |
+| #22   | CU-01 Bandeja de RRHH: aprobar o rechazar con instrucción de pago | Mario       | ✅ En `develop` (#28, #29)         |
+| #23   | CU-01 Confirmación de pago e historial de solicitudes             | Mario       | ✅ En `develop` (#28, #29)         |
 | #13   | CU-03 Registrar, modificar, desactivar y consultar empleados      | Miguel      | ⏳ Pendiente                       |
 | #24   | CU-03 Cálculo de garantía y saldo disponible                      | Miguel      | ⏳ Pendiente — **bloquea la demo** |
 | #25   | CU-04 Bandeja de avisos en la aplicación                          | José        | ⏳ Pendiente                       |
@@ -39,7 +39,7 @@ Estado al 30 de septiembre de 2026.
    CU-01 ya entrega `montosPorEmpleado` (pagado y comprometido reales) para ese cálculo.
 2. **#25 (CU-04, avisos).** CU-01 ya publica los cinco eventos en el bus. Falta que CU-04
    cree los avisos según las reglas de cada empresa.
-3. **Fusión en orden** de los PR de CU-01: #20 → #28 → #29.
+3. ~~Fusión en orden de los PR de CU-01: #20 → #28 → #29.~~ Hecho el 30 de septiembre.
 
 ## Iteración 2 (semanas 5 a 12, entrega v2.0)
 
