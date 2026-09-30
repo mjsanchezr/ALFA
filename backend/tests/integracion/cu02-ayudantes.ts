@@ -33,9 +33,19 @@ export async function crearBdTemporal(): Promise<BdTemporal> {
   url.pathname = `/${nombre}`;
   await migrar(url.toString(), () => undefined);
   const pool = new Pool({ connectionString: url.toString(), max: 5 });
+  // Al borrar la base con FORCE, PostgreSQL corta las conexiones que sigan abiertas
+  // (57P01). Sin un manejador de "error", ese corte tumba la suite completa en CI
+  // aunque todas las pruebas hayan pasado. Las consultas que fallen siguen fallando.
+  let cerrando = false;
+  const ignorarAlCerrar = (err: Error) => {
+    if (!cerrando) throw err;
+  };
+  pool.on('error', ignorarAlCerrar);
+  pool.on('connect', (cliente) => cliente.on('error', ignorarAlCerrar));
   return {
     pool,
     async cerrar() {
+      cerrando = true;
       await pool.end();
       await admin.query(`DROP DATABASE IF EXISTS ${nombre} WITH (FORCE)`);
       await admin.end();
