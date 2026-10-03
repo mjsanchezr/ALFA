@@ -1,10 +1,10 @@
-import { Router, Request, Response } from "express";
-import { ServicioSaldos } from "./servicioSaldos";
+import { Router, Request, Response } from 'express';
+import { ServicioSaldos } from './servicioSaldos';
 
 export function crearRutasSaldos(servicioSaldos: ServicioSaldos): Router {
   const router = Router();
 
-  router.get("/empleados/:id/saldos", async (req: Request, res: Response) => {
+  router.get('/empleados/:id/saldos', async (req: Request, res: Response) => {
     try {
       const id = req.params.id as string;
       const saldoInfo = await servicioSaldos.obtenerSaldo(id);
@@ -24,10 +24,14 @@ export function crearRutasSaldos(servicioSaldos: ServicioSaldos): Router {
         },
       });
     } catch (error: any) {
-      if (error.message === "EMPLEADO_NO_ENCONTRADO") {
-        return res.status(404).json({ ok: false, codigo: "EMPLEADO_NO_ENCONTRADO", mensaje: "El empleado no existe." });
+      if (error.message === 'EMPLEADO_NO_ENCONTRADO') {
+        return res
+          .status(404)
+          .json({ ok: false, codigo: 'EMPLEADO_NO_ENCONTRADO', mensaje: 'El empleado no existe.' });
       }
-      return res.status(500).json({ ok: false, codigo: "ERROR_INTERNO", mensaje: "Error al calcular el saldo." });
+      return res
+        .status(500)
+        .json({ ok: false, codigo: 'ERROR_INTERNO', mensaje: 'Error al calcular el saldo.' });
     }
   });
 
