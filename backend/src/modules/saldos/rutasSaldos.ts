@@ -1,4 +1,5 @@
-import { Router, Request, Response } from 'express';
+import type { Request, Response } from 'express';
+import { Router } from 'express';
 import { ServicioSaldos } from './servicioSaldos';
 
 export function crearRutasSaldos(servicioSaldos: ServicioSaldos): Router {
@@ -23,8 +24,9 @@ export function crearRutasSaldos(servicioSaldos: ServicioSaldos): Router {
           centimos: saldoInfo,
         },
       });
-    } catch (error: any) {
-      if (error.message === 'EMPLEADO_NO_ENCONTRADO') {
+    } catch (error: unknown) {
+      const err = error as Error;
+      if (err.message === 'EMPLEADO_NO_ENCONTRADO') {
         return res
           .status(404)
           .json({ ok: false, codigo: 'EMPLEADO_NO_ENCONTRADO', mensaje: 'El empleado no existe.' });

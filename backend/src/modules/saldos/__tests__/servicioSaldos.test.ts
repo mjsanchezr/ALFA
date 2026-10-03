@@ -2,6 +2,7 @@ import { describe, test, expect, beforeEach, jest } from '@jest/globals';
 import { ServicioSaldos } from '../servicioSaldos';
 
 describe('CU-03: ServicioSaldos - Pruebas Unitarias', () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let depsMock: any;
   let servicio: ServicioSaldos;
 
