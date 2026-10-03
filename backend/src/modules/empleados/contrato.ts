@@ -1,21 +1,50 @@
 import type { Empleado, SaldoDisponible } from '@alfa/shared';
 
+export interface CrearEmpleadoDTO {
+  empresaId: string;
+  cedula: string;
+  nombre: string;
+  area: string;
+  cargo: string;
+  salarioIntegralCentimos: number;
+  fechaIngreso: Date;
+}
+
+export interface ModificarEmpleadoDTO {
+  nombre?: string;
+  area?: string;
+  cargo?: string;
+  salarioIntegralCentimos?: number;
+}
+
+export interface FiltrosListadoEmpleados {
+  empresaId: string;
+  busqueda?: string; // Búsqueda por cédula o nombre
+  area?: string;
+  pagina?: number;
+  limite?: number;
+}
+
+export interface ResultadoPaginado<T> {
+  datos: T[];
+  total: number;
+  pagina: number;
+  limite: number;
+}
+
 /**
  * Contrato de CU-03 Empleados hacia los demás módulos.
- * Responsable: Miguel Gonzalez.
- * Consumidores: CU-01 Solicitudes (saldo disponible para fijar el monto aprobable).
  */
 export interface ServicioEmpleados {
+  registrarEmpleado(dto: CrearEmpleadoDTO): Promise<Empleado>;
+  modificarEmpleado(empresaId: string, empleadoId: string, dto: ModificarEmpleadoDTO): Promise<Empleado>;
+  desactivarEmpleado(empresaId: string, empleadoId: string): Promise<Empleado>;
+  listarEmpleados(filtros: FiltrosListadoEmpleados): Promise<ResultadoPaginado<Empleado>>;
   obtenerEmpleado(empresaId: string, empleadoId: string): Promise<Empleado | null>;
-  /** Saldo precalculado (sección 11.6). null si el empleado no tiene saldo para ese tipo. */
   obtenerSaldo(
     empresaId: string,
     empleadoId: string,
     tipoId: string,
   ): Promise<SaldoDisponible | null>;
-  /**
-   * Recalcula y guarda el saldo (UC-03.3). CU-01 lo invoca en cada cambio
-   * de estado que afecte lo pagado o lo comprometido (RN-03).
-   */
-  recalcularSaldo(empresaId: string, empleadoId: string, tipoId: string): Promise<SaldoDisponible>;
+  recalcularSaldo(empresaId: string, empleadoId: string, tipoId: string): Promise<void>;
 }
