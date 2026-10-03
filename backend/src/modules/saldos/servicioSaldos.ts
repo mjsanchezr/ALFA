@@ -11,10 +11,14 @@ export interface GarantiaYSaldo {
 
 export interface DependenciasSaldos {
   empleados: {
-    obtenerPorId(id: string): Promise<{ id: string; salarioMensualCentimos: number; fechaIngreso: Date } | null>;
+    obtenerPorId(
+      id: string,
+    ): Promise<{ id: string; salarioMensualCentimos: number; fechaIngreso: Date } | null>;
   };
   solicitudes: {
-    montosPorEmpleado(empleadoId: string): Promise<{ pagadoCentimos: number; comprometidoCentimos: number }>;
+    montosPorEmpleado(
+      empleadoId: string,
+    ): Promise<{ pagadoCentimos: number; comprometidoCentimos: number }>;
   };
 }
 
@@ -51,15 +55,22 @@ export class ServicioSaldos {
   async obtenerSaldo(empleadoId: string): Promise<GarantiaYSaldo> {
     const empleado = await this.deps.empleados.obtenerPorId(empleadoId);
     if (!empleado) {
-      throw new Error("EMPLEADO_NO_ENCONTRADO");
+      throw new Error('EMPLEADO_NO_ENCONTRADO');
     }
 
     const antiguedadMeses = this.calcularAntiguedadMeses(empleado.fechaIngreso);
-    const garantiaCentimos = this.calcularGarantia(empleado.salarioMensualCentimos, antiguedadMeses);
+    const garantiaCentimos = this.calcularGarantia(
+      empleado.salarioMensualCentimos,
+      antiguedadMeses,
+    );
     const topeCentimos = Math.round(garantiaCentimos * 0.75);
 
-    const { pagadoCentimos, comprometidoCentimos } = await this.deps.solicitudes.montosPorEmpleado(empleadoId);
-    const saldoDisponibleCentimos = Math.max(0, topeCentimos - pagadoCentimos - comprometidoCentimos);
+    const { pagadoCentimos, comprometidoCentimos } =
+      await this.deps.solicitudes.montosPorEmpleado(empleadoId);
+    const saldoDisponibleCentimos = Math.max(
+      0,
+      topeCentimos - pagadoCentimos - comprometidoCentimos,
+    );
 
     return {
       empleadoId,
