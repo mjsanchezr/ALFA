@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { Router } from 'express';
-import { ServicioSaldos } from './servicioSaldos';
+import type { ServicioSaldos } from './servicioSaldos';
 
 export function crearRutasSaldos(servicioSaldos: ServicioSaldos): Router {
   const router = Router();
