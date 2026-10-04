@@ -14,15 +14,15 @@ import { COLA_CORREOS } from './contrato';
 
 export interface DependenciasServicio {
   empresas?: {
-    listarReglas?: (empresaId: string, evento?: any) => Promise<unknown>;
+    listarReglas?: (empresaId: string, evento?: unknown) => Promise<unknown>;
     obtenerPerfil?: (empresaId: string) => Promise<unknown>;
     obtenerEmpresa?: (empresaId: string) => Promise<unknown>;
     obtenerUsuarioDeEmpleado?: (empresaId: string, empleadoId: string) => Promise<unknown>;
     obtenerUsuarioPorEmpleado?: (empresaId: string, empleadoId: string) => Promise<unknown>;
-    listarUsuariosPorRol?: (empresaId: string, rol?: any) => Promise<unknown>;
-    obtenerUsuariosPorRol?: (empresaId: string, rol?: any) => Promise<unknown>;
-    [key: string]: any;
-  } | Record<string, any>;
+    listarUsuariosPorRol?: (empresaId: string, rol?: unknown) => Promise<unknown>;
+    obtenerUsuariosPorRol?: (empresaId: string, rol?: unknown) => Promise<unknown>;
+    [key: string]: unknown;
+  } | Record<string, unknown>;
 }
 
 interface BossClient {
