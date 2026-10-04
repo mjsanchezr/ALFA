@@ -10,7 +10,12 @@ import type {
 
 export class ServicioNotificacionesMock implements ServicioNotificaciones {
   public notificaciones: Notificacion[] = [];
-  public recibidos: Array<{ evento: string; solicitudId?: string; datos?: unknown }> = [];
+  public recibidos: Array<{
+    evento: string;
+    solicitudId?: string;
+    datos?: unknown;
+    [key: string]: unknown;
+  }> = [];
 
   registrarSuscriptores(bus: BusDeEventos): void {
     const eventos: EventoDominio[] = [
@@ -23,17 +28,24 @@ export class ServicioNotificacionesMock implements ServicioNotificaciones {
 
     for (const nombreEvento of eventos) {
       bus.suscribir(nombreEvento, async (datos: unknown) => {
-        const payload = datos as Record<string, unknown> | undefined;
-        const solicitudObj = payload?.solicitud as Record<string, unknown> | undefined;
+        const payload =
+          datos && typeof datos === 'object'
+            ? (datos as Record<string, unknown>)
+            : {};
+        const solicitudObj = payload.solicitud as
+          | Record<string, unknown>
+          | undefined;
+
         const solicitudId =
-          (payload?.solicitudId as string) ||
-          (payload?.solicitud_id as string) ||
+          (payload.solicitudId as string) ||
+          (payload.solicitud_id as string) ||
           (solicitudObj?.id as string) ||
           (solicitudObj?.solicitudId as string) ||
-          (typeof payload?.solicitud === 'string' ? payload.solicitud : undefined) ||
-          (payload?.id as string);
+          (typeof payload.solicitud === 'string' ? payload.solicitud : undefined) ||
+          (payload.id as string);
 
         this.recibidos.push({
+          ...payload,
           evento: nombreEvento,
           solicitudId,
           datos,
