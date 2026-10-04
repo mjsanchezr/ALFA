@@ -4,14 +4,6 @@ import { MAX_REINTENTOS_CORREO } from '@alfa/shared';
 import { cargarEnv } from './config/env';
 import { COLA_CORREOS, type TrabajoCorreo } from './modules/notificaciones/contrato';
 
-/**
- * Worker de notificaciones (contenedor aparte, ver Figura 7).
- * Toma los correos encolados por CU-04 y los envía fuera de la petición
- * del usuario, con hasta 3 reintentos (RF-NOT-06, RNF-10).
- *
- * Esqueleto del Sprint 0: el responsable de CU-04 completa el marcado
- * ENVIADO / FALLIDO de la notificación en el Sprint 3.
- */
 async function main(): Promise<void> {
   const env = cargarEnv();
   const boss = new PgBoss(env.DATABASE_URL);
@@ -31,14 +23,24 @@ async function main(): Promise<void> {
   });
 
   await boss.work<TrabajoCorreo>(COLA_CORREOS, async (trabajos) => {
-    for (const { data } of trabajos) {
-      await transporte.sendMail({
-        from: env.SMTP_REMITENTE,
-        to: data.para,
-        subject: data.asunto,
-        text: data.cuerpo,
-      });
-      console.log(`[worker] correo enviado: ${data.evento} → ${data.para}`);
+    for (const trabajo of trabajos) {
+      const { data } = trabajo;
+      try {
+        await transporte.sendMail({
+          from: env.SMTP_REMITENTE,
+          to: data.para,
+          subject: data.asunto,
+          text: data.cuerpo,
+        });
+        console.log(`[worker] correo enviado: ${data.evento} → ${data.para}`);
+      } catch (err) {
+        console.error(
+          `[worker] error al enviar correo a ${data.para} (intento ${trabajo.retryCount + 1}):`,
+          err,
+        );
+        // Re-lanzar el error para que pg-boss aplique el reintento automático
+        throw err;
+      }
     }
   });
 
