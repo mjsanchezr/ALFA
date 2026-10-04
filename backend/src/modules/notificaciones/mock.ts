@@ -29,12 +29,8 @@ export class ServicioNotificacionesMock implements ServicioNotificaciones {
     for (const nombreEvento of eventos) {
       bus.suscribir(nombreEvento, async (datos: unknown) => {
         const payload =
-          datos && typeof datos === 'object'
-            ? (datos as Record<string, unknown>)
-            : {};
-        const solicitudObj = payload.solicitud as
-          | Record<string, unknown>
-          | undefined;
+          datos && typeof datos === 'object' ? (datos as Record<string, unknown>) : {};
+        const solicitudObj = payload.solicitud as Record<string, unknown> | undefined;
 
         const solicitudId =
           (payload.solicitudId as string) ||

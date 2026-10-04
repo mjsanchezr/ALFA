@@ -1,4 +1,7 @@
-import { ServicioNotificacionesPg, type DependenciasServicio } from '../../src/modules/notificaciones/servicio';
+import {
+  ServicioNotificacionesPg,
+  type DependenciasServicio,
+} from '../../src/modules/notificaciones/servicio';
 import { COLA_CORREOS } from '../../src/modules/notificaciones/contrato';
 import type { Pool } from 'pg';
 import type { PgBoss } from 'pg-boss';
@@ -88,7 +91,7 @@ describe('ServicioNotificacionesPg (CU-04)', () => {
     expect(mockDeps.empresas.obtenerUsuarioDeEmpleado).toHaveBeenCalledWith('emp-1', 'emp-usr-1');
     expect(mockDb.query).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO notificaciones'),
-      expect.arrayContaining(['emp-1', 'usr-1', 'sol-123']), 
+      expect.arrayContaining(['emp-1', 'usr-1', 'sol-123']),
     );
     expect(mockBoss.send).toHaveBeenCalledWith(COLA_CORREOS, {
       notificacionId: 'notif-100',
