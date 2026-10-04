@@ -1,3 +1,4 @@
+import 'dotenv/config'; // <--- Añadir esta línea
 import { PgBoss } from 'pg-boss';
 import nodemailer from 'nodemailer';
 import { MAX_REINTENTOS_CORREO } from '@alfa/shared';
