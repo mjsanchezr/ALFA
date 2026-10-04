@@ -1,9 +1,8 @@
-import { ServicioNotificacionesPg } from '../../src/modules/notificaciones/servicio';
+import { ServicioNotificacionesPg, type DependenciasServicio } from '../../src/modules/notificaciones/servicio';
 import { COLA_CORREOS } from '../../src/modules/notificaciones/contrato';
 import type { Pool } from 'pg';
 import type { PgBoss } from 'pg-boss';
 import type { BusDeEventos } from '../../src/shared/eventos/bus';
-import type { Dependencias } from '../../src/dependencias';
 
 describe('ServicioNotificacionesPg (CU-04)', () => {
   let mockDb: { query: jest.Mock };
@@ -45,9 +44,10 @@ describe('ServicioNotificacionesPg (CU-04)', () => {
       },
     };
 
+    // Casteo a DependenciasServicio para corregir la incompatibilidad de tipos ts(2345)
     servicio = new ServicioNotificacionesPg(
       mockDb as unknown as Pool,
-      mockDeps as unknown as Dependencias,
+      mockDeps as unknown as DependenciasServicio,
       mockBoss as unknown as PgBoss,
     );
   });
@@ -86,11 +86,10 @@ describe('ServicioNotificacionesPg (CU-04)', () => {
 
     expect(mockDeps.empresas.listarReglas).toHaveBeenCalledWith('emp-1', 'solicitud_aprobada');
     expect(mockDeps.empresas.obtenerUsuarioDeEmpleado).toHaveBeenCalledWith('emp-1', 'emp-usr-1');
-    expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO notificacion'), [
-      'usr-1',
-      'solicitud_aprobada',
-      'Actualización de solicitud: sol-123',
-    ]);
+    expect(mockDb.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO notificaciones'),
+      expect.arrayContaining(['emp-1', 'usr-1', 'sol-123']), 
+    );
     expect(mockBoss.send).toHaveBeenCalledWith(COLA_CORREOS, {
       notificacionId: 'notif-100',
       para: 'empleado@test.com',

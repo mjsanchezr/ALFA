@@ -8,7 +8,11 @@ interface SolicitudAutenticada extends Request {
 export class ControladorNotificaciones {
   constructor(private readonly servicio: ServicioNotificaciones) {}
 
-  obtenerNotificaciones = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  obtenerNotificaciones = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const reqAuth = req as SolicitudAutenticada;
       const empresaId = reqAuth.empresa_id;

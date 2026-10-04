@@ -52,7 +52,9 @@ export interface ServicioNotificaciones {
   registrarSuscriptores(bus: BusDeEventos): void;
 
   /** Obtiene la lista paginada de avisos para el usuario y empresa del contexto. */
-  listarPorUsuario(params: ParametrosListarNotificaciones): Promise<ResultadoNotificacionesPaginado>;
+  listarPorUsuario(
+    params: ParametrosListarNotificaciones,
+  ): Promise<ResultadoNotificacionesPaginado>;
 
   /** Marca una notificación específica como leída. */
   marcarComoLeida(params: ParametrosMarcarLeida): Promise<Notificacion>;

@@ -10,7 +10,7 @@ import type {
 
 export class ServicioNotificacionesMock implements ServicioNotificaciones {
   public notificaciones: Notificacion[] = [];
-  public recibidos: Array<{ evento: string; datos?: unknown }> = [];
+  public recibidos: Array<{ evento: string; solicitudId?: string; datos?: unknown }> = [];
 
   registrarSuscriptores(bus: BusDeEventos): void {
     const eventos: EventoDominio[] = [
@@ -23,12 +23,28 @@ export class ServicioNotificacionesMock implements ServicioNotificaciones {
 
     for (const nombreEvento of eventos) {
       bus.suscribir(nombreEvento, async (datos: unknown) => {
-        this.recibidos.push({ evento: nombreEvento, datos });
+        const payload = datos as Record<string, unknown> | undefined;
+        const solicitudObj = payload?.solicitud as Record<string, unknown> | undefined;
+        const solicitudId =
+          (payload?.solicitudId as string) ||
+          (payload?.solicitud_id as string) ||
+          (solicitudObj?.id as string) ||
+          (solicitudObj?.solicitudId as string) ||
+          (typeof payload?.solicitud === 'string' ? payload.solicitud : undefined) ||
+          (payload?.id as string);
+
+        this.recibidos.push({
+          evento: nombreEvento,
+          solicitudId,
+          datos,
+        });
       });
     }
   }
 
-  async listarPorUsuario(params: ParametrosListarNotificaciones): Promise<ResultadoNotificacionesPaginado> {
+  async listarPorUsuario(
+    params: ParametrosListarNotificaciones,
+  ): Promise<ResultadoNotificacionesPaginado> {
     const filtradas = this.notificaciones.filter((n) => {
       const matchEmpresa = !params.empresaId || n.empresaId === params.empresaId;
       const matchUsuario = !params.usuarioId || n.usuarioId === params.usuarioId;
@@ -51,7 +67,7 @@ export class ServicioNotificacionesMock implements ServicioNotificaciones {
       (n) =>
         n.id === params.id &&
         (!params.empresaId || n.empresaId === params.empresaId) &&
-        (!params.usuarioId || n.usuarioId === params.usuarioId)
+        (!params.usuarioId || n.usuarioId === params.usuarioId),
     );
 
     if (!notificacion) {
