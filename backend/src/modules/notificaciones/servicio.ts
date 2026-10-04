@@ -1,9 +1,16 @@
 import type { Pool } from 'pg';
-import { PgBoss } from 'pg-boss';
+import type { PgBoss } from 'pg-boss';
 import type { BusDeEventos } from '../../shared/eventos/bus';
 import type { Dependencias } from '../../dependencias';
-import { ServicioNotificaciones, COLA_CORREOS, type TrabajoCorreo } from './contrato';
+import { COLA_CORREOS } from './contrato';
+import type { ServicioNotificaciones, TrabajoCorreo } from './contrato';
 import type { EventoSolicitud, Rol } from '@alfa/shared';
+
+// Interfaz de usuario para tipar correctamente nuestro arreglo sin usar 'any'
+interface UsuarioDestinatario {
+  id: string;
+  email: string;
+}
 
 export class ServicioNotificacionesPg implements ServicioNotificaciones {
   constructor(
@@ -13,7 +20,6 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
   ) {}
 
   registrarSuscriptores(bus: BusDeEventos): void {
-    // Usamos el tipo exacto de los eventos desde tu paquete compartido
     const eventosARegistrar: Array<EventoSolicitud['evento']> = [
       "solicitud_en_revision",
       "solicitud_aprobada",
@@ -23,29 +29,35 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
     ];
 
     for (const nombreEvento of eventosARegistrar) {
-      bus.suscribir(nombreEvento, async (evento: any) => {
+      // Usamos el tipo oficial 'EventoSolicitud' que exige el ManejadorDeEvento
+      bus.suscribir(nombreEvento, async (eventoOriginal: EventoSolicitud) => {
         try {
+          // Aserción de tipo segura para acceder a las propiedades necesarias
+          const evento = eventoOriginal as unknown as {
+            empresa_id: string;
+            solicitud_id?: string;
+            id?: string;
+            empleado_id: string;
+          };
+
           const empresa_id = evento.empresa_id;
           const solicitud_id = evento.solicitud_id || evento.id;
-          
-          // OJO: Asegúrate de que tu evento traiga el empleado_id para poder notificar al dueño
           const empleado_id = evento.empleado_id; 
           
           const reglas = await this.deps.empresas.listarReglas(empresa_id, nombreEvento);
           
           for (const regla of reglas) {
-            let usuarios: any[] = []; 
+            let usuarios: UsuarioDestinatario[] = []; 
 
             // 1. Validamos si el destinatario es un rol contextual o un grupo general
             if (regla.rolDestinatario === 'EMPLEADO_SOLICITANTE') {
               const usuarioSolicitante = await this.deps.empresas.obtenerUsuarioDeEmpleado(empresa_id, empleado_id);
               if (usuarioSolicitante) {
-                usuarios = [usuarioSolicitante];
+                usuarios = [usuarioSolicitante as UsuarioDestinatario];
               }
             } else {
-              // Si es ADMIN_RRHH, FINANZAS, etc., listamos al grupo. 
-              // Usamos "as Rol" porque ya descartamos el tipo que no es compatible
-              usuarios = await this.deps.empresas.listarUsuariosPorRol(empresa_id, regla.rolDestinatario as Rol);
+              // Si es ADMIN_RRHH, FINANZAS, etc., listamos al grupo.
+              usuarios = await this.deps.empresas.listarUsuariosPorRol(empresa_id, regla.rolDestinatario as Rol) as UsuarioDestinatario[];
             }
             
             // 2. Procesamos las notificaciones y encolamos los correos
@@ -69,8 +81,9 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
               await this.boss.send(COLA_CORREOS, trabajo);
             }
           }
-        } catch (error) {
-          console.error(`[Notificaciones] Error procesando evento ${nombreEvento}:`, error);
+        } catch (error: unknown) {
+          const mensaje = error instanceof Error ? error.message : 'Error desconocido';
+          console.error(`[Notificaciones] Error procesando evento ${nombreEvento}:`, mensaje);
         }
       });
     }
