@@ -4,7 +4,7 @@ import { noImplementado } from '../../shared/http/errores';
 import { requerirRol } from '../../shared/middleware/autenticacion';
 import type { RespuestaDashboard } from './contrato';
 
-// Interfaz independiente sin extender Express.Request para evitar conflicto de tipos
+// Interfaz independiente sin extender Express.Request para evitar conflicto de tipos (TS2430)
 interface RequestCustom {
   empresa_id?: string;
   usuario?: {
