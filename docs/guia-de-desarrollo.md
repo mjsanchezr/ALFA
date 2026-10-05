@@ -83,7 +83,7 @@ sección 15.1 del documento. Los IDs fijos están en `backend/src/shared/mocks/d
 - `requerirRol('ADMIN_RRHH', ...)` limita un endpoint a ciertos roles (matriz de impacto, sección 7.1).
 - Roles: `EMPLEADO`, `ADMIN_RRHH`, `TESORERIA` (Administración en pyme), `FINANZAS` (Gerencia en pyme), `ADMIN_PLATAFORMA`.
 
-El login real (`/auth/login` con bcrypt) es del Sprint 1, CU-02. Mientras tanto, las pruebas
+El login real (`/auth/login` con bcrypt) ya está implementado por CU-02. En las pruebas unitarias,
 generan tokens con `tokenPara(rol)` (`backend/tests/ayudantes.ts`).
 
 ## Base de datos
@@ -111,7 +111,7 @@ con las solicitudes pagadas y comprometidas, rechazos con motivo e instrucciones
 solo en solicitudes aprobadas.
 
 > El saldo que calcula el generador es una **aproximación** para poblar la base. El cálculo
-> oficial de la garantía (RN-01) lo implementa CU-03 en el Sprint 2.
+> oficial de la garantía (RN-01) lo implementa CU-03 en el MVP (issue #24).
 
 ## Contrato de la API y mock
 

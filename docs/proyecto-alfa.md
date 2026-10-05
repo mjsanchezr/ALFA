@@ -48,13 +48,13 @@ Gerencia) recibe un **aviso** cuando le toca actuar.
 > **ALFA no mueve dinero.** Emite una _instrucción de pago_ que la empresa ejecuta por su
 > contabilidad o su fideicomiso, y registra la confirmación.
 
-| Campo                 | Detalle                                                                                                                       |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Tipo de sistema       | Plataforma web responsive (computador y celular)                                                                              |
-| Clientes              | Pequeñas, medianas y grandes empresas venezolanas con nómina formal: sus áreas de RRHH, Finanzas y Tesorería, y sus empleados |
-| Empresa de validación | Empresa real de ~50 empleados que usa **WinLedger** como nómina; revisa el producto al cierre de cada fase                    |
-| Equipo                | Mario Sánchez, Miguel Gonzalez, José Berroterán y Marcel Garavito                                                             |
-| Duración              | Un semestre: **8 sprints de 2 semanas**, un MVP y dos iteraciones                                                             |
+| Campo                 | Detalle                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Tipo de sistema       | Plataforma web responsive (computador y celular)                                                                                   |
+| Clientes              | Pequeñas, medianas y grandes empresas venezolanas con nómina formal: sus áreas de RRHH, Finanzas y Tesorería, y sus empleados      |
+| Empresa de validación | Empresa real de ~50 empleados que usa **WinLedger** como nómina; revisa el producto al cierre de cada fase                         |
+| Equipo                | Mario Sánchez, Miguel Gonzalez, José Berroterán y Marcel Garavito                                                                  |
+| Duración              | Sprint 0 (semanas 1–2), **MVP en 2 semanas** (entrega el 6 de octubre de 2026) e **iteración 2** en 4 sprints (hasta la semana 12) |
 
 ---
 
@@ -83,9 +83,9 @@ con la empresa de validación mostró que:
 | Las causales aceptadas son las del Art. 144                                                              | Catálogo de causales fijo (**RN-06**)                                                               |
 | Aprobación: RRHH, Finanzas y Tesorería (grande) o RRHH, Administración y Gerencia (pyme)                 | Perfil de empresa y reglas configurables de aprobadores y avisos (**RN-10**)                        |
 | El pago lo hace la contabilidad o el fideicomiso, con plazos bancarios                                   | La instrucción de pago indica el canal; Tesorería/Administración confirma (**RN-09**)               |
-| Existe reembolso de comida por jornada extendida, con factura, recibo o presupuesto                      | Segundo tipo de anticipo, en la **Fase 2** (**RN-11**)                                              |
+| Existe reembolso de comida por jornada extendida, con factura, recibo o presupuesto                      | Segundo tipo de anticipo, en la **iteración 2** (**RN-11**)                                         |
 | La alimentación se entrega con tarjetas (Tebca, Todoticket, Omega); no existe "anticipo de alimentación" | **Se elimina del alcance** (**RN-12**)                                                              |
-| Prioridad del cliente: prestaciones; luego viáticos o jornada extendida                                  | MVP con prestaciones; Fase 2 jornada extendida; Fase 3 viáticos si hay tiempo                       |
+| Prioridad del cliente: prestaciones; luego viáticos o jornada extendida                                  | MVP con prestaciones; en la iteración 2, jornada extendida y viáticos (si hay tiempo)               |
 | El volumen de solicitudes es alto                                                                        | Requisitos de rendimiento y concurrencia exigentes y avisos asíncronos (**RNF-04, RNF-05, RNF-10**) |
 | Nómina en WinLedger y también en hojas de cálculo                                                        | Carga de empleados por **CSV** exportado de la nómina (**RF-EML-05**)                               |
 | Los reportes deben permitir todos los cortes                                                             | Área en el empleado; reportes por total, tipo, empleado y área (**RF-REP-02**)                      |
@@ -125,7 +125,16 @@ plana). Para el empleado es gratis.
 | Finanzas / Gerencia            | Se informa de aprobaciones y pagos, y consulta reportes. En pymes lo cumple Gerencia                                  | `FINANZAS`         |
 | Administrador de la plataforma | Registra y mantiene las empresas cliente de ALFA                                                                      | `ADMIN_PLATAFORMA` |
 
+> **Sobre el administrador de la plataforma:** es un rol **interno de ALFA** (el equipo que
+> da de alta a las empresas cliente), no un actor de la empresa que usa el sistema. Por eso
+> no aparece en el diagrama de casos de uso inicial (observación de la profesora). Sigue
+> existiendo en el sistema como rol técnico para registrar empresas (UC-02.1).
+
 ### Los cuatro casos de uso iniciales (= las cuatro épicas)
+
+![Diagrama de casos de uso inicial de ALFA](diagramas/casos-de-uso-inicial.png)
+
+_Figura 1. Diagrama de casos de uso inicial (v3.1)._
 
 | Caso de uso                                  | Qué cubre                                                                                                                                                                                                                                               | Responsable     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
@@ -292,64 +301,65 @@ Los estados que se mencionan son los de la [máquina de estados](modelo-de-datos
 
 ### 6.5 Requerimientos funcionales
 
-Prioridad MoSCoW: **Must** (imprescindible en su fase), **Should** (importante), **Could** (si
-hay tiempo). Fase 1 = MVP.
+Prioridad MoSCoW: **Must** (imprescindible en su entrega), **Should** (importante), **Could** (si
+hay tiempo). La columna **Entrega** indica si el requerimiento va en el **MVP** (v1.0, 6 de
+octubre) o en la **iteración 2** (v2.0, semana 12), que une las antiguas Fases 2 y 3.
 
 **CU-01 Solicitudes**
 
-| ID        | Requerimiento                                                                        | Fase | Prioridad |
-| --------- | ------------------------------------------------------------------------------------ | ---- | --------- |
-| RF-SOL-01 | Registrar una solicitud con planilla digital (tipo, causal, monto)                   | 1    | Must      |
-| RF-SOL-02 | Mostrar el saldo disponible y el monto aprobable ajustado antes de enviar            | 1    | Must      |
-| RF-SOL-03 | Adjuntar soportes (PDF, JPG o PNG, máx. 10 MB) y exigir los requeridos por la causal | 1    | Must      |
-| RF-SOL-04 | Procesar automáticamente: causal, soportes y monto aprobable                         | 1    | Must      |
-| RF-SOL-05 | Transiciones de estado, incluida la cancelación por el empleado                      | 1    | Must      |
-| RF-SOL-06 | Bandeja de RRHH para aprobar o rechazar, con motivo obligatorio al rechazar          | 1    | Must      |
-| RF-SOL-07 | Emitir la instrucción de pago con el canal (contabilidad o fideicomiso)              | 1    | Must      |
-| RF-SOL-08 | Registrar la confirmación del pago por Tesorería o Administración                    | 1    | Must      |
-| RF-SOL-09 | Consultar estatus e historial de las solicitudes propias                             | 1    | Must      |
-| RF-SOL-10 | Reembolsos por jornada extendida con factura o recibo                                | 2    | Should    |
-| RF-SOL-11 | Anticipos de viáticos con presupuesto                                                | 3    | Could     |
-| RF-REP-01 | Dashboard de solicitudes por estado y tipo                                           | 1    | Must      |
-| RF-REP-02 | Reportes por total, tipo, empleado, área y periodo, exportables a PDF y Excel        | 2    | Should    |
+| ID        | Requerimiento                                                                        | Entrega     | Prioridad |
+| --------- | ------------------------------------------------------------------------------------ | ----------- | --------- |
+| RF-SOL-01 | Registrar una solicitud con planilla digital (tipo, causal, monto)                   | MVP         | Must      |
+| RF-SOL-02 | Mostrar el saldo disponible y el monto aprobable ajustado antes de enviar            | MVP         | Must      |
+| RF-SOL-03 | Adjuntar soportes (PDF, JPG o PNG, máx. 10 MB) y exigir los requeridos por la causal | MVP         | Must      |
+| RF-SOL-04 | Procesar automáticamente: causal, soportes y monto aprobable                         | MVP         | Must      |
+| RF-SOL-05 | Transiciones de estado, incluida la cancelación por el empleado                      | MVP         | Must      |
+| RF-SOL-06 | Bandeja de RRHH para aprobar o rechazar, con motivo obligatorio al rechazar          | MVP         | Must      |
+| RF-SOL-07 | Emitir la instrucción de pago con el canal (contabilidad o fideicomiso)              | MVP         | Must      |
+| RF-SOL-08 | Registrar la confirmación del pago por Tesorería o Administración                    | MVP         | Must      |
+| RF-SOL-09 | Consultar estatus e historial de las solicitudes propias                             | MVP         | Must      |
+| RF-SOL-10 | Reembolsos por jornada extendida con factura o recibo                                | Iteración 2 | Should    |
+| RF-SOL-11 | Anticipos de viáticos con presupuesto                                                | Iteración 2 | Could     |
+| RF-REP-01 | Dashboard de solicitudes por estado y tipo                                           | MVP         | Must      |
+| RF-REP-02 | Reportes por total, tipo, empleado, área y periodo, exportables a PDF y Excel        | Iteración 2 | Should    |
 
 **CU-02 Empresas**
 
-| ID        | Requerimiento                                                          | Fase | Prioridad |
-| --------- | ---------------------------------------------------------------------- | ---- | --------- |
-| RF-EMR-01 | Registrar, modificar, desactivar y consultar empresas                  | 1    | Must      |
-| RF-EMR-02 | Configurar tipos de anticipo; "prestaciones sociales" viene precargado | 1    | Must      |
-| RF-EMR-03 | Gestionar usuarios y roles de la empresa                               | 1    | Must      |
-| RF-EMR-04 | Autenticación con correo y contraseña, y recuperación de contraseña    | 1    | Must      |
-| RF-EMR-05 | Registrar el consentimiento de datos antes de la primera solicitud     | 1    | Must      |
-| RF-EMR-06 | Registrar de forma inmutable los eventos sensibles en la auditoría     | 1    | Must      |
-| RF-EMR-07 | Configurar perfil de empresa, aprobadores y destinatarios de avisos    | 2    | Should    |
-| RF-EMR-08 | Consultar la auditoría con filtros                                     | 2    | Should    |
-| RF-EMR-09 | Autenticación de dos factores opcional                                 | 3    | Could     |
+| ID        | Requerimiento                                                          | Entrega     | Prioridad |
+| --------- | ---------------------------------------------------------------------- | ----------- | --------- |
+| RF-EMR-01 | Registrar, modificar, desactivar y consultar empresas                  | MVP         | Must      |
+| RF-EMR-02 | Configurar tipos de anticipo; "prestaciones sociales" viene precargado | MVP         | Must      |
+| RF-EMR-03 | Gestionar usuarios y roles de la empresa                               | MVP         | Must      |
+| RF-EMR-04 | Autenticación con correo y contraseña, y recuperación de contraseña    | MVP         | Must      |
+| RF-EMR-05 | Registrar el consentimiento de datos antes de la primera solicitud     | MVP         | Must      |
+| RF-EMR-06 | Registrar de forma inmutable los eventos sensibles en la auditoría     | MVP         | Must      |
+| RF-EMR-07 | Configurar perfil de empresa, aprobadores y destinatarios de avisos    | Iteración 2 | Should    |
+| RF-EMR-08 | Consultar la auditoría con filtros                                     | Iteración 2 | Should    |
+| RF-EMR-09 | Autenticación de dos factores opcional                                 | Iteración 2 | Could     |
 
 **CU-03 Empleados**
 
-| ID        | Requerimiento                                                                   | Fase | Prioridad |
-| --------- | ------------------------------------------------------------------------------- | ---- | --------- |
-| RF-EML-01 | Registrar, modificar, desactivar y consultar empleados, incluida su área        | 1    | Must      |
-| RF-EML-02 | Calcular la garantía de prestaciones (RN-01)                                    | 1    | Must      |
-| RF-EML-03 | Calcular el saldo disponible (RN-02 y RN-03)                                    | 1    | Must      |
-| RF-EML-04 | Permitir al empleado consultar sus datos y su saldo                             | 1    | Must      |
-| RF-EML-05 | Importar empleados desde un CSV de la nómina, con errores por fila              | 2    | Should    |
-| RF-EML-06 | Recalcular saldos al cambiar salario o antigüedad y al cierre de cada trimestre | 2    | Should    |
+| ID        | Requerimiento                                                                   | Entrega     | Prioridad |
+| --------- | ------------------------------------------------------------------------------- | ----------- | --------- |
+| RF-EML-01 | Registrar, modificar, desactivar y consultar empleados, incluida su área        | MVP         | Must      |
+| RF-EML-02 | Calcular la garantía de prestaciones (RN-01)                                    | MVP         | Must      |
+| RF-EML-03 | Calcular el saldo disponible (RN-02 y RN-03)                                    | MVP         | Must      |
+| RF-EML-04 | Permitir al empleado consultar sus datos y su saldo                             | MVP         | Must      |
+| RF-EML-05 | Importar empleados desde un CSV de la nómina, con errores por fila              | Iteración 2 | Should    |
+| RF-EML-06 | Recalcular saldos al cambiar salario o antigüedad y al cierre de cada trimestre | Iteración 2 | Should    |
 
 **CU-04 Notificaciones**
 
-| ID        | Requerimiento                                                                          | Fase | Prioridad |
-| --------- | -------------------------------------------------------------------------------------- | ---- | --------- |
-| RF-NOT-01 | Avisar a RRHH cuando una solicitud queda lista para revisión                           | 1    | Must      |
-| RF-NOT-02 | Avisar la aprobación a Tesorería, a Finanzas y al empleado                             | 1    | Must      |
-| RF-NOT-03 | Avisar el rechazo al empleado, con el motivo                                           | 1    | Must      |
-| RF-NOT-04 | Avisar el pago confirmado al empleado y a Finanzas                                     | 1    | Must      |
-| RF-NOT-05 | Bandeja de notificaciones en la app, con leídas y no leídas                            | 1    | Must      |
-| RF-NOT-06 | Envío de correos asíncrono con hasta 3 reintentos                                      | 1    | Must      |
-| RF-NOT-07 | Aplicar las reglas de destinatarios configuradas por cada empresa                      | 2    | Should    |
-| RF-NOT-08 | Recordar a los aprobadores las solicitudes pendientes por más de un plazo configurable | 3    | Could     |
+| ID        | Requerimiento                                                                          | Entrega     | Prioridad |
+| --------- | -------------------------------------------------------------------------------------- | ----------- | --------- |
+| RF-NOT-01 | Avisar a RRHH cuando una solicitud queda lista para revisión                           | MVP         | Must      |
+| RF-NOT-02 | Avisar la aprobación a Tesorería, a Finanzas y al empleado                             | MVP         | Must      |
+| RF-NOT-03 | Avisar el rechazo al empleado, con el motivo                                           | MVP         | Must      |
+| RF-NOT-04 | Avisar el pago confirmado al empleado y a Finanzas                                     | MVP         | Must      |
+| RF-NOT-05 | Bandeja de notificaciones en la app, con leídas y no leídas                            | MVP         | Must      |
+| RF-NOT-06 | Envío de correos asíncrono con hasta 3 reintentos                                      | MVP         | Must      |
+| RF-NOT-07 | Aplicar las reglas de destinatarios configuradas por cada empresa                      | Iteración 2 | Should    |
+| RF-NOT-08 | Recordar a los aprobadores las solicitudes pendientes por más de un plazo configurable | Iteración 2 | Could     |
 
 ### 6.6 Requerimientos no funcionales
 
@@ -515,43 +525,49 @@ integrante y está integrada en `develop` sin romper otros módulos.
 
 ### 8.2 Cronograma
 
-| Sprint | Semanas | Objetivo                                                                                             | Hito             |
-| ------ | ------- | ---------------------------------------------------------------------------------------------------- | ---------------- |
-| 0      | 1–2     | Levantamiento (completado), requisitos, modelo de datos, repositorio, CI, mocks y generador de datos | Modelo congelado |
-| 1      | 3–4     | Autenticación y roles, empresas, empleados, solicitud en borrador                                    | —                |
-| 2      | 5–6     | Cálculo de saldos, procesamiento automático, soportes, bandeja de RRHH, bandeja de avisos            | —                |
-| 3      | 7–8     | Instrucción y confirmación de pago, correos asíncronos, dashboard, pruebas de punta a punta          | **v1.0 MVP**     |
-| 4      | 9–10    | Reembolso por jornada extendida, importación CSV, recálculo de saldos                                | —                |
-| 5      | 11–12   | Reglas de destinatarios por empresa, reportes exportables, consulta de auditoría                     | **v2.0**         |
-| 6      | 13–14   | Viáticos (si hay tiempo), recordatorios, 2FA, pruebas de carga y revisión OWASP                      | —                |
-| 7      | 15–16   | Pruebas de usabilidad (SUS), correcciones, documentación final y presentación                        | **v3.0**         |
+A pedido de la profesora, los tres primeros sprints se unieron en uno de dos semanas para
+entregar el **MVP el 6 de octubre de 2026**. El resto del trabajo (las antiguas Fases 2 y 3)
+forma una sola **iteración 2**, que se entrega en la semana 12.
+
+| Sprint | Semanas | Objetivo                                                                                                                                                                                                                                                        | Hito                        |
+| ------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 0      | 1–2     | Levantamiento (completado), requisitos, modelo de datos, repositorio, CI, mocks y generador de datos                                                                                                                                                            | Modelo congelado            |
+| 1      | 3–4     | **MVP completo:** autenticación y roles, empresas, empleados con cálculo de saldo, solicitud de punta a punta (borrador, soportes, procesamiento automático, aprobación, instrucción y confirmación de pago), bandeja de avisos, correos asíncronos y dashboard | **v1.0 MVP** (6 de octubre) |
+| 2      | 5–6     | Reembolso por jornada extendida, importación CSV, recálculo de saldos                                                                                                                                                                                           | —                           |
+| 3      | 7–8     | Reglas de destinatarios por empresa, reportes exportables, consulta de auditoría                                                                                                                                                                                | —                           |
+| 4      | 9–10    | Viáticos (si hay tiempo), recordatorios, 2FA, pruebas de carga y revisión OWASP                                                                                                                                                                                 | —                           |
+| 5      | 11–12   | Pruebas de usabilidad (SUS), correcciones, documentación final y presentación                                                                                                                                                                                   | **v2.0** (iteración 2)      |
+
+Las semanas 13 a 16 quedan como holgura para correcciones y para la presentación final.
+En GitHub, cada sprint es un _milestone_ con sus issues.
 
 ### 8.3 Plan de entregas
 
-| Entrega       | Semana | Contenido                                                                                                                                                                                       |
-| ------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| v1.0 — MVP    | 8      | Anticipo de prestaciones de punta a punta: empresas, empleados con cálculo de saldo, solicitud con validación, aprobación de RRHH, confirmación de pago y notificaciones por correo y en la app |
-| v2.0 — Fase 2 | 12     | Reembolso por jornada extendida, carga de empleados por CSV, aprobadores y destinatarios por tamaño de empresa, reportes exportables                                                            |
-| v3.0 — Fase 3 | 16     | Viáticos (si hay tiempo), recordatorios de pendientes, endurecimiento de seguridad y pruebas de usabilidad                                                                                      |
+| Entrega            | Semana           | Contenido                                                                                                                                                                                                                                                  |
+| ------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.0 — MVP         | 4 (6 de octubre) | Anticipo de prestaciones de punta a punta: empresas, empleados con cálculo de saldo, solicitud con validación, aprobación de RRHH, confirmación de pago y notificaciones por correo y en la app                                                            |
+| v2.0 — Iteración 2 | 12               | Reembolso por jornada extendida, carga de empleados por CSV, aprobadores y destinatarios por tamaño de empresa, reportes exportables, viáticos (si el tiempo lo permite), recordatorios de pendientes, endurecimiento de seguridad y pruebas de usabilidad |
 
 ### 8.4 Estimación de esfuerzo
 
-| Módulo                          | Responsable     | MVP | Fase 2 | Fase 3 | Total aprox. |
-| ------------------------------- | --------------- | --- | ------ | ------ | ------------ |
-| CU-01 Solicitudes               | Mario Sánchez   | 36% | 32%    | 30%    | ~33%         |
-| CU-02 Empresas + seguridad      | Marcel Garavito | 24% | 24%    | 22%    | ~23%         |
-| CU-03 Empleados                 | Miguel Gonzalez | 20% | 22%    | 18%    | ~20%         |
-| CU-04 Notificaciones + reportes | José Berroterán | 20% | 22%    | 30%    | ~24%         |
+| Módulo                          | Responsable     | MVP | Iteración 2 | Total aprox. |
+| ------------------------------- | --------------- | --- | ----------- | ------------ |
+| CU-01 Solicitudes               | Mario Sánchez   | 36% | 31%         | ~33%         |
+| CU-02 Empresas + seguridad      | Marcel Garavito | 24% | 23%         | ~23%         |
+| CU-03 Empleados                 | Miguel Gonzalez | 20% | 20%         | ~20%         |
+| CU-04 Notificaciones + reportes | José Berroterán | 20% | 26%         | ~24%         |
+
+La columna de la iteración 2 es el promedio de las antiguas Fases 2 y 3.
 
 **CU-01 está en la ruta crítica**, porque depende de los saldos de CU-03 y de los roles de CU-02.
-Por eso trabaja contra mocks desde el Sprint 1.
+Por eso trabajó contra mocks desde el primer día del MVP.
 
 ### 8.5 Control de versiones e integración
 
 - Repositorio único en GitHub con **`main` protegida** y **`develop` como rama de integración**; ramas por historia.
 - **Revisión cruzada obligatoria:** Solicitudes ↔ Empleados (comparten saldos) y Empresas ↔ Notificaciones (comparten reglas y roles).
 - GitHub Actions ejecuta el linter y todas las pruebas en cada Pull Request; **un fallo bloquea el merge**.
-- Cada versión se etiqueta al fusionar `develop` en `main`: v1.0, v2.0, v3.0.
+- Cada versión se etiqueta al fusionar `develop` en `main`: v1.0 (MVP) y v2.0 (iteración 2).
 
 Los detalles prácticos (nombres de ramas, cómo abrir un PR, cómo evitar y resolver conflictos)
 están en [CONTRIBUTING.md](../CONTRIBUTING.md).
@@ -589,7 +605,7 @@ Sprint 0 usan exactamente estos datos.
 
 ### 9.2 Validación con usuarios
 
-Al cierre de la Fase 3, empleados y RRHH de la empresa de validación (o compañeros que simulen
+Al cierre de la iteración 2, empleados y RRHH de la empresa de validación (o compañeros que simulen
 esos roles) usan el sistema y responden el cuestionario **System Usability Scale (SUS)** de 10
 ítems, sin modificarlo. **Meta: 68 puntos o más.** Se mide además el tiempo para completar una
 solicitud y el tiempo de la solicitud a la decisión, comparado con la línea base de más de dos semanas.
@@ -630,8 +646,8 @@ de cada empresa; en el alcance académico se mitiga con la carga por CSV.
 **Próximos pasos**
 
 - Confirmar con la empresa de validación el estándar ISO de su política de datos (issue #8).
-- Desarrollar el MVP (semanas 3 a 8) y presentarlo a la profesora y a la empresa de validación.
-- Ejecutar las Fases 2 y 3, y aplicar la validación con usuarios al cierre.
+- Desarrollar el MVP (semanas 3 y 4) y presentarlo el 6 de octubre a la profesora y a la empresa de validación.
+- Ejecutar la iteración 2 (semanas 5 a 12) y aplicar la validación con usuarios al cierre.
 
 ---
 
@@ -706,7 +722,7 @@ agregar trabajo, y por eso hay que respetarlas al programar:
 reportes; pymes), Profesional (más constancias, vacaciones, viáticos y flujos multinivel) y
 Empresarial (más integraciones, reglas multipaís y soporte dedicado).
 
-**Hoja de ruta:** 0) proyecto académico (v3.0 y SUS ≥ 68) → 1) piloto real de 3 meses → 2) entre 3 y 5 empresas pagando → 3) agregar los 2 o 3 trámites más pedidos → 4) expansión
+**Hoja de ruta:** 0) proyecto académico (v2.0 y SUS ≥ 68) → 1) piloto real de 3 meses → 2) entre 3 y 5 empresas pagando → 3) agregar los 2 o 3 trámites más pedidos → 4) expansión
 regional. No se pasa de etapa sin cumplir su criterio.
 
 **Referencias de mercado:** Minu (México), DailyPay y Earnin (EE. UU.), Cashea (Venezuela), y
