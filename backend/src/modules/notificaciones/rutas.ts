@@ -26,7 +26,8 @@ export function crearRutasReportes(db?: Pool | any): Router {
         (req.query.empresaId as string) || reqAuth.empresa_id || reqAuth.usuario?.empresaId;
 
       if (!empresaId) {
-        return res.status(400).json({ error: 'El parámetro empresaId es requerido' });
+        res.status(400).json({ error: 'El parámetro empresaId es requerido' });
+        return;
       }
 
       // Respuesta de contingencia si no hay instancia de base de datos inyectada
@@ -41,7 +42,8 @@ export function crearRutasReportes(db?: Pool | any): Router {
             { tipo: 'GASTO_MEDICO', cantidad: 4, montoTotal: 2200 },
           ],
         };
-        return res.json(mockRespuesta);
+        res.json(mockRespuesta);
+        return;
       }
 
       // Métricas agrupadas por estado
@@ -67,7 +69,7 @@ export function crearRutasReportes(db?: Pool | any): Router {
         porTipo: Array.isArray(resTipo) ? resTipo : resTipo?.rows || [],
       };
 
-      return res.json(respuesta);
+      res.json(respuesta);
     } catch (error) {
       next(error);
     }
