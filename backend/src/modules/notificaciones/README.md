@@ -13,9 +13,7 @@ Bandeja de avisos, cola y worker de correos, recordatorios, dashboard y reportes
   El worker (`backend/src/worker.ts`) lo envía con hasta 3 reintentos.
 - El envío nunca debe bloquear ni hacer fallar la operación que originó el evento (RNF-10).
 
-| Sprint | Alcance                                                             |
-| ------ | ------------------------------------------------------------------- |
-| 2      | Bandeja de avisos (RF-NOT-01 a RF-NOT-05)                           |
-| 3      | Correos asíncronos con reintentos, dashboard (RF-NOT-06, RF-REP-01) |
-| 5      | Reglas por empresa, reportes exportables (RF-NOT-07, RF-REP-02)     |
-| 6      | Recordatorios (RF-NOT-08)                                           |
+| Entrega           | Alcance                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| v1.0 MVP (6 oct.) | Bandeja de avisos, correos asíncronos con reintentos, dashboard (RF-NOT-01 a RF-NOT-06, RF-REP-01) |
+| Iteración 2       | Reglas por empresa, reportes exportables, recordatorios (RF-NOT-07, RF-NOT-08, RF-REP-02)          |

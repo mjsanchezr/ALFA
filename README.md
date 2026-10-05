@@ -137,14 +137,18 @@ ALFA/
 - [Guía del proyecto](docs/proyecto-alfa.md) — el contenido del Brief, la Especificación de Requisitos y el Documento de Arquitectura en un solo lugar
 - [Guía de contribución y reglas para evitar conflictos](CONTRIBUTING.md) — **léela antes de tu primer PR**
 - [Guía de desarrollo](docs/guia-de-desarrollo.md)
+- Documentación de cada módulo: [CU-02 Empresas + seguridad](docs/modulos/cu-02-empresas.md) (y CU-01 Solicitudes, en `docs/modulos/`)
+- [Sprint 1 — MVP: historias y estado](docs/sprints/sprint-1-mvp.md)
 - [Modelo de datos y máquina de estados](docs/modelo-de-datos.md)
 - [Contrato de la API (OpenAPI)](docs/api/openapi.yaml) — también en http://localhost:3000/api/docs
 - [Sprint 0: entregables y decisiones](docs/sprints/sprint-0.md)
 
 ## Plan de entregas
 
-| Versión    | Semana | Contenido                                                                                                                                       |
-| ---------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| v1.0 — MVP | 8      | Anticipo de prestaciones de punta a punta: empresas, empleados con saldo, solicitud validada, aprobación, confirmación de pago y notificaciones |
-| v2.0       | 12     | Jornada extendida, importación CSV, destinatarios por empresa, reportes exportables                                                             |
-| v3.0       | 16     | Viáticos (si hay tiempo), recordatorios, seguridad y pruebas de usabilidad                                                                      |
+A pedido de la profesora, el MVP se entrega en **dos semanas** (sprint 1) y todo lo demás forma
+una sola **iteración 2**. Detalle en la [guía del proyecto](docs/proyecto-alfa.md#82-cronograma).
+
+| Versión            | Semana                       | Contenido                                                                                                                                                       |
+| ------------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.0 — MVP         | 4 (**6 de octubre de 2026**) | Anticipo de prestaciones de punta a punta: empresas, empleados con saldo, solicitud validada, aprobación, confirmación de pago y notificaciones                 |
+| v2.0 — Iteración 2 | 12                           | Jornada extendida, importación CSV, destinatarios por empresa, reportes exportables, viáticos (si hay tiempo), recordatorios, seguridad y pruebas de usabilidad |
