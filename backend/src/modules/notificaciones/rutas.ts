@@ -4,6 +4,18 @@ import { noImplementado } from '../../shared/http/errores';
 import { requerirRol } from '../../shared/middleware/autenticacion';
 import type { RespuestaDashboard } from './contrato';
 
+// Interfaz independiente sin extender Express.Request para evitar conflicto de tipos
+interface RequestCustom {
+  empresa_id?: string;
+  usuario?: {
+    empresaId?: string;
+  };
+}
+
+interface BaseDatosCliente {
+  query: (text: string, params?: unknown[]) => Promise<unknown>;
+}
+
 const pendiente = noImplementado('CU-04 Notificaciones');
 
 /** CU-04 Gestión de notificaciones. Responsable: José Berroterán. */
@@ -15,13 +27,13 @@ export function crearRutasNotificaciones(): Router {
 }
 
 /** Dashboard y reportes (RF-REP-01, RF-REP-02). */
-export function crearRutasReportes(db?: Pool | any): Router {
+export function crearRutasReportes(db?: Pool | BaseDatosCliente): Router {
   const r = Router();
   const lectores = requerirRol('ADMIN_RRHH', 'FINANZAS');
 
   r.get('/dashboard', lectores, async (req, res, next) => {
     try {
-      const reqAuth = req as any;
+      const reqAuth = req as unknown as RequestCustom;
       const empresaId =
         (req.query.empresaId as string) || reqAuth.empresa_id || reqAuth.usuario?.empresaId;
 
@@ -47,26 +59,34 @@ export function crearRutasReportes(db?: Pool | any): Router {
       }
 
       // Métricas agrupadas por estado
-      const resEstado = await db.query(
+      const resEstado = (await db.query(
         `SELECT estado, COUNT(*)::int AS cantidad, COALESCE(SUM(monto), 0)::float AS "montoTotal"
          FROM solicitudes
          WHERE empresa_id = $1
          GROUP BY estado`,
         [empresaId],
-      );
+      )) as { rows?: unknown[] } | unknown[];
 
       // Métricas agrupadas por tipo
-      const resTipo = await db.query(
+      const resTipo = (await db.query(
         `SELECT tipo, COUNT(*)::int AS cantidad, COALESCE(SUM(monto), 0)::float AS "montoTotal"
          FROM solicitudes
          WHERE empresa_id = $1
          GROUP BY tipo`,
         [empresaId],
-      );
+      )) as { rows?: unknown[] } | unknown[];
+
+      const porEstadoRows = Array.isArray(resEstado)
+        ? resEstado
+        : (resEstado as { rows?: unknown[] })?.rows || [];
+
+      const porTipoRows = Array.isArray(resTipo)
+        ? resTipo
+        : (resTipo as { rows?: unknown[] })?.rows || [];
 
       const respuesta: RespuestaDashboard = {
-        porEstado: Array.isArray(resEstado) ? resEstado : resEstado?.rows || [],
-        porTipo: Array.isArray(resTipo) ? resTipo : resTipo?.rows || [],
+        porEstado: porEstadoRows as RespuestaDashboard['porEstado'],
+        porTipo: porTipoRows as RespuestaDashboard['porTipo'],
       };
 
       res.json(respuesta);
