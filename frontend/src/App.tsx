@@ -8,6 +8,7 @@ import { Ingresar } from './pages/empresas/Ingresar';
 import { RecuperarClave } from './pages/empresas/RecuperarClave';
 import { RestablecerClave } from './pages/empresas/RestablecerClave';
 import { ModuloPendiente } from './pages/ModuloPendiente';
+import { DashboardReportes } from './pages/notificaciones/DashboardReportes';
 import { NoEncontrado } from './pages/NoEncontrado';
 import { DetalleSolicitud } from './pages/solicitudes/DetalleSolicitud';
 import { NuevaSolicitud } from './pages/solicitudes/NuevaSolicitud';
@@ -31,6 +32,8 @@ export function App() {
                 <Empresas />
               ) : m.codigo === 'CU-01' ? (
                 <Solicitudes />
+              ) : m.codigo === 'CU-04' ? (
+                <DashboardReportes empresaId="EMP-01" />
               ) : (
                 <ModuloPendiente modulo={m} />
               )
