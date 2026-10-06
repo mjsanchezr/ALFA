@@ -1,6 +1,6 @@
 """
-Imágenes del Brief de ALFA (Equipo 1): User Story Map con releases y tablero del plan
-de la primera iteración.
+Imágenes del Brief de ALFA (Equipo 1): User Story Map con releases y colores por rol, y
+tablero del plan de la primera iteración.
 
 Uso:  python3 docs/brief-agil/imagenes-del-brief.py docs/brief-agil
 Requiere Pillow (pip install pillow) y las fuentes Arial de macOS (cambia F si usas otro sistema).
@@ -31,7 +31,8 @@ def partir(d, texto, f, ancho):
     return lineas
 
 
-def tarjeta(d, x, y, w, texto, f, fondo, borde=None, sub=None, fsub=None, alto_min=0, pad=18, color=TEXTO):
+def tarjeta(d, x, y, w, texto, f, fondo, borde=None, sub=None, fsub=None, alto_min=0, pad=18, color=TEXTO,
+            color_sub=GRIS):
     """Dibuja una tarjeta tipo nota adhesiva y devuelve su alto."""
     lineas = partir(d, texto, f, w - 2 * pad)
     alto_linea = int(f.size * 1.2)
@@ -47,63 +48,87 @@ def tarjeta(d, x, y, w, texto, f, fondo, borde=None, sub=None, fsub=None, alto_m
     if sub:
         ty += 8
         for l in lineas_sub:
-            d.text((x + pad, ty), l, font=fsub, fill=GRIS)
+            d.text((x + pad, ty), l, font=fsub, fill=color_sub)
             ty += alto_sub
     return h
+
+
+def alto_tarjeta(d, w, texto, f, pad=18):
+    return 2 * pad + len(partir(d, texto, f, w - 2 * pad)) * int(f.size * 1.2)
 
 
 # ---------------------------------------------------------------------------------------------
 # 1. User Story Map
 # ---------------------------------------------------------------------------------------------
+# Quién realiza cada historia: el color de la tarjeta (relleno, borde).
+ROLES = {
+    'EM': ('Empleado', (187, 222, 251), (21, 101, 192)),
+    'RH': ('Administrador de RRHH', (200, 230, 201), (46, 125, 50)),
+    'TE': ('Tesorería / Administración', (255, 224, 178), (230, 81, 0)),
+    'FI': ('Finanzas / Gerencia', (225, 190, 231), (106, 27, 154)),
+    'PL': ('Administrador de la plataforma', (178, 223, 219), (0, 121, 107)),
+    'TO': ('Todos los usuarios', (255, 245, 157), (175, 140, 0)),
+    'SI': ('ALFA, automático', (224, 224, 224), (97, 97, 97)),
+}
+
 ACTIVIDADES = [
     {
         'actividad': 'Configurar la empresa',
         'epica': 'Épica CU-02 · Gestión de empresas',
-        'color': (200, 230, 201), 'borde': (46, 125, 50),
-        'r1': ['Registrar la empresa cliente', 'Configurar los tipos de anticipo', 'Crear usuarios y asignar roles',
-               'Ingresar y recuperar la contraseña', 'Aceptar la política de datos'],
-        'r2': ['Configurar aprobadores y destinatarios de avisos', 'Consultar la auditoría', 'Verificación en dos pasos'],
+        'r1': [('Registrar la empresa cliente', 'PL'), ('Configurar los tipos de anticipo', 'RH'),
+               ('Crear usuarios y asignar roles', 'RH'), ('Ingresar y recuperar la contraseña', 'TO'),
+               ('Aceptar la política de datos', 'EM')],
+        'r2': [('Configurar aprobadores y destinatarios de avisos', 'RH'), ('Consultar la auditoría', 'RH')],
+        'r3': [('Verificación en dos pasos', 'TO')],
     },
     {
         'actividad': 'Registrar empleados',
         'epica': 'Épica CU-03 · Gestión de empleados',
-        'color': (225, 190, 231), 'borde': (106, 27, 154),
-        'r1': ['Registrar, modificar y desactivar empleados', 'Calcular la garantía y el saldo disponible',
-               'Consultar mis datos y mi saldo'],
-        'r2': ['Importar empleados desde la nómina (CSV)', 'Recalcular saldos al cerrar el trimestre'],
+        'r1': [('Registrar, modificar y desactivar empleados', 'RH'),
+               ('Calcular la garantía y el saldo disponible', 'SI'), ('Consultar mis datos y mi saldo', 'EM')],
+        'r2': [('Importar empleados desde la nómina (CSV)', 'RH'), ('Recalcular saldos al cerrar el trimestre', 'SI')],
+        'r3': [],
     },
     {
         'actividad': 'Solicitar el anticipo',
         'epica': 'Épica CU-01 · Gestión de solicitudes',
-        'color': (187, 222, 251), 'borde': (21, 101, 192),
-        'r1': ['Llenar la planilla digital', 'Ver el monto aprobable antes de enviar', 'Adjuntar el presupuesto',
-               'Enviar con validación automática', 'Seguir el estatus y el historial', 'Cancelar mi solicitud'],
-        'r2': ['Solicitar reembolso por jornada extendida', 'Solicitar anticipo de viáticos (si hay tiempo)'],
+        'r1': [('Llenar la planilla digital', 'EM'), ('Ver el monto aprobable antes de enviar', 'EM'),
+               ('Adjuntar el presupuesto', 'EM'), ('Enviar con validación automática', 'EM'),
+               ('Seguir el estatus y el historial', 'EM'), ('Cancelar mi solicitud', 'EM')],
+        'r2': [('Solicitar reembolso por jornada extendida', 'EM')],
+        'r3': [('Solicitar anticipo de viáticos', 'EM')],
     },
     {
         'actividad': 'Revisar, decidir y pagar',
         'epica': 'Épica CU-01 · Gestión de solicitudes',
-        'color': (187, 222, 251), 'borde': (21, 101, 192),
-        'r1': ['Revisar las solicitudes pendientes', 'Aprobar o rechazar con motivo', 'Emitir la instrucción de pago',
-               'Confirmar el pago o reportar una incidencia'],
+        'r1': [('Revisar las solicitudes pendientes', 'RH'), ('Aprobar o rechazar con motivo', 'RH'),
+               ('Emitir la instrucción de pago', 'RH'), ('Confirmar el pago o reportar una incidencia', 'TE')],
         'r2': [],
+        'r3': [],
     },
     {
         'actividad': 'Avisar e informar',
         'epica': 'Épica CU-04 · Gestión de notificaciones',
-        'color': (255, 224, 178), 'borde': (230, 81, 0),
-        'r1': ['Avisar a RRHH de solicitudes nuevas', 'Avisar aprobación, rechazo y pago', 'Bandeja de avisos en la aplicación',
-               'Correos automáticos con reintentos', 'Dashboard por estado y tipo'],
-        'r2': ['Recordar solicitudes pendientes', 'Reportes exportables (PDF y Excel)'],
+        'r1': [('Recibir aviso de solicitudes nuevas', 'RH'), ('Recibir aviso de pagos por hacer', 'TE'),
+               ('Recibir aviso de la decisión y del pago', 'EM'), ('Consultar la bandeja de avisos', 'TO'),
+               ('Enviar los correos con reintentos', 'SI'), ('Consultar el dashboard por estado y tipo', 'FI')],
+        'r2': [('Exportar reportes (PDF y Excel)', 'FI')],
+        'r3': [('Recordar solicitudes pendientes', 'SI')],
     },
+]
+
+RELEASES = [
+    ('R1', ['MVP', 'v1.0', '6 oct.'], 'r1', 'white'),
+    ('R2', ['v2.0', 'semana 8', '3 nov.'], 'r2', (246, 248, 250)),
+    ('R3', ['Entregas', 'siguientes', '(por definir)'], 'r3', 'white'),
 ]
 
 
 def user_story_map(ruta):
     W = 2400
-    izq, der, gap = 190, 30, 26
+    izq, der, gap = 210, 30, 26
     col = (W - izq - der - gap * 4) // 5
-    im = Image.new('RGB', (W, 3000), 'white')
+    im = Image.new('RGB', (W, 4000), 'white')
     d = ImageDraw.Draw(im)
     f_act, f_epi, f_his = fuente(46, True), fuente(32), fuente(41)
     f_rel, f_rel2 = fuente(48, True), fuente(30)
@@ -114,30 +139,48 @@ def user_story_map(ruta):
     alturas = []
     for i, a in enumerate(ACTIVIDADES):
         x = izq + i * (col + gap)
-        alturas.append(tarjeta(d, x, y, col, a['actividad'], f_act, a['color'], a['borde'], a['epica'], f_epi, alto_min=200))
+        alturas.append(tarjeta(d, x, y, col, a['actividad'], f_act, AZUL, None, a['epica'], f_epi, alto_min=200,
+                               color='white', color_sub=(220, 230, 240)))
     # flecha del recorrido
     y = y + max(alturas) + 34
     d.line((izq, y, W - der - 20, y), fill=GRIS, width=5)
     d.polygon([(W - der, y), (W - der - 30, y - 16), (W - der - 30, y + 16)], fill=GRIS)
     y += 40
 
-    def release(y, nombre, detalle, clave, fondo):
+    for nombre, detalle, clave, fondo in RELEASES:
+        # se calcula primero el alto de la banda para pintar su fondo detrás de las tarjetas
+        alto = 0
+        for a in ACTIVIDADES:
+            alto = max(alto, sum(alto_tarjeta(d, col, h, f_his) + 22 for h, _ in a[clave]))
+        fin = max(y + 26 + alto, y + 80 + len(detalle) * 38) + 24
+        d.rectangle((0, y, W, fin), fill=fondo)
         d.line((10, y, W - 10, y), fill=AZUL, width=6)
         d.text((24, y + 18), nombre, font=f_rel, fill=AZUL)
         for k, linea in enumerate(detalle):
             d.text((24, y + 80 + k * 38), linea, font=f_rel2, fill=GRIS)
-        fondo_y = y + 26
-        maximo = fondo_y
         for i, a in enumerate(ACTIVIDADES):
             x = izq + i * (col + gap)
-            yy = fondo_y
-            for h in a[clave]:
-                yy += tarjeta(d, x, yy, col, h, f_his, fondo) + 22
-            maximo = max(maximo, yy)
-        return max(maximo, y + 80 + len(detalle) * 38) + 24
+            yy = y + 26
+            for h, rol in a[clave]:
+                _, relleno, borde = ROLES[rol]
+                yy += tarjeta(d, x, yy, col, h, f_his, relleno, borde) + 22
+        y = fin
 
-    y = release(y, 'R1', ['MVP', 'v1.0', '6 oct.', '2026'], 'r1', (255, 249, 196))
-    y = release(y, 'R2', ['Iteración 2', 'v2.0', 'semana 12'], 'r2', (236, 239, 241))
+    # leyenda de colores: quién realiza cada historia
+    d.line((10, y, W - 10, y), fill=AZUL, width=6)
+    y += 30
+    d.text((24, y), 'Quién realiza la historia', font=fuente(40, True), fill=AZUL)
+    y += 70
+    f_ley = fuente(36)
+    x = 24
+    for nombre, relleno, borde in ROLES.values():
+        ancho = 70 + 18 + int(d.textlength(nombre, font=f_ley)) + 60
+        if x + ancho > W - 24:
+            x, y = 24, y + 80
+        d.rounded_rectangle((x, y, x + 70, y + 50), 8, fill=relleno, outline=borde, width=3)
+        d.text((x + 88, y + 6), nombre, font=f_ley, fill=TEXTO)
+        x += ancho
+    y += 80
     im.crop((0, 0, W, y + 10)).save(ruta, optimize=True)
 
 

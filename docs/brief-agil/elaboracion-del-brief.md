@@ -181,6 +181,9 @@ El mapa de historias de usuario (Patton, 2014) organiza el backlog en dos dimens
 - **Líneas de release.** Cortes horizontales que separan lo que entra en cada entrega. El primer
   corte debe formar un **esqueleto que camina** (_walking skeleton_): lo mínimo para recorrer
   **todo** el flujo de punta a punta, aunque sea de forma sencilla.
+- **Color por rol.** Cada tarjeta lleva el color del rol que realiza la historia, con una leyenda
+  al pie. Así se ve de un vistazo qué le toca a cada persona de la matriz de impacto y si algún
+  rol se queda sin historias en una entrega.
 
 La ventaja frente a un backlog plano es que se ve el producto completo. Así es fácil comprobar
 que el MVP no deja huecos (por ejemplo, poder solicitar pero no poder pagar).
@@ -195,16 +198,25 @@ que el MVP no deja huecos (por ejemplo, poder solicitar pero no poder pagar).
 - **R1 — MVP (versión 1.0, 6 de octubre de 2026).** Es el esqueleto que camina: con R1 un
   anticipo de prestaciones sociales recorre todo el proceso, de la solicitud al pago, con los
   avisos a cada área. Son las historias _Must_ de la Fase 1 de la Especificación.
-- **R2 — Iteración 2 (versión 2.0, semana 12).** Une lo que antes eran las Fases 2 y 3:
+- **R2 — Iteración 2 (versión 2.0, semana 8, 3 de noviembre de 2026).** Coincide con la segunda
+  entrega del proyecto en el plan de evaluación:
   - jornada extendida;
   - importación CSV y recálculo de saldos;
-  - reglas de avisos por empresa;
-  - auditoría y verificación en dos pasos;
-  - recordatorios y reportes exportables;
-  - viáticos, si hay tiempo.
+  - aprobadores y destinatarios de avisos por empresa;
+  - consulta de la auditoría;
+  - reportes exportables.
+- **R3 — Entregas siguientes (por definir).** Lo que no cabe en la semana 8 y se repartirá entre
+  la tercera, la cuarta y la quinta entrega: viáticos, verificación en dos pasos y recordatorios
+  de pendientes.
 
-  La columna "Revisar, decidir y pagar" no tiene historias en R2, porque ese flujo queda
+  La columna "Revisar, decidir y pagar" no tiene historias en R2 ni en R3, porque ese flujo queda
   completo en el MVP.
+
+- **Los colores** muestran quién realiza cada historia: Empleado (azul), Administrador de RRHH
+  (verde), Tesorería / Administración (naranja), Finanzas / Gerencia (morado), Administrador de la
+  plataforma (turquesa), todos los usuarios (amarillo) y lo que ALFA hace solo (gris). El
+  Administrador de la plataforma aparece solo en "Registrar la empresa cliente": es un rol interno,
+  por eso no está en la matriz de impacto.
 
 Los títulos de las historias están en lenguaje del usuario. La forma completa ("Como
 _empleado_, quiero _ver el monto aprobable antes de enviar_, para _saber cuánto voy a recibir_")
@@ -213,8 +225,10 @@ y sus criterios de aceptación están en los issues de GitHub y en la Especifica
 ### 5.4 Por qué los releases quedaron así
 
 La profesora pidió entregar el **MVP en dos semanas** (6 de octubre), uniendo los antiguos
-sprints 1, 2 y 3, y juntar el resto en una sola segunda iteración. Por eso hay exactamente dos
-releases, y no tres como en la versión 3.0 de los documentos. La prioridad del cliente
+sprints 1, 2 y 3, y juntar el resto en una segunda iteración. Según el plan de evaluación, la
+segunda entrega del proyecto es en la **semana 8** (3 de noviembre), así que R2 se acotó a lo que
+cabe en cuatro semanas. Lo demás quedó en **R3**, sin fecha todavía: se repartirá entre las
+entregas tercera a quinta cuando el equipo las planifique. La prioridad del cliente
 (levantamiento) confirma el orden: primero prestaciones sociales, después jornada extendida y
 viáticos.
 
@@ -325,22 +339,61 @@ Las fechas de la etapa de ejecución son las reales del repositorio:
 - CU-02 quedó en `develop` el 29/09 y CU-01 el 30/09.
 - CU-03 y CU-04 subieron sus Pull Requests entre el 03/10 y el 05/10.
 
-### 8.4 Pendiente: el tablero en Trello
+### 8.4 El tablero en Trello
 
 El brief deja **resaltado en amarillo** el lugar del enlace de Trello. **Antes de entregar**, hay
-que crear el tablero público y pegar su enlace. Pasos:
+que crear el tablero público y pegar su enlace. El tablero tiene seis listas: las cuatro etapas
+de la primera iteración (las mismas de la Figura 2 y la Tabla 2) y los dos sprints de la
+iteración 2, hasta la segunda entrega. Cada tarjeta tiene su responsable como etiqueta de color
+(azul Mario, verde Marcel, morado Miguel, naranja José, negro todo el equipo) y su fecha. Las
+tareas ya hechas aparecen como completadas.
 
-1. En Trello, crear el tablero **"ALFA — Primera iteración (MVP)"** y ponerlo **público**
-   (_Visibilidad → Pública_), para que la profesora no tenga que pedir acceso.
-2. Crear cuatro listas: **Etapa 1 · Inicio**, **Etapa 2 · Planificación**, **Etapa 3 ·
-   Ejecución** y **Etapa 4 · Seguimiento y control**.
-3. Crear una tarjeta por cada fila de la Tabla 2 del brief (las mismas de la imagen de arriba).
-   En cada una, asignar al responsable y poner la fecha de vencimiento. Usar una etiqueta de
-   color por épica (azul CU-01, verde CU-02, morado CU-03, naranja CU-04).
-4. Copiar el enlace del tablero en el brief, reemplazando el texto resaltado, y quitar el
-   resaltado.
-5. Si se quiere, reemplazar la Figura 2 por una captura del tablero real, como hizo el
-   Equipo 11.
+**Opción A — con el script (2 minutos).**
+
+1. Entrar a <https://trello.com/power-ups/admin>, crear un Power-Up cualquiera (por ejemplo
+   "ALFA") en tu espacio de trabajo y copiar su **API key**.
+2. En esa misma página, abrir el enlace **Token**, pulsar _Permitir_ y copiar el token.
+3. Correr:
+   ```bash
+   export TRELLO_KEY=tu_api_key
+   export TRELLO_TOKEN=tu_token
+   python3 docs/brief-agil/crear-tablero-trello.py
+   ```
+   El script ([`crear-tablero-trello.py`](crear-tablero-trello.py)) crea el tablero
+   **"ALFA — Plan de trabajo (Equipo 1)"**, lo deja **público** e imprime su enlace.
+4. En Trello, agregar a los compañeros al tablero (_Compartir_) y asignar cada tarjeta a su
+   responsable.
+
+**Opción B — a mano.** Crear el tablero, ponerlo público (_Visibilidad → Pública_) y copiar las
+listas y tarjetas que están en el script.
+
+Al final, pegar el enlace en la sección 5 del brief, en lugar del texto resaltado, y quitar el
+resaltado. Si se quiere, reemplazar la Figura 2 por una captura del tablero real, como hizo el
+Equipo 11.
+
+### 8.5 Cómo se entrega (instrucciones de la primera entrega)
+
+Según _IS Instrucciones Primera Entrega SEP 26_:
+
+- El brief se entrega **completo**, en **Google Docs**, en **modo edición** y con el
+  **historial de versiones** visible.
+- El enlace se envía al correo institucional de la profesora: **mperezpu@ucab.edu.ve**.
+- El archivo se llama **`BRIEF EQUIPO XX X`**. El Equipo 11 lo nombró `Brief EQUIPO 11 1`; el
+  nuestro sería `BRIEF EQUIPO 01 …` con el mismo patrón.
+
+Pasos:
+
+1. En Google Drive: _Nuevo → Subir archivo_ → `Brief ALFA - Equipo 1 v1.1.docx`.
+2. Abrirlo con _Abrir con → Documentos de Google_ (crea una copia en formato Docs) y cambiarle
+   el nombre a `BRIEF EQUIPO 01 …`.
+3. Revisar que se vean bien la tabla de contenidos, las tablas y las dos figuras.
+4. Pegar el enlace de Trello (8.4).
+5. _Compartir_ → agregar a los cuatro integrantes como **editores** y a la profesora como
+   **editora**, para que pueda ver el historial de versiones (_Archivo → Historial de versiones_).
+6. Desde ahí, **cada cambio** queda en el historial con su autor. Por eso las correcciones se
+   hacen en el mismo documento de Google, no en el Word, y se anota una fila en el histórico de
+   revisiones (versión, fecha, descripción y autores).
+7. Enviar el enlace desde el correo institucional.
 
 ---
 
@@ -368,7 +421,7 @@ que crear el tablero público y pegar su enlace. Pasos:
 | Tiempo actual del trámite         | **Más de dos semanas** (línea base para medir la mejora)                                                                                                     |
 | Casos de uso iniciales / épicas   | **4**: CU-01 Solicitudes, CU-02 Empresas, CU-03 Empleados, CU-04 Notificaciones                                                                              |
 | Entrega del MVP                   | **6 de octubre de 2026** (versión 1.0)                                                                                                                       |
-| Segunda entrega                   | **Semana 12** (versión 2.0, iteración 2)                                                                                                                     |
+| Segunda entrega                   | **Semana 8, 3 de noviembre de 2026** (versión 2.0, iteración 2)                                                                                              |
 | Usabilidad                        | Solicitud en **< 5 minutos**, **SUS ≥ 68**                                                                                                                   |
 | Desempeño                         | **< 0,5 s** en el 95% de las operaciones con **5.000** empleados y **50.000** solicitudes; **200** usuarios simultáneos                                      |
 | Avisos                            | **99%** en menos de **5 minutos**, hasta **3** reintentos                                                                                                    |
@@ -406,7 +459,7 @@ Levantamiento ─▶ METAS ─▶ PERSONAS ─▶ IMPACTOS ─▶ ENTREGABLES   
                                                        │
                                                        ▼
                                       HISTORIAS ordenadas por recorrido
-                                      y cortadas en releases R1 / R2   (2. Backlog)
+                                      y cortadas en releases R1/R2/R3 (2. Backlog)
                                                        │
                           límites que no se negocian ──┤ (3. Restricciones)
                           qué tan bien debe funcionar ─┤ (4. Rangos de calidad)
@@ -454,9 +507,15 @@ de casos de uso inicial, según la observación de la profesora.
 
 ### Sobre el backlog
 
-**¿Qué es un release y por qué hay dos?**
-Un release es una entrega de valor al cliente. Hay dos porque la profesora pidió el MVP en dos
-semanas (R1, 6 de octubre) y juntar el resto en una segunda iteración (R2, semana 12).
+**¿Qué es un release y por qué hay tres?**
+Un release es una entrega de valor al cliente. La profesora pidió el MVP en dos semanas (R1, 6 de
+octubre). La segunda entrega del plan de evaluación es en la semana 8 (R2, 3 de noviembre). Lo que
+no cabe ahí queda en R3, para las entregas siguientes, que todavía no tienen contenido asignado.
+
+**¿Qué significan los colores del mapa?**
+Quién realiza cada historia (leyenda al pie). Sirve para comprobar que cada persona de la matriz
+de impacto tiene historias en el MVP: el empleado solicita, RRHH decide, Tesorería confirma el
+pago y Finanzas consulta el dashboard.
 
 **¿Por qué R1 incluye los avisos, si se podrían dejar para después?**
 Porque una de las metas es que cada área actúe a tiempo. Sin avisos, Tesorería no sabría cuándo
@@ -464,7 +523,7 @@ pagar y el flujo no funcionaría de punta a punta. R1 tiene que ser un esqueleto
 
 **¿Por qué la columna "Revisar, decidir y pagar" no tiene historias en R2?**
 Porque ese flujo queda completo en el MVP. En la iteración 2 crece lo que lo rodea:
-configuración por empresa, más tipos de anticipo, reportes y recordatorios.
+configuración por empresa, otro tipo de anticipo y reportes.
 
 ### Sobre restricciones y calidad
 
@@ -575,7 +634,7 @@ Todos deben poder contar el proyecto completo (sección 9), pero cada uno profun
 | **User Story Map**           | Backlog en dos dimensiones: actividades del usuario (horizontal) e historias (vertical), cortado en releases (Patton, 2014). |
 | **Historia de usuario**      | Necesidad expresada desde el usuario: "Como _rol_, quiero _acción_, para _beneficio_".                                       |
 | **Épica**                    | Historia grande que agrupa varias; en ALFA, cada caso de uso inicial (CU-01 a CU-04).                                        |
-| **Release**                  | Entrega de valor al cliente (R1 = MVP, R2 = iteración 2).                                                                    |
+| **Release**                  | Entrega de valor al cliente (R1 = MVP, R2 = iteración 2 en la semana 8, R3 = entregas siguientes).                           |
 | **MVP**                      | Producto mínimo viable: lo mínimo que aporta valor y permite validar con el cliente.                                         |
 | **Esqueleto que camina**     | Primer release que recorre todo el flujo de punta a punta, aunque sea de forma sencilla.                                     |
 | **Restricción**              | Condición impuesta que limita las opciones de solución.                                                                      |
@@ -591,6 +650,8 @@ Todos deben poder contar el proyecto completo (sección 9), pero cada uno profun
 
 - [ ] Crear el tablero público de Trello y pegar su enlace en la sección 5 del brief (ver 8.4),
       quitando el resaltado amarillo.
+- [ ] Subir el brief a Google Docs con el nombre `BRIEF EQUIPO 01 …`, compartirlo en modo edición
+      y enviar el enlace a mperezpu@ucab.edu.ve desde el correo institucional (ver 8.5).
 - [ ] Abrir el brief en Word y actualizar campos (clic derecho en la tabla de contenidos →
       _Actualizar campos_) si se cambió algo.
 - [ ] Si hay correcciones de la profesora, agregar una fila en el histórico (versión 1.1, fecha,
