@@ -86,6 +86,9 @@ Todo ocurre en **una transacción**. La solicitud nunca queda en `ENVIADA`.
   - **Pagado y comprometido:** CU-01 los calcula **en vivo** desde sus propias solicitudes,
     dentro de la transacción. Así el disponible nunca está desactualizado ni se cuenta dos veces.
 - **Comprometido** = suma del aprobable en `EN_REVISION`, `APROBADA` y `PAGO_INSTRUIDO`.
+- **Las fechas son días de Caracas** (UTC-4): la fecha de pago por defecto, su validación contra
+  la fecha de emisión y los filtros `desde`/`hasta` usan `hoyEnCaracas()`. Comparar en UTC
+  rechazaba pagos válidos entre las 8 p. m. y la medianoche.
 - **Al aprobar** se vuelve a verificar: si el disponible bajó desde el envío (por ejemplo, RRHH
   corrigió el salario), responde `422 SALDO_INSUFICIENTE` y la solicitud no se aprueba.
 
@@ -124,6 +127,11 @@ implementado sobre PostgreSQL en `ServicioSolicitudesPg` y registrado en `depend
 | -------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------- |
 | `montosPorEmpleado(empresaId, empleadoId, tipoId)` | CU-03, para calcular el saldo disponible | `{ pagado, comprometido }` en string decimal         |
 | `obtenerSolicitud(empresaId, solicitudId)`         | CU-04, para armar el texto de sus avisos | La solicitud o `null` (siempre dentro de la empresa) |
+| `resumenPorEstadoYTipo(empresaId)`                 | CU-04, para el dashboard (RF-REP-01)     | `{ porEstado, porTipo }` con `cantidad` y `monto`    |
+
+En el resumen, el `monto` de cada grupo es la suma del aprobable (o del solicitado si aún no
+hay ajuste), como string decimal. El `empresaId` siempre debe salir del token
+(`empresaDelUsuario`), nunca de un parámetro de la URL.
 
 **Eventos que publica** en el bus (los consume CU-04):
 
