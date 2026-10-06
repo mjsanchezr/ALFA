@@ -31,7 +31,7 @@ export const MODULOS: Modulo[] = [
     codigo: 'CU-03',
     ruta: '/empleados',
     titulo: 'Empleados',
-    responsable: 'Miguel Gonzalez',
+    responsable: 'Miguel Goncalves',
     descripcion: 'Empleados, importación CSV, cálculo de garantía y saldo disponible.',
     requerimientos: ['RF-EML-01 a RF-EML-04'],
   },

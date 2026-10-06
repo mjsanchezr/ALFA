@@ -53,7 +53,7 @@ Gerencia) recibe un **aviso** cuando le toca actuar.
 | Tipo de sistema       | Plataforma web responsive (computador y celular)                                                                                   |
 | Clientes              | Pequeñas, medianas y grandes empresas venezolanas con nómina formal: sus áreas de RRHH, Finanzas y Tesorería, y sus empleados      |
 | Empresa de validación | Empresa real de ~50 empleados que usa **WinLedger** como nómina; revisa el producto al cierre de cada fase                         |
-| Equipo                | Mario Sánchez, Miguel Gonzalez, José Berroterán y Marcel Garavito                                                                  |
+| Equipo                | Mario Sánchez, Miguel Goncalves, José Berroterán y Marcel Garavito                                                                 |
 | Duración              | Sprint 0 (semanas 1–2), **MVP en 2 semanas** (entrega el 6 de octubre de 2026) e **iteración 2** en 4 sprints (hasta la semana 12) |
 
 ---
@@ -136,12 +136,12 @@ plana). Para el empleado es gratis.
 
 _Figura 1. Diagrama de casos de uso inicial (v3.1)._
 
-| Caso de uso                                  | Qué cubre                                                                                                                                                                                                                                               | Responsable     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| **CU-01 Gestión de solicitudes de anticipo** | El empleado llena la planilla digital, adjunta soportes y consulta el estatus. El sistema verifica causal y soportes y ajusta el monto a lo disponible. RRHH aprueba o rechaza. Tesorería confirma el pago. Incluye historial y reportes de solicitudes | Mario Sánchez   |
-| **CU-02 Gestión de empresas**                | Registro, modificación, desactivación y consulta de empresas cliente. Cada empresa configura tipos de anticipo, quién aprueba, quién paga y a quién se avisa, según su tamaño. Incluye usuarios, roles, autenticación, consentimiento y auditoría       | Marcel Garavito |
-| **CU-03 Gestión de empleados**               | Ingreso, modificación, desactivación y consulta de empleados, uno a uno o por CSV de la nómina. Cálculo de la garantía y del saldo disponible a partir del salario y la antigüedad                                                                      | Miguel Gonzalez |
-| **CU-04 Gestión de notificaciones**          | Avisos a cada actor cuando le toca actuar o debe estar informado, por correo y dentro de la aplicación. Incluye dashboard y reportes                                                                                                                    | José Berroterán |
+| Caso de uso                                  | Qué cubre                                                                                                                                                                                                                                               | Responsable      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| **CU-01 Gestión de solicitudes de anticipo** | El empleado llena la planilla digital, adjunta soportes y consulta el estatus. El sistema verifica causal y soportes y ajusta el monto a lo disponible. RRHH aprueba o rechaza. Tesorería confirma el pago. Incluye historial y reportes de solicitudes | Mario Sánchez    |
+| **CU-02 Gestión de empresas**                | Registro, modificación, desactivación y consulta de empresas cliente. Cada empresa configura tipos de anticipo, quién aprueba, quién paga y a quién se avisa, según su tamaño. Incluye usuarios, roles, autenticación, consentimiento y auditoría       | Marcel Garavito  |
+| **CU-03 Gestión de empleados**               | Ingreso, modificación, desactivación y consulta de empleados, uno a uno o por CSV de la nómina. Cálculo de la garantía y del saldo disponible a partir del salario y la antigüedad                                                                      | Miguel Goncalves |
+| **CU-04 Gestión de notificaciones**          | Avisos a cada actor cuando le toca actuar o debe estar informado, por correo y dentro de la aplicación. Incluye dashboard y reportes                                                                                                                    | José Berroterán  |
 
 ### Matriz de impacto (qué puede hacer cada actor)
 
@@ -423,12 +423,12 @@ Worker de notificaciones ──▶ Servicio de correo (externo)
 Cada caso de uso es un módulo del backend con su propia carpeta, rutas, servicios y pruebas.
 **Los módulos se comunican solo a través de los contratos.**
 
-| Módulo                          | Responsable     | Responsabilidades                                                                                                        | Consume de                                                            |
-| ------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| CU-01 Solicitudes               | Mario Sánchez   | Planilla digital, soportes, procesamiento automático, máquina de estados, aprobación, instrucción y confirmación de pago | Empleados (saldos), Empresas (tipos, roles), Notificaciones (eventos) |
-| CU-02 Empresas + seguridad      | Marcel Garavito | Empresas, tipos de anticipo, reglas de notificación, usuarios y roles, autenticación, consentimiento y auditoría         | —                                                                     |
-| CU-03 Empleados                 | Miguel Gonzalez | Empleados, importación CSV, cálculo de garantía y saldo disponible                                                       | Empresas (roles), Solicitudes (montos pagados y comprometidos)        |
-| CU-04 Notificaciones + reportes | José Berroterán | Bandeja de avisos, cola y worker de correos, recordatorios, dashboard y reportes                                         | Empresas (reglas), Solicitudes (eventos y datos)                      |
+| Módulo                          | Responsable      | Responsabilidades                                                                                                        | Consume de                                                            |
+| ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| CU-01 Solicitudes               | Mario Sánchez    | Planilla digital, soportes, procesamiento automático, máquina de estados, aprobación, instrucción y confirmación de pago | Empleados (saldos), Empresas (tipos, roles), Notificaciones (eventos) |
+| CU-02 Empresas + seguridad      | Marcel Garavito  | Empresas, tipos de anticipo, reglas de notificación, usuarios y roles, autenticación, consentimiento y auditoría         | —                                                                     |
+| CU-03 Empleados                 | Miguel Goncalves | Empleados, importación CSV, cálculo de garantía y saldo disponible                                                       | Empresas (roles), Solicitudes (montos pagados y comprometidos)        |
+| CU-04 Notificaciones + reportes | José Berroterán  | Bandeja de avisos, cola y worker de correos, recordatorios, dashboard y reportes                                         | Empresas (reglas), Solicitudes (eventos y datos)                      |
 
 ### 7.4 Stack tecnológico
 
@@ -550,12 +550,12 @@ En GitHub, cada sprint es un _milestone_ con sus issues.
 
 ### 8.4 Estimación de esfuerzo
 
-| Módulo                          | Responsable     | MVP | Iteración 2 | Total aprox. |
-| ------------------------------- | --------------- | --- | ----------- | ------------ |
-| CU-01 Solicitudes               | Mario Sánchez   | 36% | 31%         | ~33%         |
-| CU-02 Empresas + seguridad      | Marcel Garavito | 24% | 23%         | ~23%         |
-| CU-03 Empleados                 | Miguel Gonzalez | 20% | 20%         | ~20%         |
-| CU-04 Notificaciones + reportes | José Berroterán | 20% | 26%         | ~24%         |
+| Módulo                          | Responsable      | MVP | Iteración 2 | Total aprox. |
+| ------------------------------- | ---------------- | --- | ----------- | ------------ |
+| CU-01 Solicitudes               | Mario Sánchez    | 36% | 31%         | ~33%         |
+| CU-02 Empresas + seguridad      | Marcel Garavito  | 24% | 23%         | ~23%         |
+| CU-03 Empleados                 | Miguel Goncalves | 20% | 20%         | ~20%         |
+| CU-04 Notificaciones + reportes | José Berroterán  | 20% | 26%         | ~24%         |
 
 La columna de la iteración 2 es el promedio de las antiguas Fases 2 y 3.
 
