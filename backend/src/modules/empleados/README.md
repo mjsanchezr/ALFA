@@ -15,4 +15,4 @@ Empleados, importación CSV, cálculo de garantía y saldo disponible. Dueño de
 | Entrega           | Alcance                                                                                                                       |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | v1.0 MVP (6 oct.) | Registro, modificación, desactivación y consulta de empleados; cálculo de garantía y saldo disponible (RF-EML-01 a RF-EML-04) |
-| Iteración 2       | Importación CSV y recálculo de saldos (RF-EML-05, RF-EML-06)                                                                  |
+| v2.0 (3 nov.)     | Importación CSV y recálculo de saldos (RF-EML-05, RF-EML-06)                                                                  |

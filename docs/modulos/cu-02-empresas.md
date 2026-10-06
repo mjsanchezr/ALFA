@@ -18,8 +18,9 @@ auditoría. El detalle de cada endpoint está en [`docs/api/openapi.yaml`](../ap
 | RF-EMR-05     | Consentimiento de datos antes de la primera solicitud                  | #19       |
 | RF-EMR-06     | Auditoría inmutable de los eventos sensibles                           | #16 a #19 |
 
-Queda para la **iteración 2**: configurar aprobadores y destinatarios (RF-EMR-07), consultar la
-auditoría con filtros (RF-EMR-08) y 2FA opcional (RF-EMR-09). Esos endpoints responden `501`.
+Queda para la **iteración 2** (3 de noviembre): configurar aprobadores y destinatarios
+(RF-EMR-07) y consultar la auditoría con filtros (RF-EMR-08). El 2FA opcional (RF-EMR-09) pasa a
+una entrega posterior. Esos endpoints responden `501`.
 
 ## 2. Autenticación (RF-EMR-04, RNF-01)
 
@@ -139,8 +140,8 @@ Registradas en la revisión del PR #16, para atender en un PR aparte:
 1. `crearDependencias()` crea `ServicioEmpresasPg` con `process.env.DATABASE_URL`, mientras
    que `crearApp` usa `env.DATABASE_URL`. Como el pool es único, en desarrollo local sin
    `DATABASE_URL` se ignora el valor por defecto de `env.ts`.
-2. `/auth/login` no limita los intentos por correo o IP. Queda para la revisión OWASP de la
-   iteración 2.
+2. `/auth/login` no limita los intentos por correo o IP. Queda para la revisión OWASP de una
+   entrega posterior.
 3. `SesionUsuario` muestra siempre las etiquetas de empresa grande ("Tesorería" en vez de
    "Administración" en una pyme).
 

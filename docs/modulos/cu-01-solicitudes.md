@@ -26,8 +26,9 @@ Reglas de negocio aplicadas: **RN-03** (monto disponible), **RN-04** (ajuste en 
 presupuesto), **RN-08** (solo RRHH decide; rechazo con motivo), **RN-09** (ALFA no paga:
 instrucción y confirmación) y **RN-13** (aislamiento por empresa).
 
-Queda para la **iteración 2**: reembolso por jornada extendida (RF-SOL-10) y viáticos
-(RF-SOL-11). Hasta entonces esos tipos responden `422 TIPO_NO_DISPONIBLE`.
+Queda para la **iteración 2** (3 de noviembre): reembolso por jornada extendida (RF-SOL-10).
+Los viáticos (RF-SOL-11) pasan a una entrega posterior. Hasta entonces esos tipos responden
+`422 TIPO_NO_DISPONIBLE`.
 
 ## 2. El recorrido de una solicitud
 
