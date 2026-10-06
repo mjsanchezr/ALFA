@@ -341,8 +341,9 @@ Las fechas de la etapa de ejecución son las reales del repositorio:
 
 ### 8.4 El tablero en Trello
 
-El brief deja **resaltado en amarillo** el lugar del enlace de Trello. **Antes de entregar**, hay
-que crear el tablero público y pegar su enlace. El tablero tiene seis listas: las cuatro etapas
+**Tablero:** <https://trello.com/b/qwdA9Ihg/alfa-plan-de-trabajo-equipo-1> (público, creado
+con el script del 5 de octubre de 2026). Su enlace va en la sección 5 del brief, donde estaba el
+texto resaltado en amarillo. El tablero tiene seis listas: las cuatro etapas
 de la primera iteración (las mismas de la Figura 2 y la Tabla 2) y los dos sprints de la
 iteración 2, hasta la segunda entrega. Cada tarjeta tiene su responsable como etiqueta de color
 (azul Mario, verde Marcel, morado Miguel, naranja José, negro todo el equipo) y su fecha. Las
@@ -648,8 +649,8 @@ Todos deben poder contar el proyecto completo (sección 9), pero cada uno profun
 
 ## 13. Lista de verificación antes de presentar
 
-- [ ] Crear el tablero público de Trello y pegar su enlace en la sección 5 del brief (ver 8.4),
-      quitando el resaltado amarillo.
+- [x] Crear el tablero público de Trello (ver 8.4).
+- [ ] Pegar su enlace en la sección 5 del brief de Google Docs, quitando el resaltado amarillo.
 - [ ] Subir el brief a Google Docs con el nombre `BRIEF EQUIPO 01 …`, compartirlo en modo edición
       y enviar el enlace a mperezpu@ucab.edu.ve desde el correo institucional (ver 8.5).
 - [ ] Abrir el brief en Word y actualizar campos (clic derecho en la tabla de contenidos →
