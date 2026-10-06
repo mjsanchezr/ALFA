@@ -4,7 +4,7 @@ import { requerirRol } from '../../shared/middleware/autenticacion';
 
 const pendiente = noImplementado('CU-03 Empleados');
 
-/** CU-03 Gestión de empleados. Responsable: Miguel Gonzalez. */
+/** CU-03 Gestión de empleados. Responsable: Miguel Goncalves. */
 export function crearRutasEmpleados(): Router {
   const r = Router();
   const rrhh = requerirRol('ADMIN_RRHH');

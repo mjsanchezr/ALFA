@@ -1,6 +1,6 @@
 # CU-03 Gestión de empleados
 
-**Responsable:** Miguel Gonzalez · **Revisión cruzada:** CU-01 Solicitudes
+**Responsable:** Miguel Goncalves · **Revisión cruzada:** CU-01 Solicitudes
 
 Empleados, importación CSV, cálculo de garantía y saldo disponible. Dueño de `empleado` y
 `saldo_disponible`.

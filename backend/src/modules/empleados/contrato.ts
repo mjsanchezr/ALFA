@@ -2,7 +2,7 @@ import type { Empleado, SaldoDisponible } from '@alfa/shared';
 
 /**
  * Contrato de CU-03 Empleados hacia los demás módulos.
- * Responsable: Miguel Gonzalez.
+ * Responsable: Miguel Goncalves.
  * Consumidores: CU-01 Solicitudes (saldo disponible para fijar el monto aprobable).
  */
 export interface ServicioEmpleados {

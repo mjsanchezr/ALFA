@@ -1,6 +1,6 @@
 # CU-01 Gestión de solicitudes de anticipo
 
-**Responsable:** Mario Sánchez · **Revisión cruzada:** CU-03 Empleados (Miguel Gonzalez)
+**Responsable:** Mario Sánchez · **Revisión cruzada:** CU-03 Empleados (Miguel Goncalves)
 **Estado:** MVP implementado (v1.0, entrega del 6 de octubre de 2026)
 
 Este documento explica qué hace el módulo, cómo está construido y cómo usarlo desde los
