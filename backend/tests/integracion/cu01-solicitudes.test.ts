@@ -2,6 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import type { Pool } from 'pg';
 import { SOPORTE_MAX_BYTES } from '@alfa/shared';
 import { ServicioSolicitudesPg } from '../../src/modules/solicitudes';
+import { hoyEnCaracas } from '../../src/modules/solicitudes/servicio-solicitudes';
 import {
   appCu01,
   ARCHIVOS,
@@ -658,7 +659,7 @@ describirConBd('CU-01 Gestión de solicitudes de anticipo', () => {
       await solicitudEnviada(ana, grande.tipoId, '10.00');
       await solicitudEnviada(ana, grande.tipoId, '20.00');
       const rrhh = ctx.como(grande.rrhh);
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = hoyEnCaracas();
       const r = await rrhh.get(
         `/solicitudes?empleadoId=${usuario.empleadoId}&estado=EN_REVISION&desde=${hoy}&hasta=${hoy}&tamanoPagina=1`,
       );

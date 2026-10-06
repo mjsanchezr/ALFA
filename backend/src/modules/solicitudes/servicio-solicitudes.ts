@@ -141,8 +141,10 @@ export class ServicioGestionSolicitudes {
     else if (filtros.empleadoId) agregar('s.empleado_id = ?', filtros.empleadoId);
     if (filtros.estado) agregar('s.estado = ?', filtros.estado);
     if (filtros.tipoId) agregar('s.tipo_id = ?', filtros.tipoId);
-    if (filtros.desde) agregar('s.fecha_creacion >= ?::date', filtros.desde);
-    if (filtros.hasta) agregar(`s.fecha_creacion < (?::date + 1)`, filtros.hasta);
+    // Las fechas del filtro son días de Caracas, no de la zona de la sesión de la base de datos.
+    const diaCreacion = `(s.fecha_creacion AT TIME ZONE '${ZONA_CARACAS}')::date`;
+    if (filtros.desde) agregar(`${diaCreacion} >= ?::date`, filtros.desde);
+    if (filtros.hasta) agregar(`${diaCreacion} <= ?::date`, filtros.hasta);
 
     params.push(p.tamanoPagina, p.offset);
     const { rows } = await this.ctx.db.query<FilaSolicitud & { total: string }>(
@@ -608,7 +610,7 @@ export class ServicioGestionSolicitudes {
         };
       }
 
-      const emision = instruccion.fecha_emision.toISOString().slice(0, 10);
+      const emision = hoyEnCaracas(instruccion.fecha_emision);
       if (datos.fechaPago < emision || datos.fechaPago > hoyEnCaracas()) {
         throw new ErrorHttp(
           400,
@@ -882,9 +884,11 @@ export class ServicioGestionSolicitudes {
 const saldoCero = () =>
   reglaDeNegocio('SALDO_CERO', 'No tienes saldo disponible para este tipo de anticipo (RN-05)');
 
-/** Fecha de hoy en Venezuela (YYYY-MM-DD). */
+const ZONA_CARACAS = 'America/Caracas';
+
+/** Fecha de hoy (o de `ahora`) en Venezuela (YYYY-MM-DD). */
 export function hoyEnCaracas(ahora = new Date()): string {
-  return ahora.toLocaleDateString('en-CA', { timeZone: 'America/Caracas' });
+  return ahora.toLocaleDateString('en-CA', { timeZone: ZONA_CARACAS });
 }
 
 function registrarFallo(que: string) {
