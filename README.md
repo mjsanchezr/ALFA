@@ -135,6 +135,7 @@ ALFA/
 ## Documentación
 
 - [Guía del proyecto](docs/proyecto-alfa.md) — el contenido del Brief, la Especificación de Requisitos y el Documento de Arquitectura en un solo lugar
+- [Elaboración del Brief y guía de estudio](docs/brief-agil/elaboracion-del-brief.md) — cómo se hizo cada sección del Brief (Equipo 1) y cómo defenderlo
 - [Guía de contribución y reglas para evitar conflictos](CONTRIBUTING.md) — **léela antes de tu primer PR**
 - [Guía de desarrollo](docs/guia-de-desarrollo.md)
 - Documentación de cada módulo: [CU-02 Empresas + seguridad](docs/modulos/cu-02-empresas.md) (y CU-01 Solicitudes, en `docs/modulos/`)
