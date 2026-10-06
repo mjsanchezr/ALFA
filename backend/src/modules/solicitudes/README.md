@@ -19,4 +19,5 @@ de RRHH, instrucción y confirmación de pago. Dueño de `solicitud_anticipo`,
 | Entrega           | Alcance                                                                                                         |
 | ----------------- | --------------------------------------------------------------------------------------------------------------- |
 | v1.0 MVP (6 oct.) | Borrador, soportes, procesamiento automático, bandeja de RRHH, instrucción y confirmación de pago, historial ✅ |
-| Iteración 2       | Reembolso por jornada extendida (RF-SOL-10), viáticos si hay tiempo (RF-SOL-11)                                 |
+| v2.0 (3 nov.)     | Reembolso por jornada extendida (RF-SOL-10)                                                                     |
+| Posterior         | Viáticos (RF-SOL-11), fecha por definir                                                                         |

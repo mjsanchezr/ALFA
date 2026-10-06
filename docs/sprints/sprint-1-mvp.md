@@ -2,7 +2,8 @@
 
 **Entrega: martes 6 de octubre de 2026.** A pedido de la profesora, este sprint une los antiguos
 sprints 1, 2 y 3: todo el MVP se construye en dos semanas. Lo que quedaba después (las antiguas
-Fases 2 y 3) pasa a la **iteración 2**, que se entrega en la semana 12.
+Fases 2 y 3) pasa a la **iteración 2**, que se entrega el 3 de noviembre (semana 8), y a las
+entregas siguientes, todavía por definir.
 
 **Objetivo del MVP:** el anticipo de prestaciones sociales de punta a punta. El empleado
 solicita, el sistema valida y ajusta el monto, RRHH aprueba o rechaza, Tesorería confirma el
@@ -46,13 +47,18 @@ Cada revisión de los PR con cambios pedidos dice qué falta y trae un prompt pa
    (#37), tomar la empresa del token y responder como pide el esquema `Dashboard` del OpenAPI.
 4. ~~Fusión en orden de los PR de CU-01: #20 → #28 → #29.~~ Hecho el 30 de septiembre.
 
-## Iteración 2 (semanas 5 a 12, entrega v2.0)
+## Iteración 2 (semanas 5 a 8, entrega v2.0 el 3 de noviembre)
 
-| Sprint | Semanas | Objetivo                                                                         |
-| ------ | ------- | -------------------------------------------------------------------------------- |
-| 2      | 5–6     | Reembolso por jornada extendida, importación CSV, recálculo de saldos            |
-| 3      | 7–8     | Reglas de destinatarios por empresa, reportes exportables, consulta de auditoría |
-| 4      | 9–10    | Viáticos (si hay tiempo), recordatorios, 2FA, pruebas de carga y revisión OWASP  |
-| 5      | 11–12   | Pruebas de usabilidad (SUS), correcciones, documentación final y presentación    |
+La segunda entrega del plan de evaluación es en la semana 8, así que la iteración 2 tiene dos
+sprints:
 
-Las semanas 13 a 16 quedan como holgura.
+| Sprint | Semanas | Fechas         | Objetivo                                                                                            |
+| ------ | ------- | -------------- | --------------------------------------------------------------------------------------------------- |
+| 2      | 5–6     | 07/10 al 20/10 | Cerrar lo que falte del MVP, reembolso por jornada extendida, importación CSV y recálculo de saldos |
+| 3      | 7–8     | 21/10 al 03/11 | Aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría (v2.0)        |
+
+Ojo con la capacidad: la revisión del Brief es en la semana 5 y el primer examen el 22 de octubre.
+
+**Para las entregas siguientes** (tercera a quinta, semanas 9 a 14, contenido por definir):
+viáticos, recordatorios, 2FA, pruebas de carga, revisión OWASP, pruebas de usabilidad (SUS) y
+documentación final.

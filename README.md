@@ -149,13 +149,15 @@ ALFA/
 
 ## Plan de entregas
 
-A pedido de la profesora, el MVP se entrega en **dos semanas** (sprint 1) y todo lo demás forma
-una sola **iteración 2**. Detalle en la [guía del proyecto](docs/proyecto-alfa.md#82-cronograma).
+A pedido de la profesora, el MVP se entrega en **dos semanas** (sprint 1). Según el plan de
+evaluación, la segunda entrega es el **3 de noviembre (semana 8)**; las entregas tercera a quinta
+se planificarán más adelante. Detalle en la [guía del proyecto](docs/proyecto-alfa.md#82-cronograma).
 
-| Versión            | Semana                       | Contenido                                                                                                                                                       |
-| ------------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| v1.0 — MVP         | 4 (**6 de octubre de 2026**) | Anticipo de prestaciones de punta a punta: empresas, empleados con saldo, solicitud validada, aprobación, confirmación de pago y notificaciones                 |
-| v2.0 — Iteración 2 | 12                           | Jornada extendida, importación CSV, destinatarios por empresa, reportes exportables, viáticos (si hay tiempo), recordatorios, seguridad y pruebas de usabilidad |
+| Versión            | Fecha (semana)                 | Contenido                                                                                                                                       |
+| ------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.0 — MVP         | **6 de octubre de 2026** (4)   | Anticipo de prestaciones de punta a punta: empresas, empleados con saldo, solicitud validada, aprobación, confirmación de pago y notificaciones |
+| v2.0 — Iteración 2 | **3 de noviembre de 2026** (8) | Jornada extendida, importación CSV y recálculo de saldos, aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría |
+| Siguientes         | Semanas 9 a 14 (por definir)   | Viáticos, recordatorios, 2FA, pruebas de carga y de seguridad, pruebas de usabilidad y documentación final                                      |
 
 ### Estado al 5 de octubre de 2026
 

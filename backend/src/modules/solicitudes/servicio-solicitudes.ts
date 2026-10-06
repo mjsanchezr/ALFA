@@ -90,7 +90,7 @@ export type DetalleSolicitud = SolicitudDeAnticipo & {
 /** Tipos que el empleado adjunta; la planilla la genera ALFA (RN-07). */
 const SOPORTES_ADJUNTABLES: readonly TipoSoporte[] = ['PRESUPUESTO', 'FACTURA', 'RECIBO'];
 
-/** En el MVP solo existe el anticipo de prestaciones; los demás tipos son de la iteración 2. */
+/** En el MVP solo existe el anticipo de prestaciones; los demás tipos llegan en entregas siguientes. */
 const TIPOS_DEL_MVP = new Set(['PRESTACIONES']);
 
 const reglaDeNegocio = (codigo: string, mensaje: string, detalles?: unknown) =>
@@ -714,10 +714,7 @@ export class ServicioGestionSolicitudes {
       throw reglaDeNegocio('TIPO_NO_DISPONIBLE', 'El tipo de anticipo no está disponible');
     }
     if (!TIPOS_DEL_MVP.has(tipo.codigo)) {
-      throw reglaDeNegocio(
-        'TIPO_NO_DISPONIBLE',
-        `${tipo.nombre} estará disponible en la iteración 2`,
-      );
+      throw reglaDeNegocio('TIPO_NO_DISPONIBLE', `${tipo.nombre} todavía no está disponible`);
     }
     return tipo;
   }

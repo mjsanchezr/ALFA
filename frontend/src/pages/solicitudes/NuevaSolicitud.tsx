@@ -9,7 +9,7 @@ import { etiquetaCausal, normalizarMonto } from './formato';
 import '../empresas/empresas.css';
 import './solicitudes.css';
 
-/** En el MVP solo se solicita el anticipo de prestaciones; los demás llegan en la iteración 2. */
+/** En el MVP solo se solicita el anticipo de prestaciones; los demás llegan en entregas siguientes. */
 const TIPOS_DEL_MVP = new Set(['PRESTACIONES']);
 
 /** Planilla digital de solicitud (UC-01.1 pasos 1 y 2, RF-SOL-01). */
