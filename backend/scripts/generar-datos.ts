@@ -56,15 +56,18 @@ const CARGOS = [
   'Gerente',
 ];
 
-/** Distribución de estados de las solicitudes generadas (ENVIADA es transitorio: nunca se guarda). */
+/**
+ * Distribución de estados de las solicitudes generadas. ENVIADA y APROBADA son transitorios:
+ * la API nunca los deja guardados (al enviar pasa a EN_REVISION o RECHAZADA, y al aprobar
+ * emite la instrucción y pasa a PAGO_INSTRUIDO), así que el generador tampoco los crea.
+ */
 const PESOS_ESTADO: [EstadoSolicitud, number][] = [
   ['PAGADA', 45],
   ['EN_REVISION', 12],
   ['RECHAZADA', 10],
+  ['PAGO_INSTRUIDO', 10],
   ['CANCELADA', 8],
-  ['PAGO_INSTRUIDO', 7],
   ['BORRADOR', 5],
-  ['APROBADA', 3],
 ];
 
 const MOTIVOS_RECHAZO = [
@@ -365,7 +368,7 @@ export function generar(
         let aprobable: number | null = null;
         let motivo: string | null = null;
 
-        if (['EN_REVISION', 'APROBADA', 'PAGO_INSTRUIDO', 'PAGADA'].includes(estado)) {
+        if (['EN_REVISION', 'PAGO_INSTRUIDO', 'PAGADA'].includes(estado)) {
           if (disponible <= 0) {
             estado = 'RECHAZADA';
             motivo = 'Saldo disponible en cero (RN-05).';
