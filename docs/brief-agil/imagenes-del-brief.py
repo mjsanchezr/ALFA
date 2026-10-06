@@ -147,7 +147,7 @@ def user_story_map(ruta):
 RESPONSABLE = {
     'MS': ('Mario Sánchez', (21, 101, 192)),
     'MG': ('Marcel Garavito', (46, 125, 50)),
-    'MI': ('Miguel Gonzalez', (106, 27, 154)),
+    'MI': ('Miguel Goncalves', (106, 27, 154)),
     'JB': ('José Berroterán', (230, 81, 0)),
     'EQ': ('Todo el equipo', (84, 110, 122)),
 }

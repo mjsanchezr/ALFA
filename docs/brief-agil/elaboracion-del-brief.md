@@ -1,6 +1,6 @@
 # Elaboración del Brief de ALFA
 
-**Equipo 1** · Mario Sánchez, Miguel Gonzalez, José Berroterán y Marcel Garavito
+**Equipo 1** · Mario Sánchez, Miguel Goncalves, José Berroterán y Marcel Garavito
 **Ingeniería de Software · Universidad Católica Andrés Bello** · Octubre de 2026
 
 Este documento explica **cómo y por qué** se construyó el Brief de ALFA (versión 1.0, 5 de
@@ -535,7 +535,7 @@ Todos deben poder contar el proyecto completo (sección 9), pero cada uno profun
   filtra por la empresa del usuario, y una prueba automática verifica que RRHH de la empresa A
   nunca obtiene datos de la empresa B.
 
-### Miguel Gonzalez — CU-03 Empleados
+### Miguel Goncalves — CU-03 Empleados
 
 - **Defiende:** el entregable "Cálculo de la garantía y del saldo disponible" y el rango "Exacto
   con el dinero".
