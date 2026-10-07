@@ -355,11 +355,7 @@ describe('CU-04 dashboard de solicitudes (RF-REP-01)', () => {
       ] as const) {
         const tabla = await screen.findByRole('table', { name: nombre });
         const columnas = within(tabla).getAllByRole('columnheader');
-        expect(columnas.map((c) => c.textContent)).toEqual([
-          primeraColumna,
-          'Solicitudes',
-          'Monto',
-        ]);
+        expect(columnas.map((c) => c.textContent)).toEqual([primeraColumna, 'Cantidad', 'Monto']);
         expect(within(tabla).getAllByRole('rowheader')).toHaveLength(filas);
       }
       // Dos secciones con título: Por estado y Por tipo.

@@ -49,11 +49,19 @@
   }
 
   .dashboard .dashboard-tabla {
-    font-size: 0.9rem;
+    font-size: 0.875rem;
   }
 
   .dashboard .dashboard-tabla th,
   .dashboard .dashboard-tabla td {
-    padding: 0.5rem 0.35rem;
+    padding: 0.5rem 0.25rem;
+  }
+
+  /* El estado pasa de etiqueta a texto de color que puede ocupar dos líneas: así queda sitio
+     para el monto, que es lo único que no debe cortarse en 360 px. */
+  .dashboard .dashboard-tabla .estado {
+    padding: 0;
+    background: transparent;
+    white-space: normal;
   }
 }

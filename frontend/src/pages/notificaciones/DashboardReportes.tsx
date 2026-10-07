@@ -117,7 +117,7 @@ export function DashboardReportes() {
                     <tr>
                       <th scope="col">Estado</th>
                       <th scope="col" className="dashboard-numero">
-                        Solicitudes
+                        Cantidad
                       </th>
                       <th scope="col" className="dashboard-numero">
                         Monto
@@ -155,7 +155,7 @@ export function DashboardReportes() {
                       <tr>
                         <th scope="col">Tipo de anticipo</th>
                         <th scope="col" className="dashboard-numero">
-                          Solicitudes
+                          Cantidad
                         </th>
                         <th scope="col" className="dashboard-numero">
                           Monto
