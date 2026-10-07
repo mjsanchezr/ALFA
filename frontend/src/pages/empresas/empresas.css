@@ -1,84 +1,20 @@
-/* Estilos de las pantallas de CU-02 (autenticación, empresas y usuarios). */
-.formulario {
-  display: grid;
-  gap: 0.9rem;
-  max-width: 26rem;
-}
-
-.formulario label {
-  display: grid;
-  gap: 0.3rem;
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-.formulario input,
-.formulario select {
-  font: inherit;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--color-borde);
-  border-radius: 6px;
-  background: var(--color-superficie);
-  color: var(--color-texto);
-}
-
-.boton {
-  font: inherit;
-  font-weight: 600;
-  padding: 0.55rem 1rem;
-  border: 0;
-  border-radius: 6px;
-  background: var(--color-primario);
-  color: var(--color-superficie);
-  cursor: pointer;
-}
-
-.boton:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.boton-secundario {
-  background: transparent;
-  color: var(--color-primario);
-  border: 1px solid var(--color-borde);
-}
-
-.mensaje-error {
-  color: var(--color-error);
-  margin: 0;
-}
-
-.mensaje-ok {
-  color: var(--color-ok);
-  margin: 0;
-}
-
-.sesion {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: auto;
-  font-size: 0.9rem;
-}
-
-.tabla-contenedor {
-  overflow-x: auto;
-}
-
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-
-.tabla th,
-.tabla td {
-  text-align: left;
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--color-borde);
-}
-
+/* Estilos de las pantallas de CU-02. Botones, formularios y tablas están en estilos.css. */
 .bloque {
-  margin-top: 1.5rem;
+  margin-top: 2rem;
+}
+
+.bloque > h2:first-child {
+  margin-top: 0;
+}
+
+/* La política de datos se lee como una lista con viñetas suaves. */
+.acceso-contenido .modulo ul {
+  display: grid;
+  gap: 0.6rem;
+  padding-left: 1.1rem;
+  color: var(--tinta-2);
+}
+
+.acceso-contenido .modulo li::marker {
+  color: var(--acento);
 }

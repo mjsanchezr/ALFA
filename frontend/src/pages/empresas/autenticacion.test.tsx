@@ -49,7 +49,7 @@ describe('CU-02 autenticación en la web', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Salir' }));
     expect(usuarioEnSesion()).toBeNull();
-    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 
   it('muestra el error de credenciales inválidas', async () => {

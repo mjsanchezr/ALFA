@@ -30,12 +30,16 @@ afterEach(() => {
   cerrarSesion();
 });
 
+/** Lo que responde GET /solicitudes cuando el empleado aún no tiene ninguna. */
+const SIN_SOLICITUDES = { datos: [], pagina: 1, tamanoPagina: 20, total: 0 };
+
 describe('CU-02 consentimiento de datos', () => {
   it('tras ingresar, el empleado sin consentimiento lo acepta antes de continuar', async () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (url === '/api/auth/login') return json({ token: 't', expiraEn: 3600, usuario: EMPLEADO });
       if (url === '/api/auth/yo') return json({ ...EMPLEADO, consentimientoAceptado: false });
       if (url === '/api/auth/consentimiento') return new Response(null, { status: 201 });
+      if (url.startsWith('/api/solicitudes')) return json(SIN_SOLICITUDES);
       return json({ estado: 'ok' });
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -50,8 +54,9 @@ describe('CU-02 consentimiento de datos', () => {
     await userEvent.click(screen.getByLabelText(/Leí y acepto/));
     await userEvent.click(boton);
 
+    // Al aceptar entra a su pantalla principal: sus solicitudes.
     await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/sin esperar semanas/),
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mis solicitudes'),
     );
     const post = fetchMock.mock.calls.find(([url]) => url === '/api/auth/consentimiento')!;
     expect(JSON.parse((post as unknown as [string, RequestInit])[1].body as string)).toEqual({
@@ -66,6 +71,7 @@ describe('CU-02 consentimiento de datos', () => {
         if (url === '/api/auth/login')
           return json({ token: 't', expiraEn: 3600, usuario: EMPLEADO });
         if (url === '/api/auth/yo') return json({ ...EMPLEADO, consentimientoAceptado: true });
+        if (url.startsWith('/api/solicitudes')) return json(SIN_SOLICITUDES);
         return json({ estado: 'ok' });
       }),
     );
@@ -74,7 +80,7 @@ describe('CU-02 consentimiento de datos', () => {
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Alfa2026!');
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/sin esperar semanas/),
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mis solicitudes'),
     );
   });
 

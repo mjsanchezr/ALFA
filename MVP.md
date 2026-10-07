@@ -67,9 +67,22 @@ En una pyme, Tesorería se llama **Administración** y Finanzas se llama **Geren
 
 ## 3. Qué hay en cada pantalla
 
-El menú superior tiene los cuatro módulos. Cada rol ve en ellos lo que le corresponde.
+La aplicación abre siempre en el **inicio de sesión** y, al entrar, cada rol cae directo en su pantalla
+principal. A la izquierda hay una **barra lateral** con íconos que muestra solo lo que ese rol usa.
+En el celular la barra se abre con el botón ☰ y se cierra al elegir una opción o con Escape. Abajo
+de la barra están el usuario, su rol y el botón **Salir**.
 
-| Menú                          | Módulo (responsable)              | Empleado                         | RRHH                                       | Tesorería / Administración  | Finanzas / Gerencia    | Plataforma       |
+| Rol                            | Barra lateral (la primera opción es la que abre al entrar)  |
+| ------------------------------ | ----------------------------------------------------------- |
+| Empleado                       | Mis solicitudes · Nueva solicitud · Mi información · Avisos |
+| Administrador de RRHH          | Solicitudes · Empleados · Dashboard · Avisos · Mi empresa   |
+| Tesorería / Administración     | Pagos · Avisos                                              |
+| Finanzas / Gerencia            | Dashboard · Solicitudes · Avisos                            |
+| Administrador de la plataforma | Empresas cliente                                            |
+
+Qué hace cada módulo según el rol:
+
+| Módulo                        | Responsable                       | Empleado                         | RRHH                                       | Tesorería / Administración  | Finanzas / Gerencia    | Plataforma       |
 | ----------------------------- | --------------------------------- | -------------------------------- | ------------------------------------------ | --------------------------- | ---------------------- | ---------------- |
 | **Solicitudes de anticipo**   | CU-01 (Mario)                     | Mis solicitudes, nueva solicitud | Bandeja: aprobar o rechazar                | Confirmar pago o incidencia | Consultar              | —                |
 | **Empresas y seguridad**      | CU-02 (Marcel)                    | —                                | Su empresa, tipos de anticipo y usuarios   | —                           | —                      | Empresas cliente |

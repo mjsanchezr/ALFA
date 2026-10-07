@@ -81,16 +81,10 @@ afterEach(() => {
 
 describe('CU-04 dashboard de solicitudes (RF-REP-01)', () => {
   describe('quién lo ve', () => {
-    it('sin sesión invita a iniciar sesión y no llama a la API', () => {
+    it('sin sesión lleva al inicio de sesión y no llama a la API', () => {
       const llamadas = simularApi({});
       renderizar();
-      expect(
-        screen.getByRole('heading', { level: 1, name: 'Dashboard de solicitudes' }),
-      ).toBeVisible();
-      expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute(
-        'href',
-        '/ingresar',
-      );
+      expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
       expect(llamadas).toHaveLength(0);
     });

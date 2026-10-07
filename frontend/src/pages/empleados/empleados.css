@@ -4,15 +4,6 @@
  * .estado, .monto, .cifras, .acciones, .encabezado-modulo).
  */
 
-/* Estados del empleado: se suman a .estado de solicitudes.css. */
-.estado-ACTIVO {
-  color: var(--color-ok);
-}
-
-.estado-INACTIVO {
-  color: var(--color-texto-suave);
-}
-
 .estado-carga {
   color: var(--color-texto-suave);
   margin: 1rem 0;
@@ -47,23 +38,14 @@
   font-size: 0.95rem;
 }
 
-.filtros input {
-  font: inherit;
-  min-width: 0;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--color-borde);
-  border-radius: 6px;
-  background: var(--color-superficie);
-  color: var(--color-texto);
-}
-
 /* Paneles sobre la tabla: formulario, saldo y confirmación. */
 .panel {
   margin: 1.25rem 0;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--color-borde);
+  padding: 1.25rem;
+  border: 1px solid var(--linea);
   border-radius: var(--radio);
-  background: var(--color-fondo);
+  background: var(--superficie-2);
+  animation: aparecer 200ms ease-out;
 }
 
 .panel h2 {
@@ -72,7 +54,8 @@
 }
 
 .panel:focus-within {
-  border-color: var(--color-primario);
+  border-color: var(--marca-200);
+  box-shadow: 0 0 0 4px rgb(74 99 245 / 8%);
 }
 
 .panel-confirmacion {
@@ -124,7 +107,7 @@
 }
 
 .formulario input[readonly] {
-  background: var(--color-primario-suave);
+  background: #eef1f5;
   color: var(--color-texto-suave);
   cursor: not-allowed;
 }
@@ -145,12 +128,17 @@
 }
 
 .cifra-destacada {
-  border-color: var(--color-primario);
-  background: var(--color-primario-suave);
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--marca-600), var(--marca-900));
+  box-shadow: 0 10px 24px -12px rgb(51 71 214 / 70%);
+}
+
+.cifra-destacada dt {
+  color: #c7d0ff;
 }
 
 .cifra-destacada dd {
-  color: var(--color-primario);
+  color: #fff;
 }
 
 .nota {
@@ -165,19 +153,46 @@
   white-space: nowrap;
 }
 
-.acciones-fila {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+/* La tabla de empleados tiene muchas columnas: celdas más compactas para que quepa sin desplazarse. */
+.tabla-empleados th,
+.tabla-empleados td {
+  padding: 0.7rem 0.4rem;
+  font-size: 0.88rem;
+}
+
+.tabla-empleados th:first-child,
+.tabla-empleados td:first-child {
+  padding-left: 0.85rem;
+}
+
+.tabla-empleados thead th {
+  white-space: normal;
+}
+
+/* En escritorio la celda sigue siendo de tabla; los botones van en una sola fila. */
+td.acciones-fila {
+  white-space: nowrap;
 }
 
 .acciones-fila .boton {
-  padding: 0.3rem 0.6rem;
-  font-size: 0.85rem;
+  min-height: 2.1rem;
+  margin: 0.15rem 0.2rem 0.15rem 0;
+  padding: 0.35rem 0.45rem;
+  font-size: 0.82rem;
+}
+
+/* En escritorio las acciones son botones con ícono (el nombre completo va en aria-label y title). */
+.acciones-fila .texto-accion {
+  display: none;
+}
+
+.acciones-fila .boton:last-child:hover {
+  border-color: rgb(194 54 43 / 35%);
+  color: var(--error);
 }
 
 /* En pantallas angostas cada fila de la tabla se convierte en una tarjeta con sus etiquetas. */
-@media (max-width: 640px) {
+@media (max-width: 1299px) {
   .tabla-empleados thead {
     position: absolute;
     width: 1px;
@@ -186,18 +201,39 @@
     clip-path: inset(50%);
   }
 
+  .tabla-contenedor:has(.tabla-empleados) {
+    border: 0;
+    background: transparent;
+  }
+
+  .tabla-empleados tbody {
+    display: grid;
+    gap: 0.6rem;
+  }
+
   .tabla-empleados tr {
     display: grid;
     gap: 0.15rem;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--color-borde);
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    background: var(--superficie);
   }
 
-  .tabla-empleados td {
+  .tabla-empleados tbody tr:hover {
+    background: var(--superficie);
+  }
+
+  .acciones-fila .texto-accion {
+    display: inline;
+  }
+
+  .tabla-empleados td,
+  .tabla-empleados tbody tr:last-child td {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.15rem 0.25rem;
+    padding: 0.2rem 0;
     border: 0;
     text-align: right;
   }
@@ -210,9 +246,19 @@
   }
 
   .tabla-empleados td.acciones-fila {
+    flex-wrap: wrap;
     justify-content: flex-start;
+    gap: 0.4rem;
+    padding-top: 0.5rem;
+    white-space: normal;
   }
 
+  .tabla-empleados td.acciones-fila .boton {
+    margin: 0;
+  }
+}
+
+@media (max-width: 640px) {
   .panel {
     padding: 0.85rem;
   }
