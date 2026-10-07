@@ -34,9 +34,9 @@ Los módulos se hablan de dos formas:
 2. **Eventos** — CU-01 publica `solicitud_aprobada` en el bus y CU-04 decide a quién avisar.
    Así Solicitudes no necesita saber quién debe enterarse de cada evento.
 
-`backend/src/dependencias.ts` decide qué implementación usa cada contrato. Hoy CU-01 y CU-02
-usan su implementación real sobre PostgreSQL; CU-03 y CU-04 siguen con su mock hasta que entren
-sus PR.
+`backend/src/dependencias.ts` decide qué implementación usa cada contrato. Desde el MVP (v1.0) los
+cuatro módulos usan su implementación real sobre PostgreSQL; los mocks quedan para las pruebas y
+para trabajar sin base de datos.
 
 ## Cómo implementar tu módulo
 
