@@ -38,7 +38,7 @@ El rol de Scrum Master rota por fase.
 | Autenticación    | JWT con roles                                                               |
 | Pruebas          | Jest + Supertest (backend), Vitest + Testing Library (frontend), k6 (carga) |
 | Contratos        | OpenAPI 3.1 + mock con Prism                                                |
-| Entorno y CI     | Docker Compose + GitHub Actions                                             |
+| Entorno y CI     | Docker Compose + GitHub Actions; producción en Render (`Dockerfile.render`) |
 
 ## Empezar
 
@@ -126,7 +126,7 @@ ALFA/
 │   ├── api/openapi.yaml        # contratos entre módulos
 │   ├── modelo-de-datos.md      # diagrama ER y máquina de estados
 │   ├── guia-de-desarrollo.md   # cómo agregar funcionalidad
-│   ├── modulos/                # documentación de cada módulo terminado (CU-01, CU-02)
+│   ├── modulos/                # documentación de cada módulo (CU-01 a CU-04)
 │   ├── brief-agil/             # cómo se elaboró el Brief Ágil y guía de estudio
 │   ├── diagramas/              # diagrama de casos de uso
 │   └── sprints/                # sprint 0 y sprint 1 (MVP): historias, estado y decisiones
@@ -137,11 +137,12 @@ ALFA/
 
 ## Documentación
 
+- **[MVP: cómo usar y probar la aplicación en producción](MVP.md)** — usuarios por rol, enlaces y cómo está todo conectado
 - [Guía del proyecto](docs/proyecto-alfa.md) — el contenido del Brief, la Especificación de Requisitos y el Documento de Arquitectura en un solo lugar
 - [Elaboración del Brief y guía de estudio](docs/brief-agil/elaboracion-del-brief.md) — cómo se hizo cada sección del Brief (Equipo 1) y cómo defenderlo
 - [Guía de contribución y reglas para evitar conflictos](CONTRIBUTING.md) — **léela antes de tu primer PR**
 - [Guía de desarrollo](docs/guia-de-desarrollo.md)
-- Documentación de cada módulo: [CU-01 Solicitudes](docs/modulos/cu-01-solicitudes.md) y [CU-02 Empresas + seguridad](docs/modulos/cu-02-empresas.md). CU-03 y CU-04 tienen por ahora un resumen en el `README.md` de su carpeta (`backend/src/modules/<módulo>/`)
+- Documentación de cada módulo: [CU-01 Solicitudes](docs/modulos/cu-01-solicitudes.md), [CU-02 Empresas + seguridad](docs/modulos/cu-02-empresas.md), [CU-03 Empleados](docs/modulos/cu-03-empleados.md) y [CU-04 Notificaciones](docs/modulos/cu-04-notificaciones.md)
 - [Sprint 1 — MVP: historias y estado](docs/sprints/sprint-1-mvp.md) — qué está en `develop` y qué falta para la demo
 - [Modelo de datos y máquina de estados](docs/modelo-de-datos.md)
 - [Contrato de la API (OpenAPI)](docs/api/openapi.yaml) — también en http://localhost:3000/api/docs
@@ -159,14 +160,18 @@ se planificarán más adelante. Detalle en la [guía del proyecto](docs/proyecto
 | v2.0 — Iteración 2 | **3 de noviembre de 2026** (8) | Jornada extendida, importación CSV y recálculo de saldos, aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría |
 | Siguientes         | Semanas 9 a 14 (por definir)   | Viáticos, recordatorios, 2FA, pruebas de carga y de seguridad, pruebas de usabilidad y documentación final                                      |
 
-### Estado al 5 de octubre de 2026
+### Estado al 7 de octubre de 2026: MVP entregado (v1.0)
 
-| Módulo               | Estado                                                                                                          |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| CU-01 Solicitudes    | ✅ MVP en `develop`, con el resumen para el dashboard de CU-04 (#37)                                            |
-| CU-02 Empresas       | ✅ MVP en `develop`                                                                                             |
-| CU-03 Empleados      | ⏳ En revisión: #31 (garantía y saldo) y #32 (empleados), con cambios pedidos. En `develop` sigue el mock       |
-| CU-04 Notificaciones | ⏳ En revisión: #33 (bandeja), #34 (correos) y #35 (dashboard), con cambios pedidos. En `develop` sigue el mock |
+Los cuatro módulos funcionan sobre PostgreSQL, `main` tiene la versión `v1.0` y la aplicación está
+publicada en Render. **Cómo entrar con cada rol, qué ver y cómo está todo enlazado: [MVP.md](MVP.md).**
+
+| Módulo               | Estado                                                                        |
+| -------------------- | ----------------------------------------------------------------------------- |
+| CU-01 Solicitudes    | ✅ #28, #29, #37                                                              |
+| CU-02 Empresas       | ✅ #16 a #19                                                                  |
+| CU-03 Empleados      | ✅ #44, #48 (Marcel), con pruebas de Miguel (#49)                             |
+| CU-04 Notificaciones | ✅ #45, #46, #47 (Marcel), con pruebas de José (#49)                          |
+| Transversal          | ✅ Tiempo real cada 5 s y despliegue en un solo servicio (#50); entrega (#51) |
 
 El detalle de cada historia y la ruta crítica para la demo están en el
 [sprint 1](docs/sprints/sprint-1-mvp.md).
