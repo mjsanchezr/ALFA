@@ -91,6 +91,10 @@ Qué hace cada módulo según el rol:
 
 Capturas tomadas en producción:
 
+| Inicio de sesión (entrada única)        | Menú en el celular                           |
+| --------------------------------------- | -------------------------------------------- |
+| ![Inicio de sesión](docs/mvp/login.png) | ![Menú del celular](docs/mvp/menu-movil.png) |
+
 | RRHH: bandeja de solicitudes                  | RRHH: dashboard                           |
 | --------------------------------------------- | ----------------------------------------- |
 | ![Bandeja de RRHH](docs/mvp/rrhh-bandeja.png) | ![Dashboard](docs/mvp/rrhh-dashboard.png) |
