@@ -2,6 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, vi } from 'vitest';
 import { App } from './App';
+import { MODULOS } from './modulos';
+import { ModuloPendiente } from './pages/ModuloPendiente';
 
 function renderizar(ruta = '/') {
   return render(
@@ -35,10 +37,19 @@ describe('App', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('API no disponible'));
   });
 
-  it('muestra la pantalla del módulo con su responsable', () => {
-    renderizar('/solicitudes');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Solicitudes de anticipo');
-    expect(screen.getByText('Mario Sánchez')).toBeInTheDocument();
+  it('la pantalla provisional de un módulo muestra su responsable', () => {
+    // Cada módulo reemplaza su pantalla provisional al implementarse: se prueba el componente
+    // y no una ruta, que deja de ser provisional cuando su responsable entrega.
+    const modulo = MODULOS.find((m) => m.codigo === 'CU-04')!;
+    render(<ModuloPendiente modulo={modulo} />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(modulo.titulo);
+    expect(screen.getByText(modulo.responsable)).toBeInTheDocument();
+  });
+
+  it('la ruta de Empleados abre la pantalla de CU-03 (sin sesión, invita a ingresar)', () => {
+    renderizar('/empleados');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Empleados');
+    expect(screen.getByRole('link', { name: 'Inicia sesión' })).toBeInTheDocument();
   });
 
   it('muestra 404 en rutas desconocidas', () => {

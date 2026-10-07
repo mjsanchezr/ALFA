@@ -1,0 +1,85 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, vi } from 'vitest';
+import { VERSION_POLITICA_DATOS } from '@alfa/shared';
+import { App } from '../../App';
+import { cerrarSesion } from '../../api/auth';
+
+const EMPLEADO = {
+  id: 'u9',
+  empresaId: 'e1',
+  empleadoId: 'emp1',
+  email: 'ana@industrias.demo',
+  rol: 'EMPLEADO',
+  activo: true,
+};
+
+const json = (cuerpo: unknown, estado = 200) =>
+  new Response(cuerpo === null ? null : JSON.stringify(cuerpo), { status: estado });
+
+const renderizar = (ruta: string) =>
+  render(
+    <MemoryRouter initialEntries={[ruta]}>
+      <App />
+    </MemoryRouter>,
+  );
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  cerrarSesion();
+});
+
+describe('CU-02 consentimiento de datos', () => {
+  it('tras ingresar, el empleado sin consentimiento lo acepta antes de continuar', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/login') return json({ token: 't', expiraEn: 3600, usuario: EMPLEADO });
+      if (url === '/api/auth/yo') return json({ ...EMPLEADO, consentimientoAceptado: false });
+      if (url === '/api/auth/consentimiento') return new Response(null, { status: 201 });
+      return json({ estado: 'ok' });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderizar('/ingresar');
+
+    await userEvent.type(screen.getByLabelText('Correo'), EMPLEADO.email);
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'Alfa2026!');
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+
+    const boton = await screen.findByRole('button', { name: 'Aceptar y continuar' });
+    expect(boton).toBeDisabled();
+    await userEvent.click(screen.getByLabelText(/Leí y acepto/));
+    await userEvent.click(boton);
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/sin esperar semanas/),
+    );
+    const post = fetchMock.mock.calls.find(([url]) => url === '/api/auth/consentimiento')!;
+    expect(JSON.parse((post as unknown as [string, RequestInit])[1].body as string)).toEqual({
+      versionPolitica: VERSION_POLITICA_DATOS,
+    });
+  });
+
+  it('si ya aceptó, entra directo al inicio', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/auth/login')
+          return json({ token: 't', expiraEn: 3600, usuario: EMPLEADO });
+        if (url === '/api/auth/yo') return json({ ...EMPLEADO, consentimientoAceptado: true });
+        return json({ estado: 'ok' });
+      }),
+    );
+    renderizar('/ingresar');
+    await userEvent.type(screen.getByLabelText('Correo'), EMPLEADO.email);
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'Alfa2026!');
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/sin esperar semanas/),
+    );
+  });
+
+  it('sin sesión pide iniciar sesión', () => {
+    renderizar('/consentimiento');
+    expect(screen.getByRole('link', { name: 'Inicia sesión' })).toBeInTheDocument();
+  });
+});

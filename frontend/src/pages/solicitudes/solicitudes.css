@@ -1,0 +1,157 @@
+/* Estilos de las pantallas de CU-01 (solicitudes). Usa también los de empresas.css. */
+.encabezado-modulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.encabezado-modulo h1 {
+  margin: 0.25rem 0;
+}
+
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pestanas button {
+  font: inherit;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+
+.pestanas button[aria-pressed='true'] {
+  background: var(--color-primario-suave);
+  color: var(--color-primario);
+  border-color: var(--color-primario);
+  font-weight: 600;
+}
+
+.estado {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-primario-suave);
+  color: var(--color-primario);
+}
+
+.estado-PAGADA {
+  color: var(--color-ok);
+}
+
+.estado-RECHAZADA,
+.estado-CANCELADA {
+  color: var(--color-error);
+}
+
+.estado-BORRADOR {
+  color: var(--color-texto-suave);
+}
+
+.estado-PAGO_INSTRUIDO {
+  color: var(--color-pendiente);
+}
+
+.monto {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.cifra {
+  padding: 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.cifra dt {
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+}
+
+.cifra dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.lista-soportes {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lista-soportes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+}
+
+.formulario textarea {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  min-height: 4.5rem;
+}
+
+.paginacion {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+@media (max-width: 640px) {
+  .tabla-solicitudes thead {
+    display: none;
+  }
+
+  .tabla-solicitudes tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .tabla-solicitudes td {
+    border: 0;
+    padding: 0.15rem 0.25rem;
+  }
+}

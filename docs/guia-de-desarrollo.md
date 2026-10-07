@@ -22,7 +22,7 @@ Cada módulo tiene:
 
 | Archivo       | Para qué                                                                                                                              |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `rutas.ts`    | Endpoints HTTP del módulo, con el control por rol ya aplicado. En el Sprint 0 responden `501`                                         |
+| `rutas.ts`    | Endpoints HTTP del módulo, con el control por rol ya aplicado. Lo que aún no está hecho responde `501`                                |
 | `contrato.ts` | **Lo que el módulo ofrece a los demás** (interfaz TypeScript). Es un contrato: cambiarlo requiere PR con revisión de los consumidores |
 | `mock.ts`     | Implementación falsa del contrato, con datos fijos, para que los demás avancen sin esperarte                                          |
 | `index.ts`    | Lo único que otros módulos pueden importar                                                                                            |
@@ -34,7 +34,9 @@ Los módulos se hablan de dos formas:
 2. **Eventos** — CU-01 publica `solicitud_aprobada` en el bus y CU-04 decide a quién avisar.
    Así Solicitudes no necesita saber quién debe enterarse de cada evento.
 
-`backend/src/dependencias.ts` decide qué implementación usa cada contrato. Hoy todos son mocks.
+`backend/src/dependencias.ts` decide qué implementación usa cada contrato. Hoy CU-01 y CU-02
+usan su implementación real sobre PostgreSQL; CU-03 y CU-04 siguen con su mock hasta que entren
+sus PR.
 
 ## Cómo implementar tu módulo
 
@@ -83,7 +85,7 @@ sección 15.1 del documento. Los IDs fijos están en `backend/src/shared/mocks/d
 - `requerirRol('ADMIN_RRHH', ...)` limita un endpoint a ciertos roles (matriz de impacto, sección 7.1).
 - Roles: `EMPLEADO`, `ADMIN_RRHH`, `TESORERIA` (Administración en pyme), `FINANZAS` (Gerencia en pyme), `ADMIN_PLATAFORMA`.
 
-El login real (`/auth/login` con bcrypt) es del Sprint 1, CU-02. Mientras tanto, las pruebas
+El login real (`/auth/login` con bcrypt) ya está implementado por CU-02. En las pruebas unitarias,
 generan tokens con `tokenPara(rol)` (`backend/tests/ayudantes.ts`).
 
 ## Base de datos
@@ -96,6 +98,14 @@ npm run db:migrate   # aplica las migraciones pendientes (idempotente)
 - **Nunca edites una migración fusionada.** Crea la siguiente (`002_...`).
 - Montos: `NUMERIC(14,2)` en la base, `string` en TypeScript y en la API. Para calcular,
   trabaja en céntimos enteros o con una librería decimal; **nunca con `number` de punto flotante**.
+  En SQL, suma y convierte a texto: `sum(monto)::numeric(14,2)::text`, nunca `::float`.
+- Los nombres de las tablas están **en singular** (`solicitud_anticipo`, `notificacion`,
+  `empleado`) y las fechas se llaman `fecha_creacion`, `fecha_envio`… Revisa
+  `001_modelo_inicial.sql` antes de escribir una consulta.
+- **Fechas de calendario en hora de Venezuela** (UTC-4). Si comparas "días", usa la fecha de
+  Caracas (`toLocaleDateString('en-CA', { timeZone: 'America/Caracas' })` en TypeScript y
+  `(columna AT TIME ZONE 'America/Caracas')::date` en SQL). Con UTC, entre las 8 p. m. y la
+  medianoche ya es "mañana" y las pruebas fallan de noche.
 
 ## Datos simulados
 
@@ -111,7 +121,7 @@ con las solicitudes pagadas y comprometidas, rechazos con motivo e instrucciones
 solo en solicitudes aprobadas.
 
 > El saldo que calcula el generador es una **aproximación** para poblar la base. El cálculo
-> oficial de la garantía (RN-01) lo implementa CU-03 en el Sprint 2.
+> oficial de la garantía (RN-01) lo implementa CU-03 en el MVP (issue #24).
 
 ## Contrato de la API y mock
 
@@ -134,6 +144,26 @@ solo en solicitudes aprobadas.
 | Aceptación     | Casos de la sección 15.1 | se automatizan en cada módulo | —                                           |
 
 Las pruebas de integración crean una base temporal propia y la eliminan al terminar.
+
+## Antes de pedir revisión
+
+Los errores que más se repitieron en las revisiones del sprint 1:
+
+- [ ] La empresa sale **solo del token** (`empresaDelUsuario(req.usuario!)`), nunca de la URL,
+      del body ni de `req.empresa_id` (no existe). RN-13.
+- [ ] Usas los **contratos tipados** de los otros módulos (`deps.empresas`,
+      `deps.solicitudes`…), no consultas sus tablas ni pruebas nombres de propiedades "por si acaso".
+- [ ] Tu servicio real está **registrado en `dependencias.ts`** y tus rutas lo reciben desde
+      `app.ts`. Si no, la API sigue usando el mock.
+- [ ] La respuesta tiene **exactamente** la forma del esquema de `docs/api/openapi.yaml`.
+- [ ] Nada de datos inventados como "respuesta de contingencia": si algo falla, responde el error.
+- [ ] Las pruebas están en `backend/tests/` (Jest no busca en `src/`) y hay al menos una de
+      integración con PostgreSQL (`crearBdTemporal` de `tests/integracion/cu02-ayudantes.ts`).
+- [ ] No agregaste dependencias ni tocaste `package-lock.json` sin avisar (no hace falta
+      `dotenv`: la configuración se lee con `cargarEnv()` de `backend/src/config/env.ts`).
+- [ ] En el frontend llamas a la API con `api()` (envía el token), muestras montos con
+      `formatoMonto` y estados con `ETIQUETA_ESTADO`.
+- [ ] Corriste `npm run lint && npm run typecheck && npm test` y tu rama está al día con `develop`.
 
 ## Frontend
 

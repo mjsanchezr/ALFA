@@ -13,15 +13,40 @@ const esquema = z.object({
   S3_BUCKET: z.string().default('alfa-soportes'),
   S3_ACCESS_KEY: z.string().optional(),
   S3_SECRET_KEY: z.string().optional(),
+  // Soportes (CU-01): se cifran con AES-256-GCM antes de guardarlos (RNF-03).
+  // Clave de 32 bytes en hexadecimal. Obligatoria en producción.
+  SOPORTES_CLAVE: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/, 'SOPORTES_CLAVE debe tener 64 caracteres hexadecimales')
+    .optional(),
+  // Sin S3_ENDPOINT, los soportes (cifrados) se guardan en esta carpeta local ('disco') o en
+  // PostgreSQL ('postgres'), para servidores cuyo disco se borra al reiniciar (Render gratis).
+  SOPORTES_DIR: z.string().default('uploads/soportes'),
+  ALMACEN_SOPORTES: z.enum(['disco', 'postgres']).default('disco'),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_REMITENTE: z.string().default('ALFA <no-responder@alfa.local>'),
+  // Usuario y clave del SMTP; sin ellos se envía sin autenticación (Mailpit en local).
+  SMTP_USUARIO: z.string().optional(),
+  SMTP_CLAVE: z.string().optional(),
+  // Despliegue en un solo servicio (Render): el worker de correos corre dentro de la API…
+  WORKER_EN_PROCESO: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // …y la API sirve también la web ya compilada (frontend/dist) desde esta carpeta.
+  WEB_DIR: z.string().optional(),
 });
 
 export type Env = z.infer<typeof esquema>;
 
+const esquemaConReglas = esquema.refine((e) => e.NODE_ENV !== 'production' || !!e.SOPORTES_CLAVE, {
+  message: 'SOPORTES_CLAVE es obligatoria en producción',
+  path: ['SOPORTES_CLAVE'],
+});
+
 export function cargarEnv(fuente: NodeJS.ProcessEnv = process.env): Env {
-  const resultado = esquema.safeParse(fuente);
+  const resultado = esquemaConReglas.safeParse(fuente);
   if (!resultado.success) {
     const errores = resultado.error.issues
       .map((i) => `  - ${i.path.join('.')}: ${i.message}`)

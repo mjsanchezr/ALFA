@@ -1,6 +1,7 @@
 # --- Documentos del curso (no se versionan) ---
 *.docx
 *.doc
+*.pdf
 ~$*
 *.tmp
 

@@ -8,21 +8,21 @@ basta con la [chuleta](#chuleta) del final.
 ## 1. Las ramas
 
 ```
-main ─────────●─────────────────●──────────  solo entregas: v1.0, v2.0, v3.0
+main ─────────●─────────────────●──────────  solo entregas: v1.0 (MVP), v2.0
                \               /
 develop ────●───●───●───●───●───●──────────  integración: aquí llega todo
              \     /     \     /
 feature/...   ●───●       ●───●              una rama por historia
 ```
 
-| Rama                                        | Para qué                                        | Quién fusiona                              | Cómo llega el código                      |
-| ------------------------------------------- | ----------------------------------------------- | ------------------------------------------ | ----------------------------------------- |
-| `main`                                      | Versiones entregadas (v1.0, v2.0, v3.0)         | **Solo Mario Sánchez** (Product Owner)     | PR desde `develop` (o `hotfix/*`)         |
-| `develop`                                   | Integración de todo el equipo                   | Cualquiera, con 1 aprobación y CI en verde | PR desde tu rama de historia              |
-| `feature/*`                                 | Una historia de usuario                         | —                                          | Tus commits                               |
-| `fix/*`                                     | Corrección de un error encontrado en develop    | —                                          | Tus commits                               |
-| `hotfix/*`                                  | Corrección urgente de algo ya entregado         | —                                          | PR directo a `main` (y luego a `develop`) |
-| `docs/*`, `test/*`, `refactor/*`, `chore/*` | Documentación, pruebas, refactor, mantenimiento | —                                          | Tus commits                               |
+| Rama                                        | Para qué                                        | Quién fusiona                                                                    | Cómo llega el código                      |
+| ------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- |
+| `main`                                      | Versiones entregadas (v1.0 MVP, v2.0)           | **Solo Mario Sánchez** (Product Owner)                                           | PR desde `develop` (o `hotfix/*`)         |
+| `develop`                                   | Integración de todo el equipo                   | Cualquiera, con 1 aprobación y CI en verde (el PO puede fusionar sin aprobación) | PR desde tu rama de historia              |
+| `feature/*`                                 | Una historia de usuario                         | —                                                                                | Tus commits                               |
+| `fix/*`                                     | Corrección de un error encontrado en develop    | —                                                                                | Tus commits                               |
+| `hotfix/*`                                  | Corrección urgente de algo ya entregado         | —                                                                                | PR directo a `main` (y luego a `develop`) |
+| `docs/*`, `test/*`, `refactor/*`, `chore/*` | Documentación, pruebas, refactor, mantenimiento | —                                                                                | Tus commits                               |
 
 Protecciones configuradas en GitHub (no se pueden saltar):
 
@@ -30,6 +30,9 @@ Protecciones configuradas en GitHub (no se pueden saltar):
 - En `develop`, el PR necesita **1 aprobación** de otro integrante y **CI en verde**.
   Si subes commits nuevos después de la aprobación, hay que volver a aprobar.
 - En `main`, **solo Mario** puede fusionar.
+- **Excepción del Product Owner:** Mario (administrador del repositorio) puede fusionar sus
+  propios PR a `develop` sin esperar aprobación. Igual debe entrar por PR: tampoco él puede
+  hacer push directo. Para todos los demás, la aprobación es obligatoria.
 - No se permite `push --force` ni borrar `main` o `develop`.
 - El workflow _Reglas del PR_ rechaza el PR si la rama o el título no siguen el formato.
 
@@ -159,6 +162,23 @@ git status
 6. Sube con `git push --force-with-lease`.
 
 ¿Te perdiste? `git rebase --abort` deja todo como estaba antes de empezar.
+
+### PR apilados (una historia que depende de otra que aún no entra)
+
+Si la historia B necesita el código de la historia A, puedes abrir B con base en la rama de A
+(`feature/A` en vez de `develop`). El CI corre igual en ambos. Dos cuidados:
+
+1. **Fusiona en orden** (A y después B) y **antes de borrar la rama de A, cambia la base de B a
+   `develop`** (_Edit_ junto al título del PR). Si la rama base se borra primero, GitHub puede
+   cerrar B solo y no dejar reabrirlo.
+2. Como A entra con _squash_, la rama de B todavía trae el commit original de A y va a mostrar
+   conflictos. No los resuelvas a mano: deja en B solo sus propios commits.
+   ```bash
+   git fetch origin
+   git switch feature/B
+   git rebase --onto origin/develop <último-commit-de-A>   # el hash del commit de A en tu rama
+   git push --force-with-lease
+   ```
 
 ## 5. Mensajes de commit y títulos de PR
 

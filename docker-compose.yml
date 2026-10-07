@@ -23,6 +23,8 @@ x-backend-env: &backend-env
   S3_BUCKET: alfa-soportes
   S3_ACCESS_KEY: alfa
   S3_SECRET_KEY: alfa-minio-secret
+  # Clave de cifrado de soportes SOLO para desarrollo local (RNF-03)
+  SOPORTES_CLAVE: ${SOPORTES_CLAVE:-6b1f0d7a3c2e4f5a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a}
   SMTP_HOST: mailpit
   SMTP_PORT: 1025
 
@@ -110,8 +112,10 @@ services:
       - '1025:1025'
 
   mock:
-    image: stoplight/prism:5
-    command: ['mock', '-h', '0.0.0.0', '/spec/openapi.yaml']
+    # Misma versión de Prism que usa `npm run mock`
+    image: node:24-alpine
+    command:
+      ['npx', '-y', '@stoplight/prism-cli@5.16.0', 'mock', '-h', '0.0.0.0', '/spec/openapi.yaml']
     volumes:
       - ./docs/api:/spec:ro
     ports:

@@ -17,12 +17,12 @@ Proyecto de **Ingeniería de Software — Universidad Católica Andrés Bello (U
 
 ## Equipo
 
-| Integrante      | Módulo (épica)                                   | Rol           |
-| --------------- | ------------------------------------------------ | ------------- |
-| Mario Sánchez   | CU-01 Gestión de solicitudes de anticipo         | Product Owner |
-| Marcel Garavito | CU-02 Gestión de empresas (+ seguridad)          | Desarrollo    |
-| Miguel Gonzalez | CU-03 Gestión de empleados (+ cálculo de saldos) | Desarrollo    |
-| José Berroterán | CU-04 Gestión de notificaciones (+ reportes)     | Desarrollo    |
+| Integrante       | Módulo (épica)                                   | Rol           |
+| ---------------- | ------------------------------------------------ | ------------- |
+| Mario Sánchez    | CU-01 Gestión de solicitudes de anticipo         | Product Owner |
+| Marcel Garavito  | CU-02 Gestión de empresas (+ seguridad)          | Desarrollo    |
+| Miguel Goncalves | CU-03 Gestión de empleados (+ cálculo de saldos) | Desarrollo    |
+| José Berroterán  | CU-04 Gestión de notificaciones (+ reportes)     | Desarrollo    |
 
 El rol de Scrum Master rota por fase.
 
@@ -106,10 +106,10 @@ npm run dev:mock -w frontend     # frontend usando el mock
 ALFA/
 ├── backend/
 │   ├── src/
-│   │   ├── modules/            # un módulo por épica: rutas, contrato, mock (y luego servicios)
+│   │   ├── modules/            # un módulo por épica: rutas, contrato, servicio y mock
 │   │   │   ├── solicitudes/    # CU-01 · Mario Sánchez
 │   │   │   ├── empresas/       # CU-02 · Marcel Garavito
-│   │   │   ├── empleados/      # CU-03 · Miguel Gonzalez
+│   │   │   ├── empleados/      # CU-03 · Miguel Goncalves
 │   │   │   └── notificaciones/ # CU-04 · José Berroterán
 │   │   ├── shared/             # middleware JWT/roles, errores, paginación, bus de eventos, mocks
 │   │   ├── app.ts              # arma la API
@@ -122,10 +122,14 @@ ALFA/
 ├── frontend/                   # aplicación React
 ├── shared/                     # tipos y constantes de dominio compartidos
 ├── docs/
+│   ├── proyecto-alfa.md        # guía del proyecto (contenido de los documentos del curso)
 │   ├── api/openapi.yaml        # contratos entre módulos
 │   ├── modelo-de-datos.md      # diagrama ER y máquina de estados
 │   ├── guia-de-desarrollo.md   # cómo agregar funcionalidad
-│   └── sprints/sprint-0.md     # entregables y decisiones del Sprint 0
+│   ├── modulos/                # documentación de cada módulo terminado (CU-01, CU-02)
+│   ├── brief-agil/             # cómo se elaboró el Brief Ágil y guía de estudio
+│   ├── diagramas/              # diagrama de casos de uso
+│   └── sprints/                # sprint 0 y sprint 1 (MVP): historias, estado y decisiones
 ├── tests/carga/                # scripts de k6
 ├── docker-compose.yml
 └── CONTRIBUTING.md             # ramas, PR y reglas para evitar conflictos
@@ -133,16 +137,36 @@ ALFA/
 
 ## Documentación
 
+- [Guía del proyecto](docs/proyecto-alfa.md) — el contenido del Brief, la Especificación de Requisitos y el Documento de Arquitectura en un solo lugar
+- [Elaboración del Brief y guía de estudio](docs/brief-agil/elaboracion-del-brief.md) — cómo se hizo cada sección del Brief (Equipo 1) y cómo defenderlo
 - [Guía de contribución y reglas para evitar conflictos](CONTRIBUTING.md) — **léela antes de tu primer PR**
 - [Guía de desarrollo](docs/guia-de-desarrollo.md)
+- Documentación de cada módulo: [CU-01 Solicitudes](docs/modulos/cu-01-solicitudes.md) y [CU-02 Empresas + seguridad](docs/modulos/cu-02-empresas.md). CU-03 y CU-04 tienen por ahora un resumen en el `README.md` de su carpeta (`backend/src/modules/<módulo>/`)
+- [Sprint 1 — MVP: historias y estado](docs/sprints/sprint-1-mvp.md) — qué está en `develop` y qué falta para la demo
 - [Modelo de datos y máquina de estados](docs/modelo-de-datos.md)
 - [Contrato de la API (OpenAPI)](docs/api/openapi.yaml) — también en http://localhost:3000/api/docs
 - [Sprint 0: entregables y decisiones](docs/sprints/sprint-0.md)
 
 ## Plan de entregas
 
-| Versión    | Semana | Contenido                                                                                                                                       |
-| ---------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| v1.0 — MVP | 8      | Anticipo de prestaciones de punta a punta: empresas, empleados con saldo, solicitud validada, aprobación, confirmación de pago y notificaciones |
-| v2.0       | 12     | Jornada extendida, importación CSV, destinatarios por empresa, reportes exportables                                                             |
-| v3.0       | 16     | Viáticos (si hay tiempo), recordatorios, seguridad y pruebas de usabilidad                                                                      |
+A pedido de la profesora, el MVP se entrega en **dos semanas** (sprint 1). Según el plan de
+evaluación, la segunda entrega es el **3 de noviembre (semana 8)**; las entregas tercera a quinta
+se planificarán más adelante. Detalle en la [guía del proyecto](docs/proyecto-alfa.md#82-cronograma).
+
+| Versión            | Fecha (semana)                 | Contenido                                                                                                                                       |
+| ------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.0 — MVP         | **6 de octubre de 2026** (4)   | Anticipo de prestaciones de punta a punta: empresas, empleados con saldo, solicitud validada, aprobación, confirmación de pago y notificaciones |
+| v2.0 — Iteración 2 | **3 de noviembre de 2026** (8) | Jornada extendida, importación CSV y recálculo de saldos, aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría |
+| Siguientes         | Semanas 9 a 14 (por definir)   | Viáticos, recordatorios, 2FA, pruebas de carga y de seguridad, pruebas de usabilidad y documentación final                                      |
+
+### Estado al 5 de octubre de 2026
+
+| Módulo               | Estado                                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| CU-01 Solicitudes    | ✅ MVP en `develop`, con el resumen para el dashboard de CU-04 (#37)                                            |
+| CU-02 Empresas       | ✅ MVP en `develop`                                                                                             |
+| CU-03 Empleados      | ⏳ En revisión: #31 (garantía y saldo) y #32 (empleados), con cambios pedidos. En `develop` sigue el mock       |
+| CU-04 Notificaciones | ⏳ En revisión: #33 (bandeja), #34 (correos) y #35 (dashboard), con cambios pedidos. En `develop` sigue el mock |
+
+El detalle de cada historia y la ruta crítica para la demo están en el
+[sprint 1](docs/sprints/sprint-1-mvp.md).

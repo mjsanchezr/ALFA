@@ -18,6 +18,18 @@ export const ESTADOS_SOLICITUD = [
 ] as const;
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
 
+/** Texto visible de cada estado. */
+export const ETIQUETA_ESTADO: Record<EstadoSolicitud, string> = {
+  BORRADOR: 'Borrador',
+  ENVIADA: 'Enviada',
+  EN_REVISION: 'En revisión',
+  APROBADA: 'Aprobada',
+  RECHAZADA: 'Rechazada',
+  CANCELADA: 'Cancelada',
+  PAGO_INSTRUIDO: 'Pago instruido',
+  PAGADA: 'Pagada',
+};
+
 /** Estados que comprometen monto del saldo disponible (RN-03). */
 export const ESTADOS_QUE_COMPROMETEN: readonly EstadoSolicitud[] = [
   'EN_REVISION',
