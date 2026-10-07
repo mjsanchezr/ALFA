@@ -1,0 +1,1240 @@
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/backend/src/app.ts repo/ALFA-develop/backend/src/app.ts
+--- orig/ALFA-develop/backend/src/app.ts	2026-10-05 23:43:14.000000000 -0400
++++ repo/ALFA-develop/backend/src/app.ts	2026-10-06 19:56:48.132037135 -0400
+@@ -66,6 +66,8 @@
+     almacen: infra.almacen ?? crearAlmacen(env),
+     cifrador: Cifrador.desdeEntorno(env.SOPORTES_CLAVE, env.JWT_SECRET),
+   };
++  // CU-03: empleados sobre la misma base que CU-02.
++  const cu03 = { env, deps, db: cu02.db };
+   app.disable('x-powered-by');
+   app.use(helmet());
+   app.use(cors({ origin: env.CORS_ORIGEN }));
+@@ -98,7 +100,7 @@
+   api.use('/auth', crearRutasAuthPrivadas(cu02));
+   api.use('/empresas', crearRutasEmpresas(cu02));
+   api.use('/auditoria', crearRutasAuditoria(cu02));
+-  api.use('/empleados', crearRutasEmpleados());
++  api.use('/empleados', crearRutasEmpleados(cu03));
+   api.use('/solicitudes', crearRutasSolicitudes(cu01));
+   api.use('/notificaciones', crearRutasNotificaciones());
+   api.use('/reportes', crearRutasReportes());
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/backend/src/modules/empleados/contexto.ts repo/ALFA-develop/backend/src/modules/empleados/contexto.ts
+--- orig/ALFA-develop/backend/src/modules/empleados/contexto.ts	1969-12-31 20:00:00.000000000 -0400
++++ repo/ALFA-develop/backend/src/modules/empleados/contexto.ts	2026-10-06 19:55:52.180033809 -0400
+@@ -0,0 +1,28 @@
++import type { Pool } from 'pg';
++import type { Env } from '../../config/env';
++import type { Dependencias } from '../../dependencias';
++import { ErrorHttp } from '../../shared/http/errores';
++
++/** Lo que necesitan las rutas y servicios de CU-03 para funcionar. */
++export interface ContextoEmpleados {
++  db: Pool;
++  env: Env;
++  deps: Dependencias;
++}
++
++const MENSAJES_DUPLICADO: Record<string, string> = {
++  empleado_empresa_id_cedula_key: 'Ya existe un empleado con esa cédula en la empresa',
++};
++
++/**
++ * Convierte la violación de una restricción UNIQUE de PostgreSQL (23505) en un 409
++ * con un mensaje comprensible. Cualquier otro error se relanza tal cual.
++ */
++export function traducirDuplicado(err: unknown): never {
++  const pgErr = err as { code?: string; constraint?: string };
++  if (pgErr?.code === '23505') {
++    const mensaje = MENSAJES_DUPLICADO[pgErr.constraint ?? ''] ?? 'El registro ya existe';
++    throw new ErrorHttp(409, 'DUPLICADO', mensaje);
++  }
++  throw err;
++}
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/backend/src/modules/empleados/filas.ts repo/ALFA-develop/backend/src/modules/empleados/filas.ts
+--- orig/ALFA-develop/backend/src/modules/empleados/filas.ts	1969-12-31 20:00:00.000000000 -0400
++++ repo/ALFA-develop/backend/src/modules/empleados/filas.ts	2026-10-06 19:55:47.416033526 -0400
+@@ -0,0 +1,35 @@
++import type { Empleado } from '@alfa/shared';
++
++/**
++ * Columnas de `empleado` que se devuelven al exterior.
++ * `fecha_ingreso` se castea a texto (AAAA-MM-DD) para no depender de la zona
++ * horaria del proceso y para que viaje igual que en el tipo `Empleado`.
++ * Los NUMERIC los entrega `pg` como string, así que el salario conserva sus
++ * dos decimales exactos (RNF-08).
++ */
++export const COLUMNAS_EMPLEADO =
++  'id, empresa_id, cedula, nombre, area, cargo, salario_integral, fecha_ingreso::text AS fecha_ingreso, activo';
++
++export interface FilaEmpleado {
++  id: string;
++  empresa_id: string;
++  cedula: string;
++  nombre: string;
++  area: string;
++  cargo: string;
++  salario_integral: string;
++  fecha_ingreso: string;
++  activo: boolean;
++}
++
++export const aEmpleado = (f: FilaEmpleado): Empleado => ({
++  id: f.id,
++  empresaId: f.empresa_id,
++  cedula: f.cedula,
++  nombre: f.nombre,
++  area: f.area,
++  cargo: f.cargo,
++  salarioIntegral: f.salario_integral,
++  fechaIngreso: f.fecha_ingreso,
++  activo: f.activo,
++});
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/backend/src/modules/empleados/index.ts repo/ALFA-develop/backend/src/modules/empleados/index.ts
+--- orig/ALFA-develop/backend/src/modules/empleados/index.ts	2026-10-05 23:43:14.000000000 -0400
++++ repo/ALFA-develop/backend/src/modules/empleados/index.ts	2026-10-06 19:56:39.940036648 -0400
+@@ -1,3 +1,10 @@
+ export * from './contrato';
+ export { ServicioEmpleadosMock } from './mock';
+ export { crearRutasEmpleados } from './rutas';
++export {
++  ServicioGestionEmpleados,
++  type EmpleadoNuevo,
++  type EmpleadoCambios,
++  type FiltrosEmpleados,
++} from './servicio-empleados';
++export type { ContextoEmpleados } from './contexto';
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/backend/src/modules/empleados/rutas.ts repo/ALFA-develop/backend/src/modules/empleados/rutas.ts
+--- orig/ALFA-develop/backend/src/modules/empleados/rutas.ts	2026-10-05 23:43:14.000000000 -0400
++++ repo/ALFA-develop/backend/src/modules/empleados/rutas.ts	2026-10-06 19:56:35.640036393 -0400
+@@ -1,23 +1,109 @@
+ import { Router } from 'express';
+-import { noImplementado } from '../../shared/http/errores';
+-import { requerirRol } from '../../shared/middleware/autenticacion';
++import { z } from 'zod';
++import { accesoDenegado, noImplementado } from '../../shared/http/errores';
++import { idDeRuta } from '../../shared/http/ids';
++import { leerPaginacion } from '../../shared/http/paginacion';
++import { empresaDelUsuario, requerirRol } from '../../shared/middleware/autenticacion';
++import type { ContextoEmpleados } from './contexto';
++import { ServicioGestionEmpleados } from './servicio-empleados';
+ 
+-const pendiente = noImplementado('CU-03 Empleados');
++// Cédula venezolana: V o E seguidas de 6 a 9 dígitos (se guarda en mayúsculas).
++const esquemaCedula = z
++  .string()
++  .trim()
++  .toUpperCase()
++  .regex(/^[VE]-\d{6,9}$/, 'Cédula con formato V-12345678 o E-12345678');
++// Los montos viajan como string decimal con dos cifras para no perder el céntimo (RNF-08).
++const esquemaSalario = z
++  .string()
++  .regex(/^\d{1,12}\.\d{2}$/, 'Salario con dos decimales, p. ej. "400.00"')
++  .refine((v) => Number(v) > 0, 'El salario integral debe ser mayor que cero');
++const esquemaFecha = z
++  .string()
++  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha con formato AAAA-MM-DD');
++const esquemaNombre = z.string().trim().min(1).max(200);
++const esquemaArea = z.string().trim().min(1).max(100);
++const esquemaCargo = z.string().trim().min(1).max(100);
++
++const esquemaEmpleadoNuevo = z.object({
++  cedula: esquemaCedula,
++  nombre: esquemaNombre,
++  area: esquemaArea,
++  cargo: esquemaCargo,
++  salarioIntegral: esquemaSalario,
++  fechaIngreso: esquemaFecha,
++});
++
++const esquemaEmpleadoCambios = z
++  .object({
++    nombre: esquemaNombre,
++    area: esquemaArea,
++    cargo: esquemaCargo,
++    salarioIntegral: esquemaSalario,
++    fechaIngreso: esquemaFecha,
++  })
++  .partial()
++  .strict();
++
++const esquemaFiltros = z.object({
++  buscar: z.string().trim().min(1).max(100).optional(),
++  area: z.string().trim().min(1).max(100).optional(),
++  activo: z.enum(['true', 'false']).optional(),
++});
+ 
+ /** CU-03 Gestión de empleados. Responsable: Miguel Goncalves. */
+-export function crearRutasEmpleados(): Router {
++export function crearRutasEmpleados(ctx: ContextoEmpleados): Router {
+   const r = Router();
++  const empleados = new ServicioGestionEmpleados(ctx);
+   const rrhh = requerirRol('ADMIN_RRHH');
+-  // El empleado solo consulta sus propios datos y saldo (RF-EML-04);
+-  // la verificación de "es el mismo empleado" se hace en el servicio.
++  // El empleado solo consulta sus propios datos y saldo (RF-EML-04); se verifica más abajo.
+   const rrhhOEmpleado = requerirRol('ADMIN_RRHH', 'EMPLEADO');
+ 
+-  r.get('/', rrhh, pendiente);
+-  r.post('/', rrhh, pendiente);
+-  r.post('/importar', rrhh, pendiente); // Fase 2 (RF-EML-05)
+-  r.get('/:id', rrhhOEmpleado, pendiente);
+-  r.put('/:id', rrhh, pendiente);
+-  r.delete('/:id', rrhh, pendiente);
+-  r.get('/:id/saldos', rrhhOEmpleado, pendiente);
++  r.get('/', rrhh, async (req, res) => {
++    const empresaId = empresaDelUsuario(req.usuario!);
++    const { buscar, area, activo } = esquemaFiltros.parse(req.query);
++    res.json(
++      await empleados.listar(empresaId, leerPaginacion(req.query), {
++        buscar,
++        area,
++        activo: activo === undefined ? undefined : activo === 'true',
++      }),
++    );
++  });
++
++  r.post('/', rrhh, async (req, res) => {
++    const empresaId = empresaDelUsuario(req.usuario!);
++    const datos = esquemaEmpleadoNuevo.parse(req.body);
++    res.status(201).json(await empleados.registrar(empresaId, datos));
++  });
++
++  // Importación CSV: Fase 2 (RF-EML-05).
++  r.post('/importar', rrhh, noImplementado('CU-03 Empleados'));
++
++  r.get('/:id', rrhhOEmpleado, async (req, res) => {
++    const empresaId = empresaDelUsuario(req.usuario!);
++    const id = idDeRuta(req);
++    if (req.usuario!.rol === 'EMPLEADO' && req.usuario!.empleadoId !== id) {
++      throw accesoDenegado();
++    }
++    res.json(await empleados.obtener(empresaId, id));
++  });
++
++  r.put('/:id', rrhh, async (req, res) => {
++    const empresaId = empresaDelUsuario(req.usuario!);
++    const id = idDeRuta(req);
++    const cambios = esquemaEmpleadoCambios.parse(req.body);
++    res.json(await empleados.modificar(empresaId, id, cambios));
++  });
++
++  r.delete('/:id', rrhh, async (req, res) => {
++    const empresaId = empresaDelUsuario(req.usuario!);
++    await empleados.desactivar(empresaId, idDeRuta(req));
++    res.status(204).end();
++  });
++
++  // Saldo disponible por tipo (UC-03.3, RN-02/RN-03): se implementa en su propia historia.
++  r.get('/:id/saldos', rrhhOEmpleado, noImplementado('CU-03 Empleados'));
++
+   return r;
+ }
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/backend/src/modules/empleados/servicio-empleados.ts repo/ALFA-develop/backend/src/modules/empleados/servicio-empleados.ts
+--- orig/ALFA-develop/backend/src/modules/empleados/servicio-empleados.ts	1969-12-31 20:00:00.000000000 -0400
++++ repo/ALFA-develop/backend/src/modules/empleados/servicio-empleados.ts	2026-10-06 19:56:13.260035063 -0400
+@@ -0,0 +1,139 @@
++import type { Empleado, Paginado } from '@alfa/shared';
++import { noEncontrado } from '../../shared/http/errores';
++import { paginar, type Paginacion } from '../../shared/http/paginacion';
++import { traducirDuplicado, type ContextoEmpleados } from './contexto';
++import { aEmpleado, COLUMNAS_EMPLEADO, type FilaEmpleado } from './filas';
++
++export interface EmpleadoNuevo {
++  cedula: string;
++  nombre: string;
++  area: string;
++  cargo: string;
++  salarioIntegral: string;
++  fechaIngreso: string;
++}
++
++export type EmpleadoCambios = Partial<
++  Pick<Empleado, 'nombre' | 'area' | 'cargo' | 'salarioIntegral' | 'fechaIngreso'>
++>;
++
++/** Filtros del listado (RF-EML-01): búsqueda por cédula o nombre y filtro por área. */
++export interface FiltrosEmpleados {
++  buscar?: string;
++  area?: string;
++  activo?: boolean;
++}
++
++/**
++ * Registro, modificación, desactivación y consulta de empleados (UC-03.1, RF-EML-01 a RF-EML-04).
++ * Todas las operaciones se filtran por la empresa del usuario (RN-13): el `empresaId`
++ * lo fija la ruta a partir del token, nunca el cliente.
++ */
++export class ServicioGestionEmpleados {
++  constructor(private readonly ctx: ContextoEmpleados) {}
++
++  async listar(
++    empresaId: string,
++    p: Paginacion & { offset: number },
++    filtros: FiltrosEmpleados = {},
++  ): Promise<Paginado<Empleado>> {
++    const condiciones = ['empresa_id = $1'];
++    const params: unknown[] = [empresaId];
++
++    if (filtros.buscar) {
++      params.push(`%${filtros.buscar}%`);
++      condiciones.push(`(cedula ILIKE $${params.length} OR nombre ILIKE $${params.length})`);
++    }
++    if (filtros.area) {
++      params.push(filtros.area);
++      condiciones.push(`area = $${params.length}`);
++    }
++    if (filtros.activo !== undefined) {
++      params.push(filtros.activo);
++      condiciones.push(`activo = $${params.length}`);
++    }
++
++    params.push(p.tamanoPagina);
++    const limite = params.length;
++    params.push(p.offset);
++    const desfase = params.length;
++
++    const { rows } = await this.ctx.db.query<FilaEmpleado & { total: string }>(
++      `SELECT ${COLUMNAS_EMPLEADO}, count(*) OVER () AS total
++         FROM empleado
++        WHERE ${condiciones.join(' AND ')}
++        ORDER BY nombre, id
++        LIMIT $${limite} OFFSET $${desfase}`,
++      params,
++    );
++    return paginar(rows.map(aEmpleado), Number(rows[0]?.total ?? 0), p);
++  }
++
++  async obtener(empresaId: string, empleadoId: string): Promise<Empleado> {
++    const { rows } = await this.ctx.db.query<FilaEmpleado>(
++      `SELECT ${COLUMNAS_EMPLEADO} FROM empleado WHERE id = $1 AND empresa_id = $2`,
++      [empleadoId, empresaId],
++    );
++    if (!rows[0]) throw noEncontrado('Empleado no encontrado');
++    return aEmpleado(rows[0]);
++  }
++
++  /** Registra un empleado. Cédula repetida en la misma empresa → 409 (UNIQUE empresa_id, cedula). */
++  async registrar(empresaId: string, datos: EmpleadoNuevo): Promise<Empleado> {
++    const { rows } = await this.ctx.db
++      .query<FilaEmpleado>(
++        `INSERT INTO empleado (empresa_id, cedula, nombre, area, cargo, salario_integral, fecha_ingreso)
++         VALUES ($1, $2, $3, $4, $5, $6, $7::date)
++         RETURNING ${COLUMNAS_EMPLEADO}`,
++        [
++          empresaId,
++          datos.cedula,
++          datos.nombre,
++          datos.area,
++          datos.cargo,
++          datos.salarioIntegral,
++          datos.fechaIngreso,
++        ],
++      )
++      .catch(traducirDuplicado);
++    return aEmpleado(rows[0]);
++  }
++
++  /** Modifica los datos editables. La cédula no cambia (es la identidad del empleado en la empresa). */
++  async modificar(
++    empresaId: string,
++    empleadoId: string,
++    cambios: EmpleadoCambios,
++  ): Promise<Empleado> {
++    const { rows } = await this.ctx.db.query<FilaEmpleado>(
++      `UPDATE empleado SET
++         nombre = COALESCE($3, nombre),
++         area = COALESCE($4, area),
++         cargo = COALESCE($5, cargo),
++         salario_integral = COALESCE($6, salario_integral),
++         fecha_ingreso = COALESCE($7::date, fecha_ingreso)
++       WHERE id = $1 AND empresa_id = $2
++       RETURNING ${COLUMNAS_EMPLEADO}`,
++      [
++        empleadoId,
++        empresaId,
++        cambios.nombre ?? null,
++        cambios.area ?? null,
++        cambios.cargo ?? null,
++        cambios.salarioIntegral ?? null,
++        cambios.fechaIngreso ?? null,
++      ],
++    );
++    if (!rows[0]) throw noEncontrado('Empleado no encontrado');
++    return aEmpleado(rows[0]);
++  }
++
++  /** Eliminar = desactivar (RN-14): se conserva el empleado y su historial. */
++  async desactivar(empresaId: string, empleadoId: string): Promise<void> {
++    const { rowCount } = await this.ctx.db.query(
++      `UPDATE empleado SET activo = FALSE WHERE id = $1 AND empresa_id = $2`,
++      [empleadoId, empresaId],
++    );
++    if (!rowCount) throw noEncontrado('Empleado no encontrado');
++  }
++}
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/backend/tests/integracion/cu03-empleados.test.ts repo/ALFA-develop/backend/tests/integracion/cu03-empleados.test.ts
+--- orig/ALFA-develop/backend/tests/integracion/cu03-empleados.test.ts	1969-12-31 20:00:00.000000000 -0400
++++ repo/ALFA-develop/backend/tests/integracion/cu03-empleados.test.ts	2026-10-06 19:57:33.504039832 -0400
+@@ -0,0 +1,224 @@
++import request from 'supertest';
++import {
++  appCu02,
++  crearBdTemporal,
++  describirConBd,
++  insertarEmpresa,
++  insertarUsuario,
++  tokenDe,
++  type BdTemporal,
++  type UsuarioPrueba,
++} from './cu02-ayudantes';
++
++/**
++ * CU-03 Empleados sobre PostgreSQL (RF-EML-01 a RF-EML-04, RN-13, RN-14).
++ * Las rutas de /empleados usan la base temporal que `appCu02` inyecta en la app,
++ * independientemente del mock que siga registrado en las dependencias.
++ */
++describirConBd('CU-03 empleados (PostgreSQL)', () => {
++  let bd: BdTemporal;
++  let empresaA: string;
++  let empresaB: string;
++  let rrhhA: UsuarioPrueba;
++  let rrhhB: UsuarioPrueba;
++
++  beforeAll(async () => {
++    bd = await crearBdTemporal();
++    empresaA = await insertarEmpresa(bd.pool);
++    empresaB = await insertarEmpresa(bd.pool, 'PYME');
++    rrhhA = await insertarUsuario(bd.pool, 'ADMIN_RRHH', empresaA);
++    rrhhB = await insertarUsuario(bd.pool, 'ADMIN_RRHH', empresaB);
++  }, 60_000);
++
++  afterAll(async () => {
++    await bd?.cerrar();
++  });
++
++  const app = () => appCu02(bd.pool).app;
++  const auth = (u: UsuarioPrueba) => `Bearer ${tokenDe(u)}`;
++  const nuevo = (over: Record<string, unknown> = {}) => ({
++    cedula: 'V-20111222',
++    nombre: 'Ana Pérez',
++    area: 'Operaciones',
++    cargo: 'Analista',
++    salarioIntegral: '400.00',
++    fechaIngreso: '2023-01-16',
++    ...over,
++  });
++
++  const registrar = (u: UsuarioPrueba, cuerpo: Record<string, unknown>) =>
++    request(app()).post('/api/empleados').set('Authorization', auth(u)).send(cuerpo);
++
++  it('RRHH registra un empleado y recibe el tipo Empleado completo (UC-03.1)', async () => {
++    const res = await registrar(rrhhA, nuevo({ cedula: 'v-30111222' }));
++    expect(res.status).toBe(201);
++    expect(res.body).toMatchObject({
++      empresaId: empresaA,
++      cedula: 'V-30111222', // se normaliza a mayúsculas
++      nombre: 'Ana Pérez',
++      area: 'Operaciones',
++      cargo: 'Analista',
++      salarioIntegral: '400.00',
++      fechaIngreso: '2023-01-16',
++      activo: true,
++    });
++    expect(res.body.id).toMatch(/^[0-9a-f-]{36}$/);
++  });
++
++  it('la cédula es única por empresa: repetida → 409; la misma en otra empresa → 201', async () => {
++    const cedula = 'V-40111222';
++    expect((await registrar(rrhhA, nuevo({ cedula }))).status).toBe(201);
++
++    const repetida = await registrar(rrhhA, nuevo({ cedula }));
++    expect(repetida.status).toBe(409);
++    expect(repetida.body.codigo).toBe('DUPLICADO');
++
++    // La misma cédula sí puede existir en la empresa B (aislamiento por empresa).
++    expect((await registrar(rrhhB, nuevo({ cedula }))).status).toBe(201);
++  });
++
++  it.each([
++    ['cédula inválida', nuevo({ cedula: 'X-123' })],
++    ['salario mal formado', nuevo({ salarioIntegral: '400' })],
++    ['salario cero', nuevo({ salarioIntegral: '0.00' })],
++    ['fecha inválida', nuevo({ fechaIngreso: '16/01/2023' })],
++    ['nombre vacío', nuevo({ nombre: '  ' })],
++  ])('rechaza %s con 400 de validación', async (_caso, cuerpo) => {
++    const res = await registrar(rrhhA, cuerpo);
++    expect(res.status).toBe(400);
++    expect(res.body.codigo).toBe('VALIDACION');
++  });
++
++  it('lista paginado, busca por cédula o nombre y filtra por área', async () => {
++    const empresa = await insertarEmpresa(bd.pool);
++    const rrhh = await insertarUsuario(bd.pool, 'ADMIN_RRHH', empresa);
++    const alta = (cuerpo: Record<string, unknown>) => registrar(rrhh, cuerpo);
++    await alta(nuevo({ cedula: 'V-10000001', nombre: 'Marta Ríos', area: 'Ventas' }));
++    await alta(nuevo({ cedula: 'V-10000002', nombre: 'Marta Soto', area: 'Operaciones' }));
++    await alta(nuevo({ cedula: 'V-10000003', nombre: 'Jorge Lima', area: 'Ventas' }));
++
++    const pagina = await request(app())
++      .get('/api/empleados?tamanoPagina=2')
++      .set('Authorization', auth(rrhh));
++    expect(pagina.status).toBe(200);
++    expect(pagina.body.total).toBe(3);
++    expect(pagina.body.datos).toHaveLength(2);
++    expect(pagina.body.tamanoPagina).toBe(2);
++
++    const porNombre = await request(app())
++      .get('/api/empleados?buscar=Marta')
++      .set('Authorization', auth(rrhh));
++    expect(porNombre.body.datos.map((e: { nombre: string }) => e.nombre).sort()).toEqual([
++      'Marta Ríos',
++      'Marta Soto',
++    ]);
++
++    const porCedula = await request(app())
++      .get('/api/empleados?buscar=10000003')
++      .set('Authorization', auth(rrhh));
++    expect(porCedula.body.datos).toHaveLength(1);
++    expect(porCedula.body.datos[0].nombre).toBe('Jorge Lima');
++
++    const porArea = await request(app())
++      .get('/api/empleados?area=Ventas')
++      .set('Authorization', auth(rrhh));
++    expect(porArea.body.datos.map((e: { area: string }) => e.area)).toEqual(['Ventas', 'Ventas']);
++  });
++
++  it('modifica los datos editables (RF-EML-03)', async () => {
++    const creado = (await registrar(rrhhA, nuevo({ cedula: 'V-50111222' }))).body;
++    const res = await request(app())
++      .put(`/api/empleados/${creado.id}`)
++      .set('Authorization', auth(rrhhA))
++      .send({ area: 'Finanzas', salarioIntegral: '550.00' });
++    expect(res.status).toBe(200);
++    expect(res.body).toMatchObject({ area: 'Finanzas', salarioIntegral: '550.00' });
++    // Lo no enviado se conserva.
++    expect(res.body.nombre).toBe('Ana Pérez');
++  });
++
++  it('desactivar es borrado lógico (RN-14): 204, sigue consultable y se filtra por activo', async () => {
++    const creado = (await registrar(rrhhA, nuevo({ cedula: 'V-60111222' }))).body;
++
++    await request(app())
++      .delete(`/api/empleados/${creado.id}`)
++      .set('Authorization', auth(rrhhA))
++      .expect(204);
++
++    const obtenido = await request(app())
++      .get(`/api/empleados/${creado.id}`)
++      .set('Authorization', auth(rrhhA));
++    expect(obtenido.status).toBe(200);
++    expect(obtenido.body.activo).toBe(false);
++
++    const inactivos = await request(app())
++      .get('/api/empleados?activo=false')
++      .set('Authorization', auth(rrhhA));
++    expect(inactivos.body.datos.map((e: { id: string }) => e.id)).toContain(creado.id);
++  });
++
++  it('aislamiento entre empresas (RN-13): RRHH de A no toca empleados de B', async () => {
++    const empleadoB = (await registrar(rrhhB, nuevo({ cedula: 'V-70111222' }))).body;
++    const comoA = auth(rrhhA);
++
++    // No aparece en el listado de A (A siempre consulta su propia empresa).
++    const lista = await request(app()).get('/api/empleados').set('Authorization', comoA);
++    expect(lista.body.datos.map((e: { id: string }) => e.id)).not.toContain(empleadoB.id);
++
++    // Consultar, modificar o desactivar un empleado de B desde A → 404 (no existe en su empresa).
++    expect(
++      (await request(app()).get(`/api/empleados/${empleadoB.id}`).set('Authorization', comoA))
++        .status,
++    ).toBe(404);
++    expect(
++      (
++        await request(app())
++          .put(`/api/empleados/${empleadoB.id}`)
++          .set('Authorization', comoA)
++          .send({ area: 'X' })
++      ).status,
++    ).toBe(404);
++    expect(
++      (await request(app()).delete(`/api/empleados/${empleadoB.id}`).set('Authorization', comoA))
++        .status,
++    ).toBe(404);
++  });
++
++  it('el empleado solo consulta su propio registro (RF-EML-04)', async () => {
++    const empleado = await insertarUsuario(bd.pool, 'EMPLEADO', empresaA);
++    const otro = (await registrar(rrhhA, nuevo({ cedula: 'V-80111222' }))).body;
++
++    const propio = await request(app())
++      .get(`/api/empleados/${empleado.empleadoId}`)
++      .set('Authorization', auth(empleado));
++    expect(propio.status).toBe(200);
++    expect(propio.body.id).toBe(empleado.empleadoId);
++
++    const ajeno = await request(app())
++      .get(`/api/empleados/${otro.id}`)
++      .set('Authorization', auth(empleado));
++    expect(ajeno.status).toBe(403);
++
++    // El empleado no puede listar ni registrar.
++    expect((await request(app()).get('/api/empleados').set('Authorization', auth(empleado))).status).toBe(
++      403,
++    );
++    expect((await registrar(empleado, nuevo({ cedula: 'V-80111999' }))).status).toBe(403);
++  });
++
++  it('Tesorería y Finanzas no gestionan empleados (403)', async () => {
++    for (const rol of ['TESORERIA', 'FINANZAS'] as const) {
++      const u = await insertarUsuario(bd.pool, rol, empresaA);
++      expect(
++        (await request(app()).get('/api/empleados').set('Authorization', auth(u))).status,
++      ).toBe(403);
++    }
++  });
++
++  it('un id mal formado se trata como inexistente (404), no como error del servidor', async () => {
++    const res = await request(app())
++      .get('/api/empleados/no-es-uuid')
++      .set('Authorization', auth(rrhhA));
++    expect(res.status).toBe(404);
++  });
++});
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/frontend/src/App.tsx repo/ALFA-develop/frontend/src/App.tsx
+--- orig/ALFA-develop/frontend/src/App.tsx	2026-10-05 23:43:14.000000000 -0400
++++ repo/ALFA-develop/frontend/src/App.tsx	2026-10-06 19:59:22.632046319 -0400
+@@ -2,6 +2,7 @@
+ import { Layout } from './components/Layout';
+ import { MODULOS } from './modulos';
+ import { Inicio } from './pages/Inicio';
++import { Empleados } from './pages/empleados/Empleados';
+ import { Consentimiento } from './pages/empresas/Consentimiento';
+ import { Empresas } from './pages/empresas/Empresas';
+ import { Ingresar } from './pages/empresas/Ingresar';
+@@ -31,6 +32,8 @@
+                 <Empresas />
+               ) : m.codigo === 'CU-01' ? (
+                 <Solicitudes />
++              ) : m.codigo === 'CU-03' ? (
++                <Empleados />
+               ) : (
+                 <ModuloPendiente modulo={m} />
+               )
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/frontend/src/api/empleados.ts repo/ALFA-develop/frontend/src/api/empleados.ts
+--- orig/ALFA-develop/frontend/src/api/empleados.ts	1969-12-31 20:00:00.000000000 -0400
++++ repo/ALFA-develop/frontend/src/api/empleados.ts	2026-10-06 19:58:10.240042016 -0400
+@@ -0,0 +1,43 @@
++import type { Empleado, Paginado } from '@alfa/shared';
++import { api } from './cliente';
++
++/** Llamadas de CU-03 Empleados. Responsable: Miguel Goncalves. */
++export interface EmpleadoNuevo {
++  cedula: string;
++  nombre: string;
++  area: string;
++  cargo: string;
++  salarioIntegral: string;
++  fechaIngreso: string;
++}
++
++/** La cédula no se modifica: identifica al empleado dentro de la empresa. */
++export type EmpleadoCambios = Partial<Omit<EmpleadoNuevo, 'cedula'>>;
++
++export interface FiltrosEmpleados {
++  pagina?: number;
++  buscar?: string;
++  area?: string;
++  activo?: boolean;
++}
++
++export function listarEmpleados(filtros: FiltrosEmpleados = {}): Promise<Paginado<Empleado>> {
++  const q = new URLSearchParams();
++  q.set('pagina', String(filtros.pagina ?? 1));
++  q.set('tamanoPagina', '20');
++  if (filtros.buscar) q.set('buscar', filtros.buscar);
++  if (filtros.area) q.set('area', filtros.area);
++  if (filtros.activo !== undefined) q.set('activo', String(filtros.activo));
++  return api<Paginado<Empleado>>(`/empleados?${q.toString()}`);
++}
++
++export const obtenerEmpleado = (id: string) => api<Empleado>(`/empleados/${id}`);
++
++export const registrarEmpleado = (datos: EmpleadoNuevo) =>
++  api<Empleado>('/empleados', { method: 'POST', body: JSON.stringify(datos) });
++
++export const modificarEmpleado = (id: string, cambios: EmpleadoCambios) =>
++  api<Empleado>(`/empleados/${id}`, { method: 'PUT', body: JSON.stringify(cambios) });
++
++export const desactivarEmpleado = (id: string) =>
++  api<void>(`/empleados/${id}`, { method: 'DELETE' });
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/frontend/src/pages/empleados/Empleados.tsx repo/ALFA-develop/frontend/src/pages/empleados/Empleados.tsx
+--- orig/ALFA-develop/frontend/src/pages/empleados/Empleados.tsx	1969-12-31 20:00:00.000000000 -0400
++++ repo/ALFA-develop/frontend/src/pages/empleados/Empleados.tsx	2026-10-06 19:59:16.412045950 -0400
+@@ -0,0 +1,39 @@
++import { Link } from 'react-router';
++import { useSesion } from '../empresas/useSesion';
++import { GestionEmpleados } from './GestionEmpleados';
++import './empleados.css';
++
++/** Pantalla de CU-03: el Administrador de RRHH gestiona los empleados de su empresa. */
++export function Empleados() {
++  const usuario = useSesion();
++
++  if (!usuario) {
++    return (
++      <section className="modulo">
++        <span className="etiqueta">CU-03</span>
++        <h1>Empleados</h1>
++        <p>
++          <Link to="/ingresar">Inicia sesión</Link> para gestionar los empleados de tu empresa.
++        </p>
++      </section>
++    );
++  }
++
++  if (usuario.rol === 'ADMIN_RRHH' && usuario.empresaId) {
++    return (
++      <section className="modulo">
++        <span className="etiqueta">CU-03</span>
++        <h1>Empleados</h1>
++        <GestionEmpleados />
++      </section>
++    );
++  }
++
++  return (
++    <section className="modulo">
++      <span className="etiqueta">CU-03</span>
++      <h1>Empleados</h1>
++      <p>Esta sección es para el Administrador de RRHH de la empresa.</p>
++    </section>
++  );
++}
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/frontend/src/pages/empleados/GestionEmpleados.tsx repo/ALFA-develop/frontend/src/pages/empleados/GestionEmpleados.tsx
+--- orig/ALFA-develop/frontend/src/pages/empleados/GestionEmpleados.tsx	1969-12-31 20:00:00.000000000 -0400
++++ repo/ALFA-develop/frontend/src/pages/empleados/GestionEmpleados.tsx	2026-10-06 20:01:32.192054021 -0400
+@@ -0,0 +1,263 @@
++import { useCallback, useEffect, useState, type FormEvent } from 'react';
++import type { Empleado } from '@alfa/shared';
++import { ErrorDeApi } from '../../api/cliente';
++import {
++  desactivarEmpleado,
++  listarEmpleados,
++  modificarEmpleado,
++  registrarEmpleado,
++} from '../../api/empleados';
++
++const mensajeDe = (err: unknown) =>
++  err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
++
++const FORM_VACIO = {
++  cedula: '',
++  nombre: '',
++  area: '',
++  cargo: '',
++  salarioIntegral: '',
++  fechaIngreso: '',
++};
++
++/** Gestión de empleados de la empresa (RF-EML-01 a RF-EML-04). Pantalla del Administrador de RRHH. */
++export function GestionEmpleados() {
++  const [empleados, setEmpleados] = useState<Empleado[]>([]);
++  const [error, setError] = useState<string | null>(null);
++  const [aviso, setAviso] = useState<string | null>(null);
++
++  // Filtros aplicados (se recargan al enviar el formulario de búsqueda o al cambiar el interruptor).
++  const [consulta, setConsulta] = useState<{
++    buscar: string;
++    area: string;
++    incluirInactivos: boolean;
++  }>({ buscar: '', area: '', incluirInactivos: false });
++  const [buscar, setBuscar] = useState('');
++  const [area, setArea] = useState('');
++
++  // Formulario de alta/edición. `edicion` es el id del empleado en edición, o null para alta.
++  const [edicion, setEdicion] = useState<string | null>(null);
++  const [form, setForm] = useState(FORM_VACIO);
++  const campo = (k: keyof typeof FORM_VACIO) => (e: { target: { value: string } }) =>
++    setForm((f) => ({ ...f, [k]: e.target.value }));
++
++  const cargar = useCallback(() => {
++    listarEmpleados({
++      buscar: consulta.buscar || undefined,
++      area: consulta.area || undefined,
++      activo: consulta.incluirInactivos ? undefined : true,
++    })
++      .then((p) => setEmpleados(p.datos))
++      .catch((err: unknown) => setError(mensajeDe(err)));
++  }, [consulta]);
++
++  useEffect(cargar, [cargar]);
++
++  function aplicarFiltros(e: FormEvent) {
++    e.preventDefault();
++    setConsulta((c) => ({ ...c, buscar, area }));
++  }
++
++  function editar(empleado: Empleado) {
++    setEdicion(empleado.id);
++    setForm({
++      cedula: empleado.cedula,
++      nombre: empleado.nombre,
++      area: empleado.area,
++      cargo: empleado.cargo,
++      salarioIntegral: empleado.salarioIntegral,
++      fechaIngreso: empleado.fechaIngreso,
++    });
++    setAviso(null);
++    setError(null);
++  }
++
++  function cancelarEdicion() {
++    setEdicion(null);
++    setForm(FORM_VACIO);
++  }
++
++  async function guardar(e: FormEvent) {
++    e.preventDefault();
++    setError(null);
++    setAviso(null);
++    try {
++      if (edicion) {
++        await modificarEmpleado(edicion, {
++          nombre: form.nombre,
++          area: form.area,
++          cargo: form.cargo,
++          salarioIntegral: form.salarioIntegral,
++          fechaIngreso: form.fechaIngreso,
++        });
++        setAviso('Empleado actualizado.');
++      } else {
++        await registrarEmpleado(form);
++        setAviso(`Empleado ${form.nombre} registrado.`);
++      }
++      cancelarEdicion();
++      cargar();
++    } catch (err) {
++      setError(mensajeDe(err));
++    }
++  }
++
++  async function desactivar(empleado: Empleado) {
++    setError(null);
++    setAviso(null);
++    try {
++      await desactivarEmpleado(empleado.id);
++      cargar();
++    } catch (err) {
++      setError(mensajeDe(err));
++    }
++  }
++
++  return (
++    <section className="modulo-empleados" aria-labelledby="titulo-empleados">
++      <h2 id="titulo-empleados">Empleados de la empresa</h2>
++      {error && (
++        <p className="mensaje-error" role="alert">
++          {error}
++        </p>
++      )}
++      {aviso && (
++        <p className="mensaje-ok" role="status">
++          {aviso}
++        </p>
++      )}
++
++      <form className="filtros" onSubmit={aplicarFiltros}>
++        <label>
++          Buscar
++          <input
++            value={buscar}
++            onChange={(e) => setBuscar(e.target.value)}
++            placeholder="Cédula o nombre"
++          />
++        </label>
++        <label>
++          Filtrar por área
++          <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Todas" />
++        </label>
++        <label className="filtro-interruptor">
++          <input
++            type="checkbox"
++            checked={consulta.incluirInactivos}
++            onChange={(e) => setConsulta((c) => ({ ...c, incluirInactivos: e.target.checked }))}
++          />
++          Incluir inactivos
++        </label>
++        <button className="boton boton-secundario" type="submit">
++          Buscar
++        </button>
++      </form>
++
++      <div className="tabla-contenedor">
++        <table className="tabla">
++          <thead>
++            <tr>
++              <th>Cédula</th>
++              <th>Nombre</th>
++              <th>Área</th>
++              <th>Cargo</th>
++              <th>Salario integral</th>
++              <th>Estado</th>
++              <th />
++            </tr>
++          </thead>
++          <tbody>
++            {empleados.length === 0 ? (
++              <tr>
++                <td colSpan={7}>No hay empleados que mostrar.</td>
++              </tr>
++            ) : (
++              empleados.map((empleado) => (
++                <tr key={empleado.id}>
++                  <td>{empleado.cedula}</td>
++                  <td>{empleado.nombre}</td>
++                  <td>{empleado.area}</td>
++                  <td>{empleado.cargo}</td>
++                  <td>{empleado.salarioIntegral}</td>
++                  <td>{empleado.activo ? 'Activo' : 'Inactivo'}</td>
++                  <td className="acciones">
++                    <button
++                      type="button"
++                      className="boton boton-secundario"
++                      onClick={() => editar(empleado)}
++                    >
++                      Editar
++                    </button>
++                    {empleado.activo && (
++                      <button
++                        type="button"
++                        className="boton boton-secundario"
++                        onClick={() => desactivar(empleado)}
++                      >
++                        Desactivar
++                      </button>
++                    )}
++                  </td>
++                </tr>
++              ))
++            )}
++          </tbody>
++        </table>
++      </div>
++
++      <h3 className="bloque">{edicion ? 'Editar empleado' : 'Registrar empleado'}</h3>
++      <form className="formulario" onSubmit={guardar}>
++        <label>
++          Cédula
++          <input
++            required
++            value={form.cedula}
++            onChange={campo('cedula')}
++            disabled={edicion !== null}
++            placeholder="V-20111222"
++            pattern="[VvEe]-\d{6,9}"
++            title="V o E seguidas de 6 a 9 dígitos, p. ej. V-20111222"
++          />
++        </label>
++        <label>
++          Nombre
++          <input required value={form.nombre} onChange={campo('nombre')} maxLength={200} />
++        </label>
++        <label>
++          Área
++          <input required value={form.area} onChange={campo('area')} maxLength={100} />
++        </label>
++        <label>
++          Cargo
++          <input required value={form.cargo} onChange={campo('cargo')} maxLength={100} />
++        </label>
++        <label>
++          Salario integral
++          <input
++            required
++            inputMode="decimal"
++            placeholder="400.00"
++            pattern="\d+\.\d{2}"
++            title="Monto con dos decimales, p. ej. 400.00"
++            value={form.salarioIntegral}
++            onChange={campo('salarioIntegral')}
++          />
++        </label>
++        <label>
++          Fecha de ingreso
++          <input required type="date" value={form.fechaIngreso} onChange={campo('fechaIngreso')} />
++        </label>
++        <div className="acciones">
++          <button className="boton" type="submit">
++            {edicion ? 'Guardar cambios' : 'Registrar empleado'}
++          </button>
++          {edicion && (
++            <button type="button" className="boton boton-secundario" onClick={cancelarEdicion}>
++              Cancelar
++            </button>
++          )}
++        </div>
++      </form>
++    </section>
++  );
++}
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/frontend/src/pages/empleados/empleados.css repo/ALFA-develop/frontend/src/pages/empleados/empleados.css
+--- orig/ALFA-develop/frontend/src/pages/empleados/empleados.css	1969-12-31 20:00:00.000000000 -0400
++++ repo/ALFA-develop/frontend/src/pages/empleados/empleados.css	2026-10-06 19:59:10.756045613 -0400
+@@ -0,0 +1,123 @@
++/* Estilos de las pantallas de CU-03 (empleados). Autocontenidos para no depender
++   del orden de carga de otras pantallas; responsive desde 360 px (RNF-06). */
++.modulo-empleados {
++  margin-top: 1.5rem;
++}
++
++.filtros {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: end;
++  gap: 0.75rem 1rem;
++  margin: 1rem 0 1.25rem;
++}
++
++.filtros label {
++  display: grid;
++  gap: 0.3rem;
++  font-weight: 600;
++  font-size: 0.95rem;
++}
++
++.filtros input[type='text'],
++.filtros input:not([type]) {
++  font: inherit;
++  padding: 0.5rem 0.65rem;
++  border: 1px solid var(--color-borde);
++  border-radius: 6px;
++  background: var(--color-superficie);
++  color: var(--color-texto);
++}
++
++.filtro-interruptor {
++  flex-direction: row;
++  align-items: center;
++  gap: 0.4rem;
++}
++
++.acciones {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 0.5rem;
++}
++
++/* Clases genéricas compartidas con el resto de la app (botones, tablas, formularios y
++   mensajes). Se repiten aquí para que la pantalla funcione aislada. */
++.formulario {
++  display: grid;
++  gap: 0.9rem;
++  max-width: 26rem;
++}
++
++.formulario label {
++  display: grid;
++  gap: 0.3rem;
++  font-weight: 600;
++  font-size: 0.95rem;
++}
++
++.formulario input {
++  font: inherit;
++  padding: 0.55rem 0.7rem;
++  border: 1px solid var(--color-borde);
++  border-radius: 6px;
++  background: var(--color-superficie);
++  color: var(--color-texto);
++}
++
++.formulario input:disabled {
++  opacity: 0.7;
++}
++
++.boton {
++  font: inherit;
++  font-weight: 600;
++  padding: 0.55rem 1rem;
++  border: 0;
++  border-radius: 6px;
++  background: var(--color-primario);
++  color: var(--color-superficie);
++  cursor: pointer;
++}
++
++.boton:disabled {
++  opacity: 0.6;
++  cursor: wait;
++}
++
++.boton-secundario {
++  background: transparent;
++  color: var(--color-primario);
++  border: 1px solid var(--color-borde);
++}
++
++.mensaje-error {
++  color: var(--color-error);
++  margin: 0;
++}
++
++.mensaje-ok {
++  color: var(--color-ok);
++  margin: 0;
++}
++
++.tabla-contenedor {
++  overflow-x: auto;
++}
++
++.tabla {
++  width: 100%;
++  border-collapse: collapse;
++  font-size: 0.95rem;
++}
++
++.tabla th,
++.tabla td {
++  text-align: left;
++  padding: 0.5rem;
++  border-bottom: 1px solid var(--color-borde);
++}
++
++.bloque {
++  margin-top: 1.5rem;
++}
+diff -ruN '--exclude=node_modules' '--exclude=dist' '--exclude=coverage' '--exclude=.git' orig/ALFA-develop/frontend/src/pages/empleados/empleados.test.tsx repo/ALFA-develop/frontend/src/pages/empleados/empleados.test.tsx
+--- orig/ALFA-develop/frontend/src/pages/empleados/empleados.test.tsx	1969-12-31 20:00:00.000000000 -0400
++++ repo/ALFA-develop/frontend/src/pages/empleados/empleados.test.tsx	2026-10-06 20:01:35.916054242 -0400
+@@ -0,0 +1,129 @@
++import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
++import userEvent from '@testing-library/user-event';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { GestionEmpleados } from './GestionEmpleados';
++
++const json = (cuerpo: unknown, estado = 200) =>
++  new Response(JSON.stringify(cuerpo), { status: estado });
++
++const empleado = (id: string, over: Record<string, unknown> = {}) => ({
++  id,
++  empresaId: 'e1',
++  cedula: 'V-20111222',
++  nombre: 'Ana Pérez',
++  area: 'Operaciones',
++  cargo: 'Analista',
++  salarioIntegral: '400.00',
++  fechaIngreso: '2023-01-16',
++  activo: true,
++  ...over,
++});
++
++const pagina = (datos: unknown[]) => ({
++  datos,
++  pagina: 1,
++  tamanoPagina: 20,
++  total: datos.length,
++});
++
++afterEach(() => {
++  vi.unstubAllGlobals();
++});
++
++describe('CU-03 gestión de empleados', () => {
++  function montar(respuestas: (url: string, init?: RequestInit) => Response) {
++    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respuestas(url, init));
++    vi.stubGlobal('fetch', fetchMock);
++    render(<GestionEmpleados />);
++    return fetchMock;
++  }
++
++  it('lista los empleados activos al cargar y registra uno nuevo', async () => {
++    const fetchMock = montar((_url, init) =>
++      init?.method === 'POST'
++        ? json(empleado('n1', { cedula: 'V-30999888', nombre: 'Luis Rojas' }), 201)
++        : json(pagina([empleado('e-1')])),
++    );
++
++    expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
++    // La carga inicial pide solo los activos.
++    expect(fetchMock.mock.calls[0][0]).toContain('activo=true');
++
++    fireEvent.change(screen.getByLabelText('Cédula'), { target: { value: 'V-30999888' } });
++    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Luis Rojas' } });
++    fireEvent.change(screen.getByLabelText('Área'), { target: { value: 'Ventas' } });
++    fireEvent.change(screen.getByLabelText('Cargo'), { target: { value: 'Vendedor' } });
++    fireEvent.change(screen.getByLabelText('Salario integral'), { target: { value: '550.00' } });
++    fireEvent.change(screen.getByLabelText('Fecha de ingreso'), {
++      target: { value: '2024-03-01' },
++    });
++    await userEvent.click(screen.getByRole('button', { name: 'Registrar empleado' }));
++
++    expect(await screen.findByText(/Luis Rojas registrado/)).toBeInTheDocument();
++    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!;
++    expect(post[0]).toBe('/api/empleados');
++    expect(JSON.parse(post[1]!.body as string)).toEqual({
++      cedula: 'V-30999888',
++      nombre: 'Luis Rojas',
++      area: 'Ventas',
++      cargo: 'Vendedor',
++      salarioIntegral: '550.00',
++      fechaIngreso: '2024-03-01',
++    });
++  });
++
++  it('busca por cédula o nombre y filtra por área', async () => {
++    const fetchMock = montar(() => json(pagina([empleado('e-1')])));
++    await screen.findByText('Ana Pérez');
++
++    fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'Marta' } });
++    fireEvent.change(screen.getByLabelText('Filtrar por área'), { target: { value: 'Ventas' } });
++    await userEvent.click(screen.getByRole('button', { name: 'Buscar' }));
++
++    await waitFor(() => {
++      const ultima = fetchMock.mock.calls.at(-1)![0] as string;
++      expect(ultima).toContain('buscar=Marta');
++      expect(ultima).toContain('area=Ventas');
++    });
++  });
++
++  it('desactiva un empleado (RN-14) con DELETE sobre su id', async () => {
++    const fetchMock = montar((_url, init) =>
++      init?.method === 'DELETE'
++        ? new Response(null, { status: 204 })
++        : json(pagina([empleado('emp-42', { nombre: 'Carla Díaz' })])),
++    );
++
++    const fila = (await screen.findByText('Carla Díaz')).closest('tr')!;
++    await userEvent.click(within(fila).getByRole('button', { name: 'Desactivar' }));
++
++    await waitFor(() =>
++      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true),
++    );
++    const del = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')!;
++    expect(del[0]).toBe('/api/empleados/emp-42');
++  });
++
++  it('carga en modo edición y guarda los cambios con PUT', async () => {
++    const fetchMock = montar((_url, init) =>
++      init?.method === 'PUT'
++        ? json(empleado('emp-7', { area: 'Finanzas' }))
++        : json(pagina([empleado('emp-7')])),
++    );
++
++    const fila = (await screen.findByText('Ana Pérez')).closest('tr')!;
++    await userEvent.click(within(fila).getByRole('button', { name: 'Editar' }));
++
++    // La cédula no se edita.
++    expect(screen.getByLabelText('Cédula')).toBeDisabled();
++    fireEvent.change(screen.getByLabelText('Área'), { target: { value: 'Finanzas' } });
++    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
++
++    await waitFor(() =>
++      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true),
++    );
++    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')!;
++    expect(put[0]).toBe('/api/empleados/emp-7');
++    expect(JSON.parse(put[1]!.body as string)).toMatchObject({ area: 'Finanzas' });
++  });
++});

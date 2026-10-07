@@ -1,0 +1,123 @@
+/* Estilos de las pantallas de CU-03 (empleados). Autocontenidos para no depender
+   del orden de carga de otras pantallas; responsive desde 360 px (RNF-06). */
+.modulo-empleados {
+  margin-top: 1.5rem;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.filtros label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.filtros input[type='text'],
+.filtros input:not([type]) {
+  font: inherit;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+}
+
+.filtro-interruptor {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Clases genéricas compartidas con el resto de la app (botones, tablas, formularios y
+   mensajes). Se repiten aquí para que la pantalla funcione aislada. */
+.formulario {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 26rem;
+}
+
+.formulario label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.formulario input {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+}
+
+.formulario input:disabled {
+  opacity: 0.7;
+}
+
+.boton {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.55rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-primario);
+  color: var(--color-superficie);
+  cursor: pointer;
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.boton-secundario {
+  background: transparent;
+  color: var(--color-primario);
+  border: 1px solid var(--color-borde);
+}
+
+.mensaje-error {
+  color: var(--color-error);
+  margin: 0;
+}
+
+.mensaje-ok {
+  color: var(--color-ok);
+  margin: 0;
+}
+
+.tabla-contenedor {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.tabla th,
+.tabla td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.bloque {
+  margin-top: 1.5rem;
+}

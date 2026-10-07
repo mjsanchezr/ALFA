@@ -66,6 +66,8 @@ export function crearApp(
     almacen: infra.almacen ?? crearAlmacen(env),
     cifrador: Cifrador.desdeEntorno(env.SOPORTES_CLAVE, env.JWT_SECRET),
   };
+  // CU-03: empleados sobre la misma base que CU-02.
+  const cu03 = { env, deps, db: cu02.db };
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGEN }));
@@ -98,7 +100,7 @@ export function crearApp(
   api.use('/auth', crearRutasAuthPrivadas(cu02));
   api.use('/empresas', crearRutasEmpresas(cu02));
   api.use('/auditoria', crearRutasAuditoria(cu02));
-  api.use('/empleados', crearRutasEmpleados());
+  api.use('/empleados', crearRutasEmpleados(cu03));
   api.use('/solicitudes', crearRutasSolicitudes(cu01));
   api.use('/notificaciones', crearRutasNotificaciones());
   api.use('/reportes', crearRutasReportes());
