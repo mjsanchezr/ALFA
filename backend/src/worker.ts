@@ -28,6 +28,9 @@ async function main(): Promise<void> {
   });
 
   const db = obtenerPool(env.DATABASE_URL);
+  // Si PostgreSQL corta una conexión ociosa del pool (reinicio, failover, un proxy), `pg` emite
+  // 'error'; sin este manejador Node lo trata como excepción no capturada y el worker muere.
+  db.on('error', (err) => console.error('[worker] error en una conexión ociosa de la base', err));
   const transporte = nodemailer.createTransport(
     { host: env.SMTP_HOST, port: env.SMTP_PORT, secure: false },
     { from: env.SMTP_REMITENTE },
