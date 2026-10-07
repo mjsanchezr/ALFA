@@ -418,27 +418,45 @@ describirConBd('CU-04 avisos en la bandeja y encolado de correos', () => {
 
   // ---------------------------------------------------------------------------
   describe('aislamiento por destinatario y fallos (RNF-10)', () => {
-    it('si el encolado falla para uno: su fila queda FALLIDO, los demás reciben y nada se propaga', async () => {
-      const e = await empresaConReglas(pool, 'GRANDE');
-      const s = await solicitudNueva(ctx, pool, e.id, e.tipoId);
-      ctx.encolador.fallarPara.add(e.tesoreria.email);
+    // Se prueba con cada destinatario como el que falla: así la prueba falla sea cual sea el orden
+    // en que se avisa y no solo cuando el fallo pilla a alguien que no tiene a nadie detrás.
+    it.each([['tesoreria'], ['finanzas'], ['empleado']] as const)(
+      'si el encolado falla para %s: su fila queda FALLIDO, los demás reciben y nada se propaga',
+      async (quienFalla) => {
+        const e = await empresaConReglas(pool, 'GRANDE');
+        const s = await solicitudNueva(ctx, pool, e.id, e.tipoId);
+        const quienes = { tesoreria: e.tesoreria, finanzas: e.finanzas, empleado: s.usuario };
+        ctx.encolador.fallarPara.add(quienes[quienFalla].email);
 
-      const r = await aprobar(e.rrhh, s.id);
-      expect(r.status).toBe(200);
-      expect(r.body.estado).toBe('PAGO_INSTRUIDO');
+        const r = await aprobar(e.rrhh, s.id);
+        expect(r.status).toBe(200);
+        expect(r.body.estado).toBe('PAGO_INSTRUIDO');
 
-      const avisos = await avisosDeSolicitud(pool, s.id, 'solicitud_aprobada');
-      const estado = (u: { id: string }, canal: string) =>
-        avisos.find((a) => a.usuario_id === u.id && a.canal === canal)?.estado_envio;
-      expect(estado(e.tesoreria, 'CORREO')).toBe('FALLIDO');
-      expect(estado(e.tesoreria, 'APP')).toBe('ENVIADO'); // la bandeja sigue visible
-      expect(estado(e.finanzas, 'CORREO')).toBe('PENDIENTE');
-      expect(estado(s.usuario, 'CORREO')).toBe('PENDIENTE');
-      expect(ctx.encolador.para(e.finanzas)).toHaveLength(1);
-      expect(ctx.encolador.para(s.usuario).some((t) => t.evento === 'solicitud_aprobada')).toBe(
-        true,
-      );
-    });
+        const avisos = await avisosDeSolicitud(pool, s.id, 'solicitud_aprobada');
+        expect(resumenDeAvisos(avisos, quienes)).toEqual([
+          'empleado:APP',
+          'empleado:CORREO',
+          'finanzas:APP',
+          'finanzas:CORREO',
+          'tesoreria:APP',
+          'tesoreria:CORREO',
+        ]);
+        const estado = (u: { id: string }, canal: string) =>
+          avisos.find((a) => a.usuario_id === u.id && a.canal === canal)?.estado_envio;
+        for (const [nombre, usuario] of Object.entries(quienes)) {
+          expect(estado(usuario, 'APP')).toBe('ENVIADO'); // la bandeja sigue visible
+          if (nombre === quienFalla) {
+            expect(estado(usuario, 'CORREO')).toBe('FALLIDO');
+            expect(ctx.encolador.para(usuario)).toHaveLength(0);
+          } else {
+            expect(estado(usuario, 'CORREO')).toBe('PENDIENTE');
+            expect(
+              ctx.encolador.para(usuario).filter((t) => t.evento === 'solicitud_aprobada'),
+            ).toHaveLength(1);
+          }
+        }
+      },
+    );
 
     it('si falla el encolado de todos, ninguna fila queda PENDIENTE para siempre', async () => {
       const e = await empresaConReglas(pool, 'GRANDE');
@@ -449,32 +467,34 @@ describirConBd('CU-04 avisos en la bandeja y encolado de correos', () => {
       expect(filas.every((f) => f.estado_envio === 'FALLIDO')).toBe(true);
     });
 
-    it('si falla el insert de un destinatario, los demás reciben su aviso', async () => {
-      const e = await empresaConReglas(pool, 'GRANDE');
-      const s = await solicitudNueva(ctx, pool, e.id, e.tipoId);
-      const original = pool.query.bind(pool) as (...a: unknown[]) => unknown;
-      jest.spyOn(pool, 'query').mockImplementation(((...args: unknown[]) => {
-        const [sql, params] = args as [string, unknown[]];
-        if (/INSERT INTO notificacion/.test(sql) && params[1] === e.finanzas.id) {
-          return Promise.reject(new Error('fallo del insert'));
-        }
-        return original(...args);
-      }) as never);
+    it.each([['tesoreria'], ['finanzas'], ['empleado']] as const)(
+      'si falla el insert de %s, los demás reciben su aviso (APP y CORREO)',
+      async (quienFalla) => {
+        const e = await empresaConReglas(pool, 'GRANDE');
+        const s = await solicitudNueva(ctx, pool, e.id, e.tipoId);
+        const quienes = { tesoreria: e.tesoreria, finanzas: e.finanzas, empleado: s.usuario };
+        const original = pool.query.bind(pool) as (...a: unknown[]) => unknown;
+        jest.spyOn(pool, 'query').mockImplementation(((...args: unknown[]) => {
+          const [sql, params] = args as [string, unknown[]];
+          if (/INSERT INTO notificacion/.test(sql) && params[1] === quienes[quienFalla].id) {
+            return Promise.reject(new Error('fallo del insert'));
+          }
+          return original(...args);
+        }) as never);
 
-      await expect(
-        ctx.deps.bus.publicar(eventoDe(e.id, s.id, s.usuario.empleadoId!, 'solicitud_aprobada')),
-      ).resolves.toBeUndefined();
-      jest.restoreAllMocks();
+        await expect(
+          ctx.deps.bus.publicar(eventoDe(e.id, s.id, s.usuario.empleadoId!, 'solicitud_aprobada')),
+        ).resolves.toBeUndefined();
+        jest.restoreAllMocks();
 
-      const avisos = await avisosDeSolicitud(pool, s.id, 'solicitud_aprobada');
-      const quienes = { tesoreria: e.tesoreria, finanzas: e.finanzas, empleado: s.usuario };
-      expect(resumenDeAvisos(avisos, quienes)).toEqual([
-        'empleado:APP',
-        'empleado:CORREO',
-        'tesoreria:APP',
-        'tesoreria:CORREO',
-      ]);
-    });
+        const avisos = await avisosDeSolicitud(pool, s.id, 'solicitud_aprobada');
+        const esperados = Object.keys(quienes)
+          .filter((nombre) => nombre !== quienFalla)
+          .flatMap((nombre) => [`${nombre}:APP`, `${nombre}:CORREO`])
+          .sort();
+        expect(resumenDeAvisos(avisos, quienes)).toEqual(esperados);
+      },
+    );
 
     it('si falla todo el insert, la operación de CU-01 no se ve afectada', async () => {
       const e = await empresaConReglas(pool, 'GRANDE');
