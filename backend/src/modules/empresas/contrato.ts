@@ -26,6 +26,8 @@ export interface EntradaAuditoria {
 export interface ServicioEmpresas {
   obtenerEmpresa(empresaId: string): Promise<Empresa | null>;
   obtenerTipoAnticipo(empresaId: string, tipoId: string): Promise<TipoDeAnticipo | null>;
+  /** Todos los tipos de anticipo de la empresa, activos e inactivos, ordenados por código. */
+  listarTiposAnticipo(empresaId: string): Promise<TipoDeAnticipo[]>;
   listarReglas(empresaId: string, evento: EventoDominio): Promise<ReglaDeNotificacion[]>;
   listarUsuariosPorRol(empresaId: string, rol: Rol): Promise<Usuario[]>;
   /** Usuario vinculado a un empleado, si tiene cuenta. */

@@ -98,10 +98,10 @@ export function crearApp(
   api.use('/auth', crearRutasAuthPrivadas(cu02));
   api.use('/empresas', crearRutasEmpresas(cu02));
   api.use('/auditoria', crearRutasAuditoria(cu02));
-  api.use('/empleados', crearRutasEmpleados());
+  api.use('/empleados', crearRutasEmpleados({ db: cu02.db, deps }));
   api.use('/solicitudes', crearRutasSolicitudes(cu01));
-  api.use('/notificaciones', crearRutasNotificaciones());
-  api.use('/reportes', crearRutasReportes());
+  api.use('/notificaciones', crearRutasNotificaciones({ db: cu02.db, deps }));
+  api.use('/reportes', crearRutasReportes(deps));
 
   app.use('/api', api);
   app.use(rutaNoEncontrada);
