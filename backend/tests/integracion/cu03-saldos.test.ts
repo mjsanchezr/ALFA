@@ -286,6 +286,30 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
       expect(await servicio.recalcularSaldo(c.id, id, c.tipoId)).toMatchObject({ tope: '750.00' });
     });
 
+    it('si un cálculo falla, el siguiente del mismo empleado igual se ejecuta y recibe su propio resultado', async () => {
+      const id = await crearEmpleado(pool, a.id);
+      const real = new ServicioSolicitudesPg(pool);
+      let llamadas = 0;
+      const conFalloUnico = new ServicioEmpleadosPg(pool, () => ({
+        empresas: new ServicioEmpresasPg(pool),
+        solicitudes: {
+          montosPorEmpleado: async (...args: Parameters<typeof real.montosPorEmpleado>) => {
+            if (++llamadas === 1) throw new Error('CU-01 no responde');
+            return real.montosPorEmpleado(...args);
+          },
+          obtenerSolicitud: real.obtenerSolicitud.bind(real),
+          resumenPorEstadoYTipo: real.resumenPorEstadoYTipo.bind(real),
+        },
+      }));
+      const [primero, segundo] = await Promise.allSettled([
+        conFalloUnico.recalcularSaldo(a.id, id, a.tipoId),
+        conFalloUnico.recalcularSaldo(a.id, id, a.tipoId),
+      ]);
+      expect(primero).toMatchObject({ status: 'rejected' });
+      expect(segundo).toMatchObject({ status: 'fulfilled' });
+      expect(await filasDeSaldo(pool, id)).toHaveLength(1);
+    });
+
     it('cálculos simultáneos del mismo empleado dejan una sola fila con el último valor', async () => {
       const id = await crearEmpleado(pool, a.id);
       await Promise.all(
