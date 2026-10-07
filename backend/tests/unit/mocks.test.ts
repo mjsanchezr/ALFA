@@ -2,13 +2,15 @@ import { DESTINATARIOS_POR_DEFECTO, ETIQUETA_ROL } from '@alfa/shared';
 import { crearDependencias } from '../../src/dependencias';
 import { ServicioNotificacionesMock } from '../../src/modules/notificaciones';
 import { ServicioEmpresasMock } from '../../src/modules/empresas';
+import { ServicioEmpleadosMock } from '../../src/modules/empleados';
 import { ServicioSolicitudesMock } from '../../src/modules/solicitudes';
 import { IDS, REGLAS_NOTIFICACION } from '../../src/shared/mocks/datos-fijos';
 
 describe('mocks de los módulos (contratos del Sprint 0)', () => {
-  // CU-01 y CU-02 ya usan su implementación real en dependencias.ts; aquí se prueban sus mocks.
+  // CU-01, CU-02 y CU-03 ya usan su implementación real en dependencias.ts; aquí se prueban sus mocks.
   const deps = crearDependencias({
     empresas: new ServicioEmpresasMock(),
+    empleados: new ServicioEmpleadosMock(),
     solicitudes: new ServicioSolicitudesMock(),
     notificaciones: new ServicioNotificacionesMock(),
   });
@@ -72,6 +74,12 @@ describe('mocks de los módulos (contratos del Sprint 0)', () => {
       expect(
         await deps.empresas.obtenerTipoAnticipo(IDS.empresaPyme, IDS.tipoPrestacionesGrande),
       ).toBeNull();
+    });
+
+    it('lista los tipos de anticipo de la empresa y ninguno de otra', async () => {
+      const tipos = await deps.empresas.listarTiposAnticipo(IDS.empresaGrande);
+      expect(tipos.map((t) => t.id)).toEqual([IDS.tipoPrestacionesGrande]);
+      expect(await deps.empresas.listarTiposAnticipo('no-existe')).toEqual([]);
     });
 
     it('lista usuarios por rol, reglas por evento y registra auditoría', async () => {

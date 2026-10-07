@@ -54,6 +54,16 @@ export class ServicioEmpresasPg implements ServicioEmpresas {
     return rows[0] ? aTipo(rows[0]) : null;
   }
 
+  /** Activos e inactivos, en el orden de `codigo` (igual que `listarTipos` de CU-02). */
+  async listarTiposAnticipo(empresaId: string): Promise<TipoDeAnticipo[]> {
+    if (!sonUuids(empresaId)) return [];
+    const { rows } = await this.db.query<FilaTipo>(
+      `SELECT ${COLUMNAS_TIPO} FROM tipo_anticipo WHERE empresa_id = $1 ORDER BY codigo`,
+      [empresaId],
+    );
+    return rows.map(aTipo);
+  }
+
   async listarReglas(empresaId: string, evento: EventoDominio): Promise<ReglaDeNotificacion[]> {
     if (!sonUuids(empresaId)) return [];
     const { rows } = await this.db.query<FilaRegla>(

@@ -15,9 +15,16 @@ module.exports = {
     '!src/worker.ts',
     '!src/shared/db/pool.ts',
   ],
-  // RNF-11: 60% general. Los módulos de cálculo y validación (CU-01 y CU-03)
-  // subirán su umbral a 90% cuando se implementen (ver docs/guia-de-desarrollo.md).
+  // RNF-11: 60% general. El módulo de cálculo de garantía y saldo (CU-03) exige 90%;
+  // el de validación de CU-01 subirá su umbral cuando se implemente
+  // (ver docs/guia-de-desarrollo.md).
   coverageThreshold: {
     global: { branches: 60, functions: 60, lines: 60, statements: 60 },
+    './src/modules/empleados/calculo.ts': {
+      branches: 90,
+      functions: 90,
+      lines: 90,
+      statements: 90,
+    },
   },
 };

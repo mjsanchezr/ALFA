@@ -6,6 +6,8 @@ export class ErrorDeApi extends Error {
     public readonly estado: number,
     public readonly codigo: string,
     mensaje: string,
+    /** Detalle del error: por ejemplo, los campos inválidos de un 400 VALIDACION. */
+    public readonly detalles?: unknown,
   ) {
     super(mensaje);
     this.name = 'ErrorDeApi';
@@ -60,6 +62,7 @@ export async function api<T>(ruta: string, opciones: RequestInit = {}): Promise<
       respuesta.status,
       error.codigo ?? 'ERROR_DESCONOCIDO',
       error.mensaje ?? `Error ${respuesta.status}`,
+      error.detalles,
     );
   }
   return cuerpo as T;
