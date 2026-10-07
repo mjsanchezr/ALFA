@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { MODULOS } from './modulos';
 import { Inicio } from './pages/Inicio';
+import { Empleados } from './pages/empleados/Empleados';
 import { Consentimiento } from './pages/empresas/Consentimiento';
 import { Empresas } from './pages/empresas/Empresas';
 import { Ingresar } from './pages/empresas/Ingresar';
@@ -29,6 +30,8 @@ export function App() {
             element={
               m.codigo === 'CU-02' ? (
                 <Empresas />
+              ) : m.codigo === 'CU-03' ? (
+                <Empleados />
               ) : m.codigo === 'CU-01' ? (
                 <Solicitudes />
               ) : (

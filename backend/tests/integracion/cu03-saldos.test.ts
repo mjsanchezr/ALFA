@@ -710,12 +710,6 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
       expect(r.status).toBe(200);
       expect(r.body).toEqual([]);
     });
-
-    it('las demás rutas de empleados siguen pendientes (501): fuera del alcance de este paquete', async () => {
-      const r = await ctx.como(a.rrhh).get('/empleados');
-      expect(r.status).toBe(501);
-      expect(r.body.codigo).toBe('NO_IMPLEMENTADO');
-    });
   });
 
   describe('integración con CU-01: el tope y el recálculo vienen del servicio real', () => {
