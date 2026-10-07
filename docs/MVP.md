@@ -27,9 +27,10 @@ Si solo tienes 5 minutos, lee las secciones 1 y 2 y sigue el recorrido de la sec
 
 ## 2. Usuarios para ver cada interfaz por separado
 
-Todos fueron probados en producción el 7 de octubre de 2026. Usa **una ventana de incógnito por
-usuario** (o navegadores distintos): la sesión vive en la pestaña, así que puedes tener a RRHH y a un
-empleado abiertos a la vez.
+Todos fueron probados en producción el 7 de octubre de 2026. **Cada pestaña tiene su propia sesión**:
+puedes tener a RRHH, a Tesorería y a un empleado abiertos a la vez en el mismo navegador. Abre cada
+usuario en una pestaña o ventana **nueva, escribiendo la dirección**; si duplicas una pestaña que ya
+tiene sesión, la copia entra con el mismo usuario.
 
 ### Empresa grande: _Industrias Demo C.A._
 
@@ -91,49 +92,34 @@ Qué hace cada módulo según el rol:
 
 Capturas tomadas en producción:
 
-| RRHH: bandeja de solicitudes                  | RRHH: dashboard                           |
-| --------------------------------------------- | ----------------------------------------- |
-| ![Bandeja de RRHH](docs/mvp/rrhh-bandeja.png) | ![Dashboard](docs/mvp/rrhh-dashboard.png) |
+| Inicio de sesión (entrada única)   | Menú en el celular                      |
+| ---------------------------------- | --------------------------------------- |
+| ![Inicio de sesión](mvp/login.png) | ![Menú del celular](mvp/menu-movil.png) |
 
-| Tesorería: pagos por confirmar             | Plataforma: empresas cliente                    |
-| ------------------------------------------ | ----------------------------------------------- |
-| ![Tesorería](docs/mvp/tesoreria-pagos.png) | ![Plataforma](docs/mvp/plataforma-empresas.png) |
+| RRHH: bandeja de solicitudes             | RRHH: dashboard                      |
+| ---------------------------------------- | ------------------------------------ |
+| ![Bandeja de RRHH](mvp/rrhh-bandeja.png) | ![Dashboard](mvp/rrhh-dashboard.png) |
 
-| Empleado en el celular: mis datos y saldo     | Empleado: nueva solicitud                                 | Empleado: detalle con instrucción de pago |
-| --------------------------------------------- | --------------------------------------------------------- | ----------------------------------------- |
-| ![Mis datos](docs/mvp/empleado-mis-datos.png) | ![Nueva solicitud](docs/mvp/empleado-nueva-solicitud.png) | ![Detalle](docs/mvp/empleado-detalle.png) |
+| Tesorería: pagos por confirmar        | Plataforma: empresas cliente               |
+| ------------------------------------- | ------------------------------------------ |
+| ![Tesorería](mvp/tesoreria-pagos.png) | ![Plataforma](mvp/plataforma-empresas.png) |
 
-Más capturas en [`docs/mvp/`](docs/mvp): empleados, usuarios de la empresa, avisos y "mis solicitudes".
+| Empleado en el celular: mis datos y saldo | Empleado: nueva solicitud                            | Empleado: detalle con instrucción de pago |
+| ----------------------------------------- | ---------------------------------------------------- | ----------------------------------------- |
+| ![Mis datos](mvp/empleado-mis-datos.png)  | ![Nueva solicitud](mvp/empleado-nueva-solicitud.png) | ![Detalle](mvp/empleado-detalle.png)      |
+
+Más capturas en [`docs/mvp/`](mvp): empleados, usuarios de la empresa, avisos y "mis solicitudes".
 
 ---
 
-## 4. Recorrido de la demo (10 minutos, de punta a punta)
+## 4. Recorrido de la demo
 
-Abre **tres ventanas de incógnito**, una al lado de la otra, para que se vea el tiempo real.
+El paso a paso completo está en **[guion-demo.md](guion-demo.md)**: cuántas pantallas abrir, con qué
+usuario va cada una, qué decir y qué debe cambiar solo en cada pantalla.
 
-1. **Ventana A: empleado.** Entra como `amalia.valdivia.arriaga@industrias-demo.demo`.
-   - _Empleados_ → ve su garantía, su tope (75 %) y su **saldo disponible**.
-   - _Solicitudes de anticipo_ → **Nueva solicitud** → tipo _Anticipo de prestaciones_, una causal
-     (por ejemplo _Atención médica_) y un monto → **Guardar y continuar**. Se abre el borrador, que muestra
-     **antes de enviar** cuánto le pueden aprobar. Si pide más de lo disponible, lo ajusta solo (RN-04).
-   - En el borrador, **Adjuntar** un presupuesto en PDF, JPG o PNG (sin él no deja enviar: RN-07) y
-     pulsar **Enviar solicitud**. Queda **En revisión** y ALFA genera la planilla en PDF.
-2. **Ventana B: RRHH.** `rrhh@industrias-demo.demo`, en _Solicitudes_ → **Por revisar**.
-   - **Sin recargar**, la solicitud de Amalia aparece en unos 5 segundos.
-   - Ábrela, descarga el presupuesto, elige el canal (contabilidad o fideicomiso) y pulsa
-     **Aprobar por Bs. …**. Queda **Pago instruido** con su instrucción de pago.
-   - En la ventana A, el empleado ve el cambio de estado **solo**, y le llega un aviso.
-3. **Ventana C: Tesorería.** `tesoreria@industrias-demo.demo` → _Pagos por confirmar_ → abre la
-   solicitud → **Confirmar pago** con una referencia. Queda **Pagada**. Si el pago no se pudo hacer,
-   **Registrar incidencia** la deja en Pago instruido con la nota.
-4. **Finanzas** (en la ventana B, saliendo y entrando como `finanzas@industrias-demo.demo`) →
-   _Notificaciones y reportes_ → **Dashboard**: los totales por estado ya incluyen el pago.
-5. **Aislamiento entre empresas:** entra como `rrhh@comercial-pyme-demo.demo`. No ve nada de
-   Industrias Demo (RN-13).
-6. **Plataforma:** `admin@alfa.demo` → _Empresas_ → puede registrar una empresa nueva.
-
-> **Rechazo con motivo (RN-08):** en el paso 2, en lugar de aprobar, pulsa **Rechazar**. El
-> sistema exige escribir el motivo, y el empleado lo ve en su solicitud y en su aviso.
+En resumen, con cuatro ventanas a la vista (Empleado, RRHH, Tesorería y Finanzas), una solicitud
+recorre todo el proceso. El empleado la crea y la envía, RRHH la aprueba, Tesorería confirma el
+pago y Finanzas ve el dashboard. Cada cambio aparece solo en las demás ventanas en unos 5 segundos.
 
 ---
 
@@ -163,7 +149,7 @@ flowchart LR
 4. Al cerrar una entrega, Mario abre un PR de **`develop` a `main`** y lo fusiona (solo él puede).
    Se etiqueta la versión (`v1.0`).
 5. **Render vigila la rama `main`.** Cada vez que cambia, construye la imagen de
-   [`Dockerfile.render`](Dockerfile.render) y la pone en línea sola (unos 3 minutos). No hay que
+   [`Dockerfile.render`](../Dockerfile.render) y la pone en línea sola (unos 3 minutos). No hay que
    hacer nada a mano.
 6. Al arrancar, el contenedor **aplica las migraciones pendientes** de la base de datos y luego
    levanta la API, la web y el worker.
@@ -181,7 +167,7 @@ va junto en una imagen:
 | Soportes cifrados | Presupuestos y planillas, cifrados con AES-256-GCM, guardados en la base | `ALMACEN_SOPORTES=postgres` |
 
 En tu computadora, Docker Compose sigue separando todo en contenedores: `api`, `web`, `worker`,
-`db`, `minio` y `mailpit`. Ver el [README](README.md#empezar).
+`db`, `minio` y `mailpit`. Ver el [README](../README.md#empezar).
 
 ### Variables de entorno en Render (panel → _Environment_)
 
@@ -199,7 +185,7 @@ Las variables `NODE_ENV`, `WEB_DIR`, `WORKER_EN_PROCESO` y `ALMACEN_SOPORTES` ya
 ## 6. La aplicación se actualiza en tiempo real
 
 Cada pantalla vuelve a pedir sus datos **cada 5 segundos** mientras está a la vista, y **al instante**
-cuando vuelves a la pestaña ([`useLatido`](frontend/src/hooks/useLatido.ts)). Con la pestaña oculta no
+cuando vuelves a la pestaña ([`useLatido`](../frontend/src/hooks/useLatido.ts)). Con la pestaña oculta no
 consulta, así que no gasta. Lo que hace otro usuario aparece solo, sin recargar:
 
 | Si…                               | …lo ve sin recargar                        | Medido en producción |
@@ -268,14 +254,14 @@ El recorrido por la API cubrió:
 
 ## 10. Si algo no funciona
 
-| Síntoma                                     | Causa probable y solución                                                                                                                                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| La página tarda casi un minuto en abrir     | El servidor estaba dormido. Esperar; luego responde normal.                                                                                                                                             |
-| "Correo o contraseña inválidos"             | Revisar el correo de la tabla de la sección 2; la clave es `Alfa2026!`, con mayúscula y signo de exclamación.                                                                                           |
-| Un empleado no puede crear solicitudes      | Tiene saldo 0 o está desactivado. Probar con otro de la tabla.                                                                                                                                          |
-| No aparece algo que hizo otro usuario       | Esperar 5 segundos con la pestaña a la vista, o cambiar de pestaña y volver.                                                                                                                            |
-| Un despliegue falló                         | Panel de Render → _Events_ / _Logs_. Si el CI de GitHub estaba en verde, casi siempre es una variable de entorno.                                                                                       |
-| Hay que volver a cargar los datos de prueba | Permitir la IP propia en _Networking_ de `alfa-db`, y correr `DATABASE_URL=<URL externa>?sslmode=require npm run datos:demo` sobre una base vacía (ver [README](README.md#opción-b--desarrollo-local)). |
+| Síntoma                                     | Causa probable y solución                                                                                                                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| La página tarda casi un minuto en abrir     | El servidor estaba dormido. Esperar; luego responde normal.                                                                                                                                                |
+| "Correo o contraseña inválidos"             | Revisar el correo de la tabla de la sección 2; la clave es `Alfa2026!`, con mayúscula y signo de exclamación.                                                                                              |
+| Un empleado no puede crear solicitudes      | Tiene saldo 0 o está desactivado. Probar con otro de la tabla.                                                                                                                                             |
+| No aparece algo que hizo otro usuario       | Esperar 5 segundos con la pestaña a la vista, o cambiar de pestaña y volver.                                                                                                                               |
+| Un despliegue falló                         | Panel de Render → _Events_ / _Logs_. Si el CI de GitHub estaba en verde, casi siempre es una variable de entorno.                                                                                          |
+| Hay que volver a cargar los datos de prueba | Permitir la IP propia en _Networking_ de `alfa-db`, y correr `DATABASE_URL=<URL externa>?sslmode=require npm run datos:demo` sobre una base vacía (ver [README](../README.md#opción-b--desarrollo-local)). |
 
 ---
 
@@ -283,8 +269,8 @@ El recorrido por la API cubrió:
 
 ```
 ALFA/
-├── MVP.md                     ← esta guía
-├── README.md                  ← cómo correrlo en local y comandos
+├── README.md                  ← portada del repositorio: cómo correrlo y comandos
+├── CONTRIBUTING.md            ← ramas, PR, hotfix y reglas para no tener conflictos
 ├── Dockerfile.render          ← imagen única de producción (Render)
 ├── docker-compose.yml         ← entorno local completo
 ├── backend/                   ← API Express + TypeScript
@@ -295,9 +281,14 @@ ALFA/
 │   │   └── notificaciones/    ← CU-04: avisos, correos y dashboard
 │   ├── db/migrations/         ← 001 (modelo) y 002 (contenido de los soportes)
 │   └── tests/                 ← unitarias e integración con PostgreSQL
-├── frontend/                  ← React + Vite (pantallas en src/pages/<módulo>)
+├── frontend/                  ← React + Vite
+│   ├── src/components/        ← barra lateral, acceso, logo y navegación por rol
+│   ├── src/pages/<módulo>/    ← pantallas de cada módulo
+│   └── src/estilos.css        ← sistema de diseño (Inter, colores, botones, tablas)
 ├── shared/                    ← tipos y reglas comunes (estados, roles, montos)
 └── docs/
+    ├── MVP.md                 ← esta guía
+    ├── guion-demo.md          ← guion paso a paso para presentar el MVP
     ├── proyecto-alfa.md       ← requisitos, arquitectura y plan (contenido de los Word)
     ├── modulos/               ← documentación de CU-01 a CU-04
     ├── brief-agil/            ← cómo se hizo el Brief y guía de estudio
@@ -307,11 +298,11 @@ ALFA/
 
 **Quién hizo qué en el MVP:**
 
-| Integrante       | Aporte                                                |
-| ---------------- | ----------------------------------------------------- |
-| Mario Sánchez    | CU-01, la integración, el despliegue y el tiempo real |
-| Marcel Garavito  | CU-02, más CU-03 y CU-04 (#44 a #48)                  |
-| Miguel Goncalves | Pruebas de la API de empleados (#49)                  |
-| José Berroterán  | Pruebas del dashboard (#49)                           |
+| Integrante       | Aporte                                                                          |
+| ---------------- | ------------------------------------------------------------------------------- |
+| Mario Sánchez    | CU-01, la integración, el despliegue, el tiempo real y el diseño de la interfaz |
+| Marcel Garavito  | CU-02, más CU-03 y CU-04 (#44 a #48)                                            |
+| Miguel Goncalves | Pruebas de la API de empleados (#49)                                            |
+| José Berroterán  | Pruebas del dashboard (#49)                                                     |
 
-Detalle en el [sprint 1](docs/sprints/sprint-1-mvp.md).
+Detalle en el [sprint 1](sprints/sprint-1-mvp.md).

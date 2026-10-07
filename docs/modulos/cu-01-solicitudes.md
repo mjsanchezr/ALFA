@@ -152,9 +152,9 @@ avisar: eso lo resuelve CU-04 con las reglas de cada empresa.
 - **CU-02:** `obtenerTipoAnticipo`, `tieneConsentimiento`, `registrarAuditoria` y `obtenerEmpresa`.
 - **CU-03:** `obtenerEmpleado`, `obtenerSaldo` y `recalcularSaldo`.
 
-> **Dependencia para la demo:** mientras CU-03 use su mock, la API solo encuentra a los
-> empleados de prueba del mock. Cuando CU-03 conecte su implementación real (issue #24), el
-> flujo funciona con los datos del generador sin cambios en CU-01.
+Desde el MVP, CU-03 usa su implementación real (`ServicioEmpleadosPg`, #44): el saldo sale de la
+tabla `saldo_disponible`, y el flujo funciona con cualquier empleado de la base, también con los del
+generador de datos.
 
 ## 7. Auditoría
 

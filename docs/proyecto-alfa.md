@@ -2,7 +2,7 @@
 
 **ALFA — Adelanto de Liquidez Fácil y Anticipado**
 Plataforma de gestión de anticipos laborales para Venezuela.
-Ingeniería de Software — Universidad Católica Andrés Bello (UCAB) · Versión 3.0 — Septiembre 2026
+Ingeniería de Software — Universidad Católica Andrés Bello (UCAB) · Versión 3.2 — Octubre 2026
 
 Esta guía reúne en un solo lugar lo que dicen los tres documentos del curso (**Brief**,
 **Especificación de Requisitos** y **Documento de Arquitectura**, más la versión consolidada),
@@ -419,6 +419,12 @@ Base de datos (PostgreSQL, incluye la cola de trabajos)
 Worker de notificaciones ──▶ Servicio de correo (externo)
 ```
 
+**Cómo se despliega.** En local, Docker Compose levanta cada contenedor por separado (web, API,
+worker, PostgreSQL, MinIO como almacén S3 y Mailpit como correo de pruebas). En producción (Render,
+plan gratuito) la API, la web y el worker van en **un solo contenedor** (`Dockerfile.render`), y los
+soportes cifrados se guardan en PostgreSQL. `main` se despliega solo cada vez que cambia. Detalle en
+[MVP.md](MVP.md#5-cómo-está-conectado-todo).
+
 ### 7.3 Módulos y responsables
 
 Cada caso de uso es un módulo del backend con su propia carpeta, rutas, servicios y pruebas.
@@ -547,13 +553,13 @@ semana 6). En GitHub, cada sprint es un _milestone_ con sus issues.
 
 Las entregas del proyecto siguen el plan de evaluación del curso (septiembre 2026 – febrero 2027):
 
-| Entrega del curso | Fecha (semana)            | Peso | Qué entregamos                                                                                                                                               |
-| ----------------- | ------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Primera           | 6 de octubre (4)          | 3    | **Brief** y **v1.0 — MVP**: anticipo de prestaciones de punta a punta, con empresas, empleados con saldo, aprobación, confirmación de pago y notificaciones  |
-| Segunda           | 3 de noviembre (8)        | 12   | **v2.0 — Iteración 2**: jornada extendida, carga de empleados por CSV, aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría |
-| Tercera           | 10 y 12 de noviembre (9)  | 9    | Por definir                                                                                                                                                  |
-| Cuarta            | 1 de diciembre (12)       | 13   | Por definir                                                                                                                                                  |
-| Quinta            | 15 y 17 de diciembre (14) | 8    | Por definir                                                                                                                                                  |
+| Entrega del curso | Fecha (semana)            | Peso | Qué entregamos                                                                                                                                                                                                           |
+| ----------------- | ------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Primera ✅        | 6 de octubre (4)          | 3    | **Brief** y **v1.0 — MVP** (entregado, en producción en https://alfa-oocs.onrender.com): anticipo de prestaciones de punta a punta, con empresas, empleados con saldo, aprobación, confirmación de pago y notificaciones |
+| Segunda           | 3 de noviembre (8)        | 12   | **v2.0 — Iteración 2**: jornada extendida, carga de empleados por CSV, aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría                                                             |
+| Tercera           | 10 y 12 de noviembre (9)  | 9    | Por definir                                                                                                                                                                                                              |
+| Cuarta            | 1 de diciembre (12)       | 13   | Por definir                                                                                                                                                                                                              |
+| Quinta            | 15 y 17 de diciembre (14) | 8    | Por definir                                                                                                                                                                                                              |
 
 ### 8.4 Estimación de esfuerzo
 

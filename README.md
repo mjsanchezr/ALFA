@@ -1,19 +1,68 @@
-# ALFA — Adelanto de Liquidez Fácil y Anticipado
+<div align="center">
 
-[![CI](https://github.com/mjsanchezr/ALFA/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/mjsanchezr/ALFA/actions/workflows/ci.yml)
+<img src="frontend/public/favicon.svg" alt="Logo de ALFA" width="96" height="96" />
 
-Plataforma web para gestionar los anticipos laborales a los que un trabajador en Venezuela ya
-tiene derecho, empezando por el anticipo de hasta el 75% de la garantía de prestaciones
-sociales (Art. 144 LOTTT).
+# ALFA
 
-> _Tus anticipos de ley, sin correos, sin papeles perdidos y sin esperar semanas._
+**Adelanto de Liquidez Fácil y Anticipado**
 
-El empleado solicita su anticipo con una planilla digital; ALFA valida la causal, los soportes
-y el monto disponible, lleva la solicitud por la aprobación de RRHH y avisa a cada área cuando le
-toca actuar. **ALFA no mueve dinero:** emite una instrucción de pago que la empresa ejecuta por
-su contabilidad o su fideicomiso, y registra la confirmación.
+_Tus anticipos de ley, sin correos, sin papeles perdidos y sin esperar semanas._
 
-Proyecto de **Ingeniería de Software — Universidad Católica Andrés Bello (UCAB)**, 2026.
+[![CI develop](https://github.com/mjsanchezr/ALFA/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/mjsanchezr/ALFA/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![CI main](https://github.com/mjsanchezr/ALFA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mjsanchezr/ALFA/actions/workflows/ci.yml?query=branch%3Amain)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-v1.0%20MVP-3347d6)
+[![Producción](https://img.shields.io/badge/producci%C3%B3n-Render-1fbfa6)](https://alfa-oocs.onrender.com)
+
+[**Abrir la aplicación**](https://alfa-oocs.onrender.com) ·
+[Guía del MVP](docs/MVP.md) ·
+[Guion de la demo](docs/guion-demo.md) ·
+[Guía del proyecto](docs/proyecto-alfa.md) ·
+[Cómo contribuir](CONTRIBUTING.md)
+
+</div>
+
+---
+
+ALFA es una plataforma web para gestionar los anticipos laborales a los que un trabajador en
+Venezuela ya tiene derecho, empezando por el anticipo de hasta el **75 % de la garantía de
+prestaciones sociales** (Art. 144 LOTTT).
+
+El empleado solicita su anticipo con una planilla digital. ALFA valida la causal, los soportes y
+el monto disponible, lleva la solicitud por la aprobación de RRHH y avisa a cada área cuando le
+toca actuar. **ALFA no mueve dinero:** emite una instrucción de pago que la empresa ejecuta por su
+contabilidad o su fideicomiso, y registra la confirmación.
+
+Proyecto de **Ingeniería de Software — Universidad Católica Andrés Bello (UCAB)**, 2026 · Equipo 1.
+
+## Pruébalo ahora
+
+1. Abre **https://alfa-oocs.onrender.com**. La primera visita puede tardar unos 50 segundos: el
+   plan gratuito duerme el servidor cuando nadie lo usa.
+2. Entra con un usuario de prueba. Todos usan la clave **`Alfa2026!`**:
+
+   | Rol                   | Correo                                            |
+   | --------------------- | ------------------------------------------------- |
+   | Administrador de RRHH | `rrhh@industrias-demo.demo`                       |
+   | Empleado              | `marisol.briones.altamirano@industrias-demo.demo` |
+   | Tesorería             | `tesoreria@industrias-demo.demo`                  |
+   | Finanzas              | `finanzas@industrias-demo.demo`                   |
+   | Plataforma            | `admin@alfa.demo`                                 |
+
+3. Abre a otro usuario en otra pestaña: lo que hace uno aparece solo en la pantalla del otro en
+   unos 5 segundos.
+
+La lista completa de usuarios (también los de la pyme) está en la [guía del MVP](docs/MVP.md), y el
+recorrido para presentarlo, paso a paso, en el [guion de la demo](docs/guion-demo.md).
+
+## Qué hace el MVP
+
+| Módulo                   | Qué incluye                                                                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CU-01 Solicitudes**    | Planilla digital, monto aprobable antes de enviar, soportes cifrados, validación automática, aprobación de RRHH, instrucción y confirmación de pago, historial |
+| **CU-02 Empresas**       | Ingreso con correo y contraseña, empresas grandes y pymes, tipos de anticipo, usuarios y roles, consentimiento de datos, auditoría                             |
+| **CU-03 Empleados**      | Registro, edición y desactivación; cálculo exacto de la garantía y del saldo disponible                                                                        |
+| **CU-04 Notificaciones** | Bandeja de avisos por rol, correos con reintentos, dashboard por estado y tipo                                                                                 |
+| **Toda la aplicación**   | Actualización en tiempo real cada 5 s, barra lateral por rol, responsive desde 360 px, aislamiento entre empresas                                              |
 
 ## Equipo
 
@@ -30,7 +79,7 @@ El rol de Scrum Master rota por fase.
 
 | Capa             | Tecnología                                                                  |
 | ---------------- | --------------------------------------------------------------------------- |
-| Frontend         | React 19 + Vite + TypeScript (responsive)                                   |
+| Frontend         | React 19 + Vite + TypeScript; tipografía Inter e íconos lucide              |
 | Backend          | Node.js 24 + Express 5 + TypeScript — monolito modular, un módulo por épica |
 | Base de datos    | PostgreSQL 17                                                               |
 | Cola de trabajos | pg-boss sobre PostgreSQL (worker de notificaciones)                         |
@@ -114,14 +163,24 @@ ALFA/
 │   │   ├── shared/             # middleware JWT/roles, errores, paginación, bus de eventos, mocks
 │   │   ├── app.ts              # arma la API
 │   │   ├── dependencias.ts     # decide qué implementación (real o mock) usa cada contrato
-│   │   ├── server.ts           # arranque de la API
-│   │   └── worker.ts           # worker de correos (pg-boss)
-│   ├── db/migrations/          # modelo de datos (001 = congelado en el Sprint 0)
+│   │   ├── server.ts           # arranque de la API (y del worker en producción)
+│   │   ├── worker.ts           # worker de correos en su propio contenedor (Docker Compose)
+│   │   └── worker-correos.ts   # el worker de correos (pg-boss), usado por los dos
+│   ├── db/migrations/          # 001 = modelo (congelado en el Sprint 0), 002 = contenido de soportes
 │   ├── scripts/                # migrador y generador de datos simulados
 │   └── tests/                  # unitarias e integración
-├── frontend/                   # aplicación React
+├── frontend/
+│   ├── public/favicon.svg      # logo de ALFA
+│   └── src/
+│       ├── components/         # barra lateral, acceso, logo y navegación por rol
+│       ├── hooks/useLatido.ts  # actualización en tiempo real
+│       ├── pages/<modulo>/     # pantallas de cada módulo
+│       └── estilos.css         # sistema de diseño
 ├── shared/                     # tipos y constantes de dominio compartidos
 ├── docs/
+│   ├── MVP.md                  # guía del MVP en producción: usuarios, enlaces y cómo se conecta todo
+│   ├── guion-demo.md           # guion paso a paso para presentar el MVP
+│   ├── mvp/                    # capturas de la aplicación en producción
 │   ├── proyecto-alfa.md        # guía del proyecto (contenido de los documentos del curso)
 │   ├── api/openapi.yaml        # contratos entre módulos
 │   ├── modelo-de-datos.md      # diagrama ER y máquina de estados
@@ -131,22 +190,31 @@ ALFA/
 │   ├── diagramas/              # diagrama de casos de uso
 │   └── sprints/                # sprint 0 y sprint 1 (MVP): historias, estado y decisiones
 ├── tests/carga/                # scripts de k6
-├── docker-compose.yml
-└── CONTRIBUTING.md             # ramas, PR y reglas para evitar conflictos
+├── docker-compose.yml          # entorno local completo
+├── Dockerfile.render           # imagen única de producción (Render)
+└── CONTRIBUTING.md             # ramas, PR, hotfix y reglas para evitar conflictos
 ```
 
 ## Documentación
 
-- **[MVP: cómo usar y probar la aplicación en producción](MVP.md)** — usuarios por rol, enlaces y cómo está todo conectado
-- [Guía del proyecto](docs/proyecto-alfa.md) — el contenido del Brief, la Especificación de Requisitos y el Documento de Arquitectura en un solo lugar
-- [Elaboración del Brief y guía de estudio](docs/brief-agil/elaboracion-del-brief.md) — cómo se hizo cada sección del Brief (Equipo 1) y cómo defenderlo
-- [Guía de contribución y reglas para evitar conflictos](CONTRIBUTING.md) — **léela antes de tu primer PR**
-- [Guía de desarrollo](docs/guia-de-desarrollo.md)
-- Documentación de cada módulo: [CU-01 Solicitudes](docs/modulos/cu-01-solicitudes.md), [CU-02 Empresas + seguridad](docs/modulos/cu-02-empresas.md), [CU-03 Empleados](docs/modulos/cu-03-empleados.md) y [CU-04 Notificaciones](docs/modulos/cu-04-notificaciones.md)
-- [Sprint 1 — MVP: historias y estado](docs/sprints/sprint-1-mvp.md) — qué está en `develop` y qué falta para la demo
-- [Modelo de datos y máquina de estados](docs/modelo-de-datos.md)
-- [Contrato de la API (OpenAPI)](docs/api/openapi.yaml) — también en http://localhost:3000/api/docs
-- [Sprint 0: entregables y decisiones](docs/sprints/sprint-0.md)
+**Para usar y presentar**
+
+- [Guía del MVP](docs/MVP.md): usuarios por rol, qué hay en cada pantalla, cómo se conectan GitHub, Render y la base de datos, y qué hacer si algo falla.
+- [Guion de la demo](docs/guion-demo.md): cuántas pantallas abrir, con qué usuario va cada una, qué decir y qué debe cambiar solo en cada paso.
+
+**Para entender el proyecto**
+
+- [Guía del proyecto](docs/proyecto-alfa.md): el Brief, la Especificación de Requisitos y el Documento de Arquitectura en un solo lugar.
+- [Elaboración del Brief y guía de estudio](docs/brief-agil/elaboracion-del-brief.md): cómo se hizo cada sección y cómo defenderla.
+- [Modelo de datos y máquina de estados](docs/modelo-de-datos.md).
+- [Contrato de la API (OpenAPI)](docs/api/openapi.yaml), también en https://alfa-oocs.onrender.com/api/docs.
+
+**Para programar**
+
+- [Guía de contribución](CONTRIBUTING.md): ramas, PR, hotfix, sincronización de `main` y `develop`. **Léela antes de tu primer PR.**
+- [Guía de desarrollo](docs/guia-de-desarrollo.md): arquitectura, cómo agregar funcionalidad, frontend y producción.
+- Módulos: [CU-01 Solicitudes](docs/modulos/cu-01-solicitudes.md) · [CU-02 Empresas](docs/modulos/cu-02-empresas.md) · [CU-03 Empleados](docs/modulos/cu-03-empleados.md) · [CU-04 Notificaciones](docs/modulos/cu-04-notificaciones.md).
+- Sprints: [Sprint 0](docs/sprints/sprint-0.md) · [Sprint 1 — MVP](docs/sprints/sprint-1-mvp.md).
 
 ## Plan de entregas
 
@@ -160,18 +228,17 @@ se planificarán más adelante. Detalle en la [guía del proyecto](docs/proyecto
 | v2.0 — Iteración 2 | **3 de noviembre de 2026** (8) | Jornada extendida, importación CSV y recálculo de saldos, aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría |
 | Siguientes         | Semanas 9 a 14 (por definir)   | Viáticos, recordatorios, 2FA, pruebas de carga y de seguridad, pruebas de usabilidad y documentación final                                      |
 
-### Estado al 7 de octubre de 2026: MVP entregado (v1.0)
+### Estado: MVP entregado (v1.0)
 
-Los cuatro módulos funcionan sobre PostgreSQL, `main` tiene la versión `v1.0` y la aplicación está
-publicada en Render. **Cómo entrar con cada rol, qué ver y cómo está todo enlazado: [MVP.md](MVP.md).**
+Los cuatro módulos funcionan sobre PostgreSQL, `main` tiene la versión `v1.0` y está publicada en
+Render. `develop` está al día con `main`.
 
-| Módulo               | Estado                                                                        |
-| -------------------- | ----------------------------------------------------------------------------- |
-| CU-01 Solicitudes    | ✅ #28, #29, #37                                                              |
-| CU-02 Empresas       | ✅ #16 a #19                                                                  |
-| CU-03 Empleados      | ✅ #44, #48 (Marcel), con pruebas de Miguel (#49)                             |
-| CU-04 Notificaciones | ✅ #45, #46, #47 (Marcel), con pruebas de José (#49)                          |
-| Transversal          | ✅ Tiempo real cada 5 s y despliegue en un solo servicio (#50); entrega (#51) |
+| Módulo               | Estado                                                                          |
+| -------------------- | ------------------------------------------------------------------------------- |
+| CU-01 Solicitudes    | ✅ #28, #29, #37                                                                |
+| CU-02 Empresas       | ✅ #16 a #19                                                                    |
+| CU-03 Empleados      | ✅ #44, #48 (Marcel), con pruebas de Miguel (#49)                               |
+| CU-04 Notificaciones | ✅ #45, #46, #47 (Marcel), con pruebas de José (#49)                            |
+| Transversal          | ✅ Tiempo real y despliegue (#50), entrega (#51), rediseño de la interfaz (#54) |
 
-El detalle de cada historia y la ruta crítica para la demo están en el
-[sprint 1](docs/sprints/sprint-1-mvp.md).
+El detalle de cada historia está en el [sprint 1](docs/sprints/sprint-1-mvp.md).

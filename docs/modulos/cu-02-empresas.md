@@ -124,8 +124,10 @@ del servidor. Para pruebas sin base de datos existe `ServicioEmpresasMock`.
 | `/empresas`                                           | Administrador de la plataforma | Listado y registro de empresas                                                                    |
 | `/empresas`                                           | Administrador de RRHH          | Ficha de su empresa, tipos de anticipo y usuarios (en pyme se muestran Administración y Gerencia) |
 
-La barra superior muestra la sesión (correo y rol) y el botón **Salir**. El hook `useSesion`
-lo usan también las pantallas de CU-01.
+Las pantallas sin sesión (`/ingresar`, recuperar y restablecer la clave, consentimiento) usan el
+layout de acceso: la marca a un lado y el formulario al otro. Con sesión, la barra lateral muestra al
+usuario (correo y rol) y el botón **Salir**. Sin sesión, cualquier otra ruta lleva a `/ingresar` y,
+después de ingresar, vuelve a donde iba. El hook `useSesion` lo usan todas las pantallas.
 
 ## 8. Pruebas
 
@@ -142,8 +144,8 @@ Registradas en la revisión del PR #16, para atender en un PR aparte:
    `DATABASE_URL` se ignora el valor por defecto de `env.ts`.
 2. `/auth/login` no limita los intentos por correo o IP. Queda para la revisión OWASP de una
    entrega posterior.
-3. `SesionUsuario` muestra siempre las etiquetas de empresa grande ("Tesorería" en vez de
-   "Administración" en una pyme).
+3. La tarjeta del usuario en la barra lateral muestra siempre las etiquetas de empresa grande
+   ("Tesorería" en vez de "Administración" en una pyme): la sesión no trae el perfil de la empresa.
 
 ## 10. Archivos
 
