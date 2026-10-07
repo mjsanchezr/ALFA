@@ -1,169 +1,194 @@
+import type { Pool } from 'pg';
+import type { EventoSolicitud } from '@alfa/shared';
 import {
   ServicioNotificacionesPg,
-  type DependenciasServicio,
+  type DependenciasNotificaciones,
+  type Encolador,
 } from '../../src/modules/notificaciones/servicio';
 import { COLA_CORREOS } from '../../src/modules/notificaciones/contrato';
-import type { Pool } from 'pg';
-import type { PgBoss } from 'pg-boss';
 import type { BusDeEventos } from '../../src/shared/eventos/bus';
 
-describe('ServicioNotificacionesPg (CU-04)', () => {
-  let mockDb: { query: jest.Mock };
-  let mockBoss: { send: jest.Mock };
-  let mockBus: { suscribir: jest.Mock };
-  let mockDeps: {
-    empresas: {
-      listarReglas: jest.Mock;
-      obtenerUsuarioDeEmpleado: jest.Mock;
-      listarUsuariosPorRol: jest.Mock;
-    };
-  };
+type Manejador = (evento: EventoSolicitud) => Promise<void>;
 
+describe('ServicioNotificacionesPg (CU-04)', () => {
+  let db: { query: jest.Mock };
+  let boss: { send: jest.Mock };
+  let empresas: {
+    listarReglas: jest.Mock;
+    listarUsuariosPorRol: jest.Mock;
+    obtenerUsuarioDeEmpleado: jest.Mock;
+    obtenerEmpresa: jest.Mock;
+  };
   let servicio: ServicioNotificacionesPg;
-  const suscripciones: Record<string, (evento: unknown) => Promise<void>> = {};
+  const handlers: Record<string, Manejador> = {};
+
+  const bus = {
+    suscribir: jest.fn((evento: string, h: Manejador) => {
+      handlers[evento] = h;
+    }),
+  } as unknown as BusDeEventos;
+
+  const evento = (over: Partial<EventoSolicitud> = {}): EventoSolicitud => ({
+    evento: 'solicitud_aprobada',
+    empresaId: 'emp-1',
+    solicitudId: 'sol-123',
+    empleadoId: 'emp-usr-1',
+    ocurridoEn: new Date().toISOString(),
+    ...over,
+  });
 
   beforeEach(() => {
     jest.clearAllMocks();
-
-    mockDb = {
-      query: jest.fn(),
+    db = { query: jest.fn().mockResolvedValue({ rows: [{ id: 'notif-100' }] }) };
+    boss = { send: jest.fn().mockResolvedValue('job-1') };
+    empresas = {
+      listarReglas: jest.fn().mockResolvedValue([]),
+      listarUsuariosPorRol: jest.fn().mockResolvedValue([]),
+      obtenerUsuarioDeEmpleado: jest.fn().mockResolvedValue(null),
+      obtenerEmpresa: jest.fn().mockResolvedValue({ perfil: 'GRANDE' }),
     };
-
-    mockBoss = {
-      send: jest.fn(),
-    };
-
-    mockBus = {
-      suscribir: jest.fn((evento: string, handler: (evento: unknown) => Promise<void>) => {
-        suscripciones[evento] = handler;
-      }),
-    };
-
-    mockDeps = {
-      empresas: {
-        listarReglas: jest.fn(),
-        obtenerUsuarioDeEmpleado: jest.fn(),
-        listarUsuariosPorRol: jest.fn(),
-      },
-    };
-
-    // Casteo a DependenciasServicio para corregir la incompatibilidad de tipos ts(2345)
     servicio = new ServicioNotificacionesPg(
-      mockDb as unknown as Pool,
-      mockDeps as unknown as DependenciasServicio,
-      mockBoss as unknown as PgBoss,
+      db as unknown as Pool,
+      { empresas } as unknown as DependenciasNotificaciones,
+      boss as unknown as Encolador,
     );
+    servicio.registrarSuscriptores(bus);
   });
 
-  it('debe registrar suscriptores para los 5 eventos esperados', () => {
-    servicio.registrarSuscriptores(mockBus as unknown as BusDeEventos);
-
-    expect(mockBus.suscribir).toHaveBeenCalledTimes(5);
-    expect(mockBus.suscribir).toHaveBeenCalledWith('solicitud_en_revision', expect.any(Function));
-    expect(mockBus.suscribir).toHaveBeenCalledWith('solicitud_aprobada', expect.any(Function));
-    expect(mockBus.suscribir).toHaveBeenCalledWith('solicitud_rechazada', expect.any(Function));
-    expect(mockBus.suscribir).toHaveBeenCalledWith('solicitud_cancelada', expect.any(Function));
-    expect(mockBus.suscribir).toHaveBeenCalledWith('pago_confirmado', expect.any(Function));
+  it('se suscribe a los cinco eventos de CU-01', () => {
+    expect(bus.suscribir).toHaveBeenCalledTimes(5);
+    for (const e of [
+      'solicitud_en_revision',
+      'solicitud_aprobada',
+      'solicitud_rechazada',
+      'solicitud_cancelada',
+      'pago_confirmado',
+    ]) {
+      expect(bus.suscribir).toHaveBeenCalledWith(e, expect.any(Function));
+    }
   });
 
-  it('debe procesar un evento para EMPLEADO_SOLICITANTE correctamente', async () => {
-    servicio.registrarSuscriptores(mockBus as unknown as BusDeEventos);
-
-    mockDeps.empresas.listarReglas.mockResolvedValue([{ rolDestinatario: 'EMPLEADO_SOLICITANTE' }]);
-    mockDeps.empresas.obtenerUsuarioDeEmpleado.mockResolvedValue({
+  it('crea el aviso del empleado solicitante y encola el correo', async () => {
+    empresas.listarReglas.mockResolvedValue([
+      { rolDestinatario: 'EMPLEADO_SOLICITANTE', canal: 'CORREO' },
+    ]);
+    empresas.obtenerUsuarioDeEmpleado.mockResolvedValue({
       id: 'usr-1',
       email: 'empleado@test.com',
     });
-    mockDb.query.mockResolvedValue({
-      rows: [{ id: 'notif-100' }],
-    });
-    mockBoss.send.mockResolvedValue('job-1');
 
-    const eventoPayload = {
-      empresa_id: 'emp-1',
-      solicitud_id: 'sol-123',
-      empleado_id: 'emp-usr-1',
-    };
+    await handlers['solicitud_aprobada'](evento());
 
-    await suscripciones['solicitud_aprobada'](eventoPayload);
-
-    expect(mockDeps.empresas.listarReglas).toHaveBeenCalledWith('emp-1', 'solicitud_aprobada');
-    expect(mockDeps.empresas.obtenerUsuarioDeEmpleado).toHaveBeenCalledWith('emp-1', 'emp-usr-1');
-    expect(mockDb.query).toHaveBeenCalledWith(
-      expect.stringContaining('INSERT INTO notificaciones'),
-      expect.arrayContaining(['emp-1', 'usr-1', 'sol-123']),
+    expect(empresas.listarReglas).toHaveBeenCalledWith('emp-1', 'solicitud_aprobada');
+    expect(empresas.obtenerUsuarioDeEmpleado).toHaveBeenCalledWith('emp-1', 'emp-usr-1');
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO notificacion'),
+      expect.arrayContaining(['emp-1', 'usr-1', 'sol-123', 'solicitud_aprobada', 'CORREO']),
     );
-    expect(mockBoss.send).toHaveBeenCalledWith(COLA_CORREOS, {
+    expect(boss.send).toHaveBeenCalledWith(COLA_CORREOS, {
       notificacionId: 'notif-100',
       para: 'empleado@test.com',
-      asunto: 'Actualización de Solicitud ALFA',
-      cuerpo: 'La solicitud sol-123 ha cambiado al estado: solicitud_aprobada.',
+      asunto: 'Solicitud aprobada',
+      cuerpo: expect.stringContaining('aprobada'),
       evento: 'solicitud_aprobada',
     });
   });
 
-  it('debe procesar un evento para roles administrativos (ej. ADMIN_RRHH)', async () => {
-    servicio.registrarSuscriptores(mockBus as unknown as BusDeEventos);
+  it('sin reglas, usa los destinatarios por defecto según el perfil (RN-10)', async () => {
+    empresas.listarReglas.mockResolvedValue([]);
+    empresas.obtenerEmpresa.mockResolvedValue({ perfil: 'GRANDE' });
+    empresas.listarUsuariosPorRol.mockResolvedValue([{ id: 'rrhh-1', email: 'rrhh@test.com' }]);
 
-    mockDeps.empresas.listarReglas.mockResolvedValue([{ rolDestinatario: 'ADMIN_RRHH' }]);
-    mockDeps.empresas.listarUsuariosPorRol.mockResolvedValue([
-      { id: 'usr-admin-1', email: 'admin1@test.com' },
-      { id: 'usr-admin-2', email: 'admin2@test.com' },
+    await handlers['solicitud_en_revision'](evento({ evento: 'solicitud_en_revision' }));
+
+    expect(empresas.listarUsuariosPorRol).toHaveBeenCalledWith('emp-1', 'ADMIN_RRHH');
+    // Un destinatario por los dos canales (CORREO y APP) → dos avisos, un correo.
+    expect(db.query).toHaveBeenCalledTimes(2);
+    expect(boss.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('el rechazo incluye el motivo en el mensaje', async () => {
+    empresas.listarReglas.mockResolvedValue([
+      { rolDestinatario: 'EMPLEADO_SOLICITANTE', canal: 'APP' },
     ]);
-    mockDb.query.mockResolvedValue({
-      rows: [{ id: 'notif-200' }],
-    });
-    mockBoss.send.mockResolvedValue('job-2');
+    empresas.obtenerUsuarioDeEmpleado.mockResolvedValue({ id: 'usr-1', email: 'e@test.com' });
 
-    const eventoPayload = {
-      empresa_id: 'emp-1',
-      id: 'sol-456',
-      empleado_id: 'emp-usr-2',
-    };
+    await handlers['solicitud_rechazada'](
+      evento({ evento: 'solicitud_rechazada', motivo: 'Presupuesto ilegible' }),
+    );
 
-    await suscripciones['solicitud_en_revision'](eventoPayload);
-
-    expect(mockDeps.empresas.listarUsuariosPorRol).toHaveBeenCalledWith('emp-1', 'ADMIN_RRHH');
-    expect(mockDb.query).toHaveBeenCalledTimes(2);
-    expect(mockBoss.send).toHaveBeenCalledTimes(2);
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO notificacion'),
+      expect.arrayContaining([expect.stringContaining('Presupuesto ilegible')]),
+    );
+    // El canal APP no encola correo.
+    expect(boss.send).not.toHaveBeenCalled();
   });
 
-  it('no debe enviar notificaciones si EMPLEADO_SOLICITANTE no devuelve usuario', async () => {
-    servicio.registrarSuscriptores(mockBus as unknown as BusDeEventos);
+  it('no inserta nada si el destinatario no tiene usuario', async () => {
+    empresas.listarReglas.mockResolvedValue([
+      { rolDestinatario: 'EMPLEADO_SOLICITANTE', canal: 'CORREO' },
+    ]);
+    empresas.obtenerUsuarioDeEmpleado.mockResolvedValue(null);
 
-    mockDeps.empresas.listarReglas.mockResolvedValue([{ rolDestinatario: 'EMPLEADO_SOLICITANTE' }]);
-    mockDeps.empresas.obtenerUsuarioDeEmpleado.mockResolvedValue(null);
+    await handlers['solicitud_rechazada'](evento({ evento: 'solicitud_rechazada' }));
 
-    const eventoPayload = {
-      empresa_id: 'emp-1',
-      solicitud_id: 'sol-789',
-      empleado_id: 'emp-usr-3',
-    };
-
-    await suscripciones['solicitud_rechazada'](eventoPayload);
-
-    expect(mockDb.query).not.toHaveBeenCalled();
-    expect(mockBoss.send).not.toHaveBeenCalled();
+    expect(db.query).not.toHaveBeenCalled();
+    expect(boss.send).not.toHaveBeenCalled();
   });
 
-  it('debe capturar y loguear errores sin lanzar excepciones no controladas', async () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    servicio.registrarSuscriptores(mockBus as unknown as BusDeEventos);
+  it('captura y registra los errores sin propagarlos (RNF-10)', async () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    empresas.listarReglas.mockRejectedValue(new Error('Error de conexión'));
 
-    mockDeps.empresas.listarReglas.mockRejectedValue(new Error('Error de conexión'));
-
-    const eventoPayload = {
-      empresa_id: 'emp-1',
-      solicitud_id: 'sol-999',
-      empleado_id: 'emp-usr-4',
-    };
-
-    await expect(suscripciones['pago_confirmado'](eventoPayload)).resolves.not.toThrow();
-    expect(consoleSpy).toHaveBeenCalledWith(
+    await expect(
+      handlers['pago_confirmado'](evento({ evento: 'pago_confirmado' })),
+    ).resolves.not.toThrow();
+    expect(spy).toHaveBeenCalledWith(
       expect.stringContaining('[Notificaciones] Error procesando evento pago_confirmado:'),
       'Error de conexión',
     );
+    spy.mockRestore();
+  });
 
-    consoleSpy.mockRestore();
+  it('listarPorUsuario devuelve datos, total y no leídas', async () => {
+    db.query
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 'n1',
+            usuario_id: 'u1',
+            solicitud_id: 's1',
+            evento: 'solicitud_aprobada',
+            canal: 'APP',
+            titulo: 'Solicitud aprobada',
+            mensaje: 'ok',
+            estado_envio: 'ENVIADO',
+            leida: false,
+            fecha_creacion: new Date('2026-10-01T12:00:00Z'),
+            total: '1',
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [{ no_leidas: 1 }] });
+
+    const r = await servicio.listarPorUsuario({
+      empresaId: 'emp-1',
+      usuarioId: 'u1',
+      pagina: 1,
+      tamanoPagina: 20,
+      offset: 0,
+    });
+
+    expect(r.total).toBe(1);
+    expect(r.noLeidas).toBe(1);
+    expect(r.datos[0]).toMatchObject({ id: 'n1', canal: 'APP', fechaCreacion: expect.any(String) });
+  });
+
+  it('marcarComoLeida lanza 404 si el aviso no es del usuario', async () => {
+    db.query.mockResolvedValue({ rows: [] });
+    await expect(
+      servicio.marcarComoLeida({ id: 'n1', empresaId: 'emp-1', usuarioId: 'u1' }),
+    ).rejects.toThrow('Notificación no encontrada');
   });
 });

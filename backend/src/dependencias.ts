@@ -3,7 +3,7 @@ import { obtenerPool } from './shared/db/pool';
 import { ServicioEmpresasPg, type ServicioEmpresas } from './modules/empresas';
 import { ServicioEmpleadosMock, type ServicioEmpleados } from './modules/empleados';
 import { ServicioSolicitudesPg, type ServicioSolicitudes } from './modules/solicitudes';
-import { ServicioNotificacionesMock, type ServicioNotificaciones } from './modules/notificaciones';
+import { ServicioNotificacionesPg, type ServicioNotificaciones } from './modules/notificaciones';
 
 /**
  * Raíz de composición: aquí se decide qué implementación de cada contrato
@@ -20,14 +20,15 @@ export interface Dependencias {
 }
 
 export function crearDependencias(sobrescribir: Partial<Dependencias> = {}): Dependencias {
-  const deps: Dependencias = {
-    bus: new BusEnMemoria(),
-    empresas: new ServicioEmpresasPg(obtenerPool()), // CU-02: implementación real (Sprint 1)
-    empleados: new ServicioEmpleadosMock(),
-    solicitudes: new ServicioSolicitudesPg(obtenerPool()), // CU-01: implementación real (MVP)
-    notificaciones: new ServicioNotificacionesMock(),
-    ...sobrescribir,
-  };
+  const bus = sobrescribir.bus ?? new BusEnMemoria();
+  const empresas = sobrescribir.empresas ?? new ServicioEmpresasPg(obtenerPool()); // CU-02: real (Sprint 1)
+  const empleados = sobrescribir.empleados ?? new ServicioEmpleadosMock();
+  const solicitudes = sobrescribir.solicitudes ?? new ServicioSolicitudesPg(obtenerPool()); // CU-01: real (MVP)
+  // CU-04: implementación real (MVP). El worker se encarga del envío; la cola es opcional aquí.
+  const notificaciones =
+    sobrescribir.notificaciones ?? new ServicioNotificacionesPg(obtenerPool(), { empresas });
+
+  const deps: Dependencias = { bus, empresas, empleados, solicitudes, notificaciones };
   deps.notificaciones.registrarSuscriptores(deps.bus);
   return deps;
 }

@@ -100,7 +100,7 @@ export function crearApp(
   api.use('/auditoria', crearRutasAuditoria(cu02));
   api.use('/empleados', crearRutasEmpleados());
   api.use('/solicitudes', crearRutasSolicitudes(cu01));
-  api.use('/notificaciones', crearRutasNotificaciones());
+  api.use('/notificaciones', crearRutasNotificaciones(deps.notificaciones));
   api.use('/reportes', crearRutasReportes());
 
   app.use('/api', api);

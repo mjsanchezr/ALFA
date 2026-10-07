@@ -1,31 +1,58 @@
 import { Router } from 'express';
+import { noImplementado } from '../../shared/http/errores';
+import { idDeRuta } from '../../shared/http/ids';
+import { leerPaginacion, paginar } from '../../shared/http/paginacion';
+import { empresaDelUsuario, requerirRol } from '../../shared/middleware/autenticacion';
 import type { ServicioNotificaciones } from './contrato';
-import { ControladorNotificaciones } from './controlador';
-import { ServicioNotificacionesMock } from './mock';
 
-export function crearRutasNotificaciones(servicio?: ServicioNotificaciones): Router {
-  const router = Router();
-  const srv = servicio || new ServicioNotificacionesMock();
-  const controlador = new ControladorNotificaciones(srv);
-
-  router.get('/', controlador.obtenerNotificaciones);
-  router.patch('/:id/leida', controlador.marcarComoLeida);
-
-  return router;
+/** "true"/"false" en la query → boolean; cualquier otra cosa se ignora (RF-NOT-05). */
+function leerLeida(valor: unknown): boolean | undefined {
+  if (valor === 'true') return true;
+  if (valor === 'false') return false;
+  return undefined;
 }
 
-export function crearRutasReportes(_servicio?: ServicioNotificaciones): Router {
-  const router = Router();
-  router.get('/', (_req, res) => {
-    res.json({ datos: [], total: 0 });
+/** CU-04 Gestión de notificaciones. Responsable: José Berroterán. */
+export function crearRutasNotificaciones(servicio: ServicioNotificaciones): Router {
+  const r = Router();
+
+  // Bandeja del usuario autenticado, paginada y con el total de no leídos (RF-NOT-05).
+  r.get('/', async (req, res) => {
+    const usuario = req.usuario!;
+    const empresaId = empresaDelUsuario(usuario);
+    const p = leerPaginacion(req.query);
+    const { datos, total, noLeidas } = await servicio.listarPorUsuario({
+      empresaId,
+      usuarioId: usuario.id,
+      pagina: p.pagina,
+      tamanoPagina: p.tamanoPagina,
+      offset: p.offset,
+      leida: leerLeida(req.query.leida),
+    });
+    res.json({ ...paginar(datos, total, p), noLeidas });
   });
-  router.get('/dashboard', (_req, res) => {
-    res.json({ totalSolicitudes: 0, montoTotal: 0 });
+
+  r.patch('/:id/leida', async (req, res) => {
+    const usuario = req.usuario!;
+    const empresaId = empresaDelUsuario(usuario);
+    const notificacion = await servicio.marcarComoLeida({
+      id: idDeRuta(req),
+      empresaId,
+      usuarioId: usuario.id,
+    });
+    res.json(notificacion);
   });
-  router.get('/anticipos', (_req, res) => {
-    res.json({ datos: [], total: 0 });
-  });
-  return router;
+
+  return r;
 }
 
-export { ControladorNotificaciones };
+const pendiente = noImplementado('CU-04 Notificaciones');
+
+/** Dashboard y reportes (RF-REP-01, RF-REP-02). */
+export function crearRutasReportes(): Router {
+  const r = Router();
+  const lectores = requerirRol('ADMIN_RRHH', 'FINANZAS');
+  r.get('/dashboard', lectores, pendiente);
+  r.get('/anticipos', lectores, pendiente);
+  return r;
+}

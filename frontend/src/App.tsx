@@ -9,6 +9,7 @@ import { RecuperarClave } from './pages/empresas/RecuperarClave';
 import { RestablecerClave } from './pages/empresas/RestablecerClave';
 import { ModuloPendiente } from './pages/ModuloPendiente';
 import { NoEncontrado } from './pages/NoEncontrado';
+import { Notificaciones } from './pages/notificaciones/Notificaciones';
 import { DetalleSolicitud } from './pages/solicitudes/DetalleSolicitud';
 import { NuevaSolicitud } from './pages/solicitudes/NuevaSolicitud';
 import { Solicitudes } from './pages/solicitudes/Solicitudes';
@@ -31,6 +32,8 @@ export function App() {
                 <Empresas />
               ) : m.codigo === 'CU-01' ? (
                 <Solicitudes />
+              ) : m.codigo === 'CU-04' ? (
+                <Notificaciones />
               ) : (
                 <ModuloPendiente modulo={m} />
               )
