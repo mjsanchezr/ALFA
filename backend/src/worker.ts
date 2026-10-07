@@ -3,14 +3,17 @@ import nodemailer from 'nodemailer';
 import { MAX_REINTENTOS_CORREO } from '@alfa/shared';
 import { cargarEnv } from './config/env';
 import { COLA_CORREOS, type TrabajoCorreo } from './modules/notificaciones/contrato';
+import { procesarCorreo } from './modules/notificaciones/procesador-correos';
+import { obtenerPool } from './shared/db/pool';
 
 /**
  * Worker de notificaciones (contenedor aparte, ver Figura 7).
- * Toma los correos encolados por CU-04 y los envía fuera de la petición
- * del usuario, con hasta 3 reintentos (RF-NOT-06, RNF-10).
- *
- * Esqueleto del Sprint 0: el responsable de CU-04 completa el marcado
- * ENVIADO / FALLIDO de la notificación en el Sprint 3.
+ * Toma los correos encolados por CU-04 y los envía fuera de la petición del usuario
+ * (RF-NOT-06, RNF-10). Si el envío falla, pg-boss lo reintenta hasta 3 veces con espera
+ * creciente; cada intento actualiza `notificacion.intentos`. Al lograrlo marca la
+ * notificación ENVIADO; al agotar los reintentos la marca FALLIDO (el aviso en la app
+ * sigue visible). Un fallo de correo nunca afecta la operación que originó el evento:
+ * ocurre aquí, en otro proceso, después de que esa operación terminó.
  */
 async function main(): Promise<void> {
   const env = cargarEnv();
@@ -24,21 +27,26 @@ async function main(): Promise<void> {
     retryBackoff: true,
   });
 
-  const transporte = nodemailer.createTransport({
-    host: env.SMTP_HOST,
-    port: env.SMTP_PORT,
-    secure: false,
-  });
+  const db = obtenerPool(env.DATABASE_URL);
+  const transporte = nodemailer.createTransport(
+    { host: env.SMTP_HOST, port: env.SMTP_PORT, secure: false },
+    { from: env.SMTP_REMITENTE },
+  );
 
-  await boss.work<TrabajoCorreo>(COLA_CORREOS, async (trabajos) => {
-    for (const { data } of trabajos) {
-      await transporte.sendMail({
-        from: env.SMTP_REMITENTE,
-        to: data.para,
-        subject: data.asunto,
-        text: data.cuerpo,
-      });
-      console.log(`[worker] correo enviado: ${data.evento} → ${data.para}`);
+  // `retryCount` ya viene en el trabajo (no requiere includeMetadata). Con lotes de 1,
+  // si el envío falla solo se reintenta ese correo y no los de otros destinatarios.
+  await boss.work<TrabajoCorreo>(COLA_CORREOS, { batchSize: 1 }, async (trabajos) => {
+    for (const { data, retryCount } of trabajos) {
+      await procesarCorreo(
+        { data, retryCount },
+        {
+          db,
+          maxReintentos: MAX_REINTENTOS_CORREO,
+          enviar: async ({ para, asunto, cuerpo }) => {
+            await transporte.sendMail({ to: para, subject: asunto, text: cuerpo });
+          },
+        },
+      );
     }
   });
 
