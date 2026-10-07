@@ -29,6 +29,21 @@ describe('cliente de la API', () => {
     await expect(api('/x')).rejects.toMatchObject({ estado: 403, codigo: 'ACCESO_DENEGADO' });
   });
 
+  it('conserva los detalles del error para mostrar los campos inválidos', async () => {
+    const detalles = [{ campo: 'cedula', mensaje: 'Cédula inválida' }];
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          respuesta({ codigo: 'VALIDACION', mensaje: 'Datos de entrada inválidos', detalles }, 400),
+        ),
+    );
+    const error = await api('/empleados').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ErrorDeApi);
+    expect((error as ErrorDeApi).detalles).toEqual(detalles);
+  });
+
   it('tolera errores sin cuerpo JSON', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('texto', { status: 502 })));
     const error = await api('/x').catch((e: unknown) => e);
