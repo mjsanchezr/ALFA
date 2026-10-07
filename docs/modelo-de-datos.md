@@ -153,13 +153,13 @@ erDiagram
 
 ## Módulo dueño de cada entidad
 
-| Entidad                                                   | Módulo | Responsable     |
-| --------------------------------------------------------- | ------ | --------------- |
-| Empresa, TipoDeAnticipo, ReglaDeNotificacion              | CU-02  | Marcel Garavito |
-| Usuario, Consentimiento, RegistroDeAuditoria              | CU-02  | Marcel Garavito |
-| Empleado, SaldoDisponible                                 | CU-03  | Miguel Gonzalez |
-| SolicitudDeAnticipo, SoporteDocumental, InstruccionDePago | CU-01  | Mario Sánchez   |
-| Notificacion                                              | CU-04  | José Berroterán |
+| Entidad                                                   | Módulo | Responsable      |
+| --------------------------------------------------------- | ------ | ---------------- |
+| Empresa, TipoDeAnticipo, ReglaDeNotificacion              | CU-02  | Marcel Garavito  |
+| Usuario, Consentimiento, RegistroDeAuditoria              | CU-02  | Marcel Garavito  |
+| Empleado, SaldoDisponible                                 | CU-03  | Miguel Goncalves |
+| SolicitudDeAnticipo, SoporteDocumental, InstruccionDePago | CU-01  | Mario Sánchez    |
+| Notificacion                                              | CU-04  | José Berroterán  |
 
 Un módulo **solo escribe en sus propias tablas**. Para leer o modificar datos de otro módulo,
 usa su contrato (`backend/src/modules/<modulo>/contrato.ts`).

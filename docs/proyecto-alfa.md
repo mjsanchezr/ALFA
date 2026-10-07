@@ -48,13 +48,13 @@ Gerencia) recibe un **aviso** cuando le toca actuar.
 > **ALFA no mueve dinero.** Emite una _instrucción de pago_ que la empresa ejecuta por su
 > contabilidad o su fideicomiso, y registra la confirmación.
 
-| Campo                 | Detalle                                                                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Tipo de sistema       | Plataforma web responsive (computador y celular)                                                                                   |
-| Clientes              | Pequeñas, medianas y grandes empresas venezolanas con nómina formal: sus áreas de RRHH, Finanzas y Tesorería, y sus empleados      |
-| Empresa de validación | Empresa real de ~50 empleados que usa **WinLedger** como nómina; revisa el producto al cierre de cada fase                         |
-| Equipo                | Mario Sánchez, Miguel Gonzalez, José Berroterán y Marcel Garavito                                                                  |
-| Duración              | Sprint 0 (semanas 1–2), **MVP en 2 semanas** (entrega el 6 de octubre de 2026) e **iteración 2** en 4 sprints (hasta la semana 12) |
+| Campo                 | Detalle                                                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tipo de sistema       | Plataforma web responsive (computador y celular)                                                                                                                                     |
+| Clientes              | Pequeñas, medianas y grandes empresas venezolanas con nómina formal: sus áreas de RRHH, Finanzas y Tesorería, y sus empleados                                                        |
+| Empresa de validación | Empresa real de ~50 empleados que usa **WinLedger** como nómina; revisa el producto al cierre de cada fase                                                                           |
+| Equipo                | Mario Sánchez, Miguel Goncalves, José Berroterán y Marcel Garavito                                                                                                                   |
+| Duración              | Sprint 0 (semanas 1–2), **MVP en 2 semanas** (entrega el 6 de octubre de 2026), **iteración 2** en 2 sprints (entrega el 3 de noviembre, semana 8) y entregas siguientes por definir |
 
 ---
 
@@ -85,7 +85,7 @@ con la empresa de validación mostró que:
 | El pago lo hace la contabilidad o el fideicomiso, con plazos bancarios                                   | La instrucción de pago indica el canal; Tesorería/Administración confirma (**RN-09**)               |
 | Existe reembolso de comida por jornada extendida, con factura, recibo o presupuesto                      | Segundo tipo de anticipo, en la **iteración 2** (**RN-11**)                                         |
 | La alimentación se entrega con tarjetas (Tebca, Todoticket, Omega); no existe "anticipo de alimentación" | **Se elimina del alcance** (**RN-12**)                                                              |
-| Prioridad del cliente: prestaciones; luego viáticos o jornada extendida                                  | MVP con prestaciones; en la iteración 2, jornada extendida y viáticos (si hay tiempo)               |
+| Prioridad del cliente: prestaciones; luego viáticos o jornada extendida                                  | MVP con prestaciones; jornada extendida en la iteración 2 y viáticos en una entrega posterior       |
 | El volumen de solicitudes es alto                                                                        | Requisitos de rendimiento y concurrencia exigentes y avisos asíncronos (**RNF-04, RNF-05, RNF-10**) |
 | Nómina en WinLedger y también en hojas de cálculo                                                        | Carga de empleados por **CSV** exportado de la nómina (**RF-EML-05**)                               |
 | Los reportes deben permitir todos los cortes                                                             | Área en el empleado; reportes por total, tipo, empleado y área (**RF-REP-02**)                      |
@@ -136,12 +136,12 @@ plana). Para el empleado es gratis.
 
 _Figura 1. Diagrama de casos de uso inicial (v3.1)._
 
-| Caso de uso                                  | Qué cubre                                                                                                                                                                                                                                               | Responsable     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| **CU-01 Gestión de solicitudes de anticipo** | El empleado llena la planilla digital, adjunta soportes y consulta el estatus. El sistema verifica causal y soportes y ajusta el monto a lo disponible. RRHH aprueba o rechaza. Tesorería confirma el pago. Incluye historial y reportes de solicitudes | Mario Sánchez   |
-| **CU-02 Gestión de empresas**                | Registro, modificación, desactivación y consulta de empresas cliente. Cada empresa configura tipos de anticipo, quién aprueba, quién paga y a quién se avisa, según su tamaño. Incluye usuarios, roles, autenticación, consentimiento y auditoría       | Marcel Garavito |
-| **CU-03 Gestión de empleados**               | Ingreso, modificación, desactivación y consulta de empleados, uno a uno o por CSV de la nómina. Cálculo de la garantía y del saldo disponible a partir del salario y la antigüedad                                                                      | Miguel Gonzalez |
-| **CU-04 Gestión de notificaciones**          | Avisos a cada actor cuando le toca actuar o debe estar informado, por correo y dentro de la aplicación. Incluye dashboard y reportes                                                                                                                    | José Berroterán |
+| Caso de uso                                  | Qué cubre                                                                                                                                                                                                                                               | Responsable      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| **CU-01 Gestión de solicitudes de anticipo** | El empleado llena la planilla digital, adjunta soportes y consulta el estatus. El sistema verifica causal y soportes y ajusta el monto a lo disponible. RRHH aprueba o rechaza. Tesorería confirma el pago. Incluye historial y reportes de solicitudes | Mario Sánchez    |
+| **CU-02 Gestión de empresas**                | Registro, modificación, desactivación y consulta de empresas cliente. Cada empresa configura tipos de anticipo, quién aprueba, quién paga y a quién se avisa, según su tamaño. Incluye usuarios, roles, autenticación, consentimiento y auditoría       | Marcel Garavito  |
+| **CU-03 Gestión de empleados**               | Ingreso, modificación, desactivación y consulta de empleados, uno a uno o por CSV de la nómina. Cálculo de la garantía y del saldo disponible a partir del salario y la antigüedad                                                                      | Miguel Goncalves |
+| **CU-04 Gestión de notificaciones**          | Avisos a cada actor cuando le toca actuar o debe estar informado, por correo y dentro de la aplicación. Incluye dashboard y reportes                                                                                                                    | José Berroterán  |
 
 ### Matriz de impacto (qué puede hacer cada actor)
 
@@ -303,7 +303,8 @@ Los estados que se mencionan son los de la [máquina de estados](modelo-de-datos
 
 Prioridad MoSCoW: **Must** (imprescindible en su entrega), **Should** (importante), **Could** (si
 hay tiempo). La columna **Entrega** indica si el requerimiento va en el **MVP** (v1.0, 6 de
-octubre) o en la **iteración 2** (v2.0, semana 12), que une las antiguas Fases 2 y 3.
+octubre), en la **iteración 2** (v2.0, 3 de noviembre, semana 8) o en una entrega **posterior**
+(tercera a quinta entrega del curso, contenido por definir).
 
 **CU-01 Solicitudes**
 
@@ -319,7 +320,7 @@ octubre) o en la **iteración 2** (v2.0, semana 12), que une las antiguas Fases 
 | RF-SOL-08 | Registrar la confirmación del pago por Tesorería o Administración                    | MVP         | Must      |
 | RF-SOL-09 | Consultar estatus e historial de las solicitudes propias                             | MVP         | Must      |
 | RF-SOL-10 | Reembolsos por jornada extendida con factura o recibo                                | Iteración 2 | Should    |
-| RF-SOL-11 | Anticipos de viáticos con presupuesto                                                | Iteración 2 | Could     |
+| RF-SOL-11 | Anticipos de viáticos con presupuesto                                                | Posterior   | Could     |
 | RF-REP-01 | Dashboard de solicitudes por estado y tipo                                           | MVP         | Must      |
 | RF-REP-02 | Reportes por total, tipo, empleado, área y periodo, exportables a PDF y Excel        | Iteración 2 | Should    |
 
@@ -335,7 +336,7 @@ octubre) o en la **iteración 2** (v2.0, semana 12), que une las antiguas Fases 
 | RF-EMR-06 | Registrar de forma inmutable los eventos sensibles en la auditoría     | MVP         | Must      |
 | RF-EMR-07 | Configurar perfil de empresa, aprobadores y destinatarios de avisos    | Iteración 2 | Should    |
 | RF-EMR-08 | Consultar la auditoría con filtros                                     | Iteración 2 | Should    |
-| RF-EMR-09 | Autenticación de dos factores opcional                                 | Iteración 2 | Could     |
+| RF-EMR-09 | Autenticación de dos factores opcional                                 | Posterior   | Could     |
 
 **CU-03 Empleados**
 
@@ -359,7 +360,7 @@ octubre) o en la **iteración 2** (v2.0, semana 12), que une las antiguas Fases 
 | RF-NOT-05 | Bandeja de notificaciones en la app, con leídas y no leídas                            | MVP         | Must      |
 | RF-NOT-06 | Envío de correos asíncrono con hasta 3 reintentos                                      | MVP         | Must      |
 | RF-NOT-07 | Aplicar las reglas de destinatarios configuradas por cada empresa                      | Iteración 2 | Should    |
-| RF-NOT-08 | Recordar a los aprobadores las solicitudes pendientes por más de un plazo configurable | Iteración 2 | Could     |
+| RF-NOT-08 | Recordar a los aprobadores las solicitudes pendientes por más de un plazo configurable | Posterior   | Could     |
 
 ### 6.6 Requerimientos no funcionales
 
@@ -423,12 +424,12 @@ Worker de notificaciones ──▶ Servicio de correo (externo)
 Cada caso de uso es un módulo del backend con su propia carpeta, rutas, servicios y pruebas.
 **Los módulos se comunican solo a través de los contratos.**
 
-| Módulo                          | Responsable     | Responsabilidades                                                                                                        | Consume de                                                            |
-| ------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| CU-01 Solicitudes               | Mario Sánchez   | Planilla digital, soportes, procesamiento automático, máquina de estados, aprobación, instrucción y confirmación de pago | Empleados (saldos), Empresas (tipos, roles), Notificaciones (eventos) |
-| CU-02 Empresas + seguridad      | Marcel Garavito | Empresas, tipos de anticipo, reglas de notificación, usuarios y roles, autenticación, consentimiento y auditoría         | —                                                                     |
-| CU-03 Empleados                 | Miguel Gonzalez | Empleados, importación CSV, cálculo de garantía y saldo disponible                                                       | Empresas (roles), Solicitudes (montos pagados y comprometidos)        |
-| CU-04 Notificaciones + reportes | José Berroterán | Bandeja de avisos, cola y worker de correos, recordatorios, dashboard y reportes                                         | Empresas (reglas), Solicitudes (eventos y datos)                      |
+| Módulo                          | Responsable      | Responsabilidades                                                                                                        | Consume de                                                            |
+| ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| CU-01 Solicitudes               | Mario Sánchez    | Planilla digital, soportes, procesamiento automático, máquina de estados, aprobación, instrucción y confirmación de pago | Empleados (saldos), Empresas (tipos, roles), Notificaciones (eventos) |
+| CU-02 Empresas + seguridad      | Marcel Garavito  | Empresas, tipos de anticipo, reglas de notificación, usuarios y roles, autenticación, consentimiento y auditoría         | —                                                                     |
+| CU-03 Empleados                 | Miguel Goncalves | Empleados, importación CSV, cálculo de garantía y saldo disponible                                                       | Empresas (roles), Solicitudes (montos pagados y comprometidos)        |
+| CU-04 Notificaciones + reportes | José Berroterán  | Bandeja de avisos, cola y worker de correos, recordatorios, dashboard y reportes                                         | Empresas (reglas), Solicitudes (eventos y datos)                      |
 
 ### 7.4 Stack tecnológico
 
@@ -526,38 +527,44 @@ integrante y está integrada en `develop` sin romper otros módulos.
 ### 8.2 Cronograma
 
 A pedido de la profesora, los tres primeros sprints se unieron en uno de dos semanas para
-entregar el **MVP el 6 de octubre de 2026**. El resto del trabajo (las antiguas Fases 2 y 3)
-forma una sola **iteración 2**, que se entrega en la semana 12.
+entregar el **MVP el 6 de octubre de 2026**. Según el plan de evaluación del curso, la segunda
+entrega del proyecto es el **3 de noviembre (semana 8)**: la **iteración 2** se reduce a dos
+sprints. Lo que no cabe ahí (viáticos, recordatorios, 2FA, pruebas de carga, revisión OWASP y
+pruebas de usabilidad) queda para las entregas siguientes, que se planificarán más adelante.
 
-| Sprint | Semanas | Objetivo                                                                                                                                                                                                                                                        | Hito                        |
-| ------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| 0      | 1–2     | Levantamiento (completado), requisitos, modelo de datos, repositorio, CI, mocks y generador de datos                                                                                                                                                            | Modelo congelado            |
-| 1      | 3–4     | **MVP completo:** autenticación y roles, empresas, empleados con cálculo de saldo, solicitud de punta a punta (borrador, soportes, procesamiento automático, aprobación, instrucción y confirmación de pago), bandeja de avisos, correos asíncronos y dashboard | **v1.0 MVP** (6 de octubre) |
-| 2      | 5–6     | Reembolso por jornada extendida, importación CSV, recálculo de saldos                                                                                                                                                                                           | —                           |
-| 3      | 7–8     | Reglas de destinatarios por empresa, reportes exportables, consulta de auditoría                                                                                                                                                                                | —                           |
-| 4      | 9–10    | Viáticos (si hay tiempo), recordatorios, 2FA, pruebas de carga y revisión OWASP                                                                                                                                                                                 | —                           |
-| 5      | 11–12   | Pruebas de usabilidad (SUS), correcciones, documentación final y presentación                                                                                                                                                                                   | **v2.0** (iteración 2)      |
+| Sprint | Semanas | Fechas         | Objetivo                                                                                                                                                                                                                                                        | Hito                        |
+| ------ | ------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 0      | 1–2     | 15/09 al 22/09 | Levantamiento (completado), requisitos, modelo de datos, repositorio, CI, mocks y generador de datos                                                                                                                                                            | Modelo congelado            |
+| 1      | 3–4     | 23/09 al 06/10 | **MVP completo:** autenticación y roles, empresas, empleados con cálculo de saldo, solicitud de punta a punta (borrador, soportes, procesamiento automático, aprobación, instrucción y confirmación de pago), bandeja de avisos, correos asíncronos y dashboard | **v1.0 MVP** (6 de octubre) |
+| 2      | 5–6     | 07/10 al 20/10 | Cerrar lo que falte del MVP, reembolso por jornada extendida, importación CSV y recálculo de saldos                                                                                                                                                             | —                           |
+| 3      | 7–8     | 21/10 al 03/11 | Aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría                                                                                                                                                                           | **v2.0** (3 de noviembre)   |
+| —      | 9–14    | Por definir    | Viáticos, recordatorios, 2FA, pruebas de carga, revisión OWASP, pruebas de usabilidad (SUS) y documentación final                                                                                                                                               | Entregas tercera a quinta   |
 
-Las semanas 13 a 16 quedan como holgura para correcciones y para la presentación final.
-En GitHub, cada sprint es un _milestone_ con sus issues.
+Semanas con menos capacidad: la revisión del Brief (semana 5) y el primer examen (22 de octubre,
+semana 6). En GitHub, cada sprint es un _milestone_ con sus issues.
 
 ### 8.3 Plan de entregas
 
-| Entrega            | Semana           | Contenido                                                                                                                                                                                                                                                  |
-| ------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| v1.0 — MVP         | 4 (6 de octubre) | Anticipo de prestaciones de punta a punta: empresas, empleados con cálculo de saldo, solicitud con validación, aprobación de RRHH, confirmación de pago y notificaciones por correo y en la app                                                            |
-| v2.0 — Iteración 2 | 12               | Reembolso por jornada extendida, carga de empleados por CSV, aprobadores y destinatarios por tamaño de empresa, reportes exportables, viáticos (si el tiempo lo permite), recordatorios de pendientes, endurecimiento de seguridad y pruebas de usabilidad |
+Las entregas del proyecto siguen el plan de evaluación del curso (septiembre 2026 – febrero 2027):
+
+| Entrega del curso | Fecha (semana)            | Peso | Qué entregamos                                                                                                                                               |
+| ----------------- | ------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Primera           | 6 de octubre (4)          | 3    | **Brief** y **v1.0 — MVP**: anticipo de prestaciones de punta a punta, con empresas, empleados con saldo, aprobación, confirmación de pago y notificaciones  |
+| Segunda           | 3 de noviembre (8)        | 12   | **v2.0 — Iteración 2**: jornada extendida, carga de empleados por CSV, aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría |
+| Tercera           | 10 y 12 de noviembre (9)  | 9    | Por definir                                                                                                                                                  |
+| Cuarta            | 1 de diciembre (12)       | 13   | Por definir                                                                                                                                                  |
+| Quinta            | 15 y 17 de diciembre (14) | 8    | Por definir                                                                                                                                                  |
 
 ### 8.4 Estimación de esfuerzo
 
-| Módulo                          | Responsable     | MVP | Iteración 2 | Total aprox. |
-| ------------------------------- | --------------- | --- | ----------- | ------------ |
-| CU-01 Solicitudes               | Mario Sánchez   | 36% | 31%         | ~33%         |
-| CU-02 Empresas + seguridad      | Marcel Garavito | 24% | 23%         | ~23%         |
-| CU-03 Empleados                 | Miguel Gonzalez | 20% | 20%         | ~20%         |
-| CU-04 Notificaciones + reportes | José Berroterán | 20% | 26%         | ~24%         |
+| Módulo                          | Responsable      | MVP | Iteración 2 | Total aprox. |
+| ------------------------------- | ---------------- | --- | ----------- | ------------ |
+| CU-01 Solicitudes               | Mario Sánchez    | 36% | 31%         | ~33%         |
+| CU-02 Empresas + seguridad      | Marcel Garavito  | 24% | 23%         | ~23%         |
+| CU-03 Empleados                 | Miguel Goncalves | 20% | 20%         | ~20%         |
+| CU-04 Notificaciones + reportes | José Berroterán  | 20% | 26%         | ~24%         |
 
-La columna de la iteración 2 es el promedio de las antiguas Fases 2 y 3.
+La columna de la iteración 2 es una estimación de lo que queda hasta el final del proyecto, incluidas las entregas por definir.
 
 **CU-01 está en la ruta crítica**, porque depende de los saldos de CU-03 y de los roles de CU-02.
 Por eso trabajó contra mocks desde el primer día del MVP.
@@ -567,7 +574,7 @@ Por eso trabajó contra mocks desde el primer día del MVP.
 - Repositorio único en GitHub con **`main` protegida** y **`develop` como rama de integración**; ramas por historia.
 - **Revisión cruzada obligatoria:** Solicitudes ↔ Empleados (comparten saldos) y Empresas ↔ Notificaciones (comparten reglas y roles).
 - GitHub Actions ejecuta el linter y todas las pruebas en cada Pull Request; **un fallo bloquea el merge**.
-- Cada versión se etiqueta al fusionar `develop` en `main`: v1.0 (MVP) y v2.0 (iteración 2).
+- Cada versión se etiqueta al fusionar `develop` en `main`: v1.0 (MVP, 6 de octubre), v2.0 (iteración 2, 3 de noviembre) y las que definan las entregas siguientes.
 
 Los detalles prácticos (nombres de ramas, cómo abrir un PR, cómo evitar y resolver conflictos)
 están en [CONTRIBUTING.md](../CONTRIBUTING.md).
@@ -605,7 +612,7 @@ Sprint 0 usan exactamente estos datos.
 
 ### 9.2 Validación con usuarios
 
-Al cierre de la iteración 2, empleados y RRHH de la empresa de validación (o compañeros que simulen
+Antes de la entrega final (fecha por definir), empleados y RRHH de la empresa de validación (o compañeros que simulen
 esos roles) usan el sistema y responden el cuestionario **System Usability Scale (SUS)** de 10
 ítems, sin modificarlo. **Meta: 68 puntos o más.** Se mide además el tiempo para completar una
 solicitud y el tiempo de la solicitud a la decisión, comparado con la línea base de más de dos semanas.
@@ -647,7 +654,8 @@ de cada empresa; en el alcance académico se mitiga con la carga por CSV.
 
 - Confirmar con la empresa de validación el estándar ISO de su política de datos (issue #8).
 - Desarrollar el MVP (semanas 3 y 4) y presentarlo el 6 de octubre a la profesora y a la empresa de validación.
-- Ejecutar la iteración 2 (semanas 5 a 12) y aplicar la validación con usuarios al cierre.
+- Ejecutar la iteración 2 (semanas 5 a 8) y entregar la v2.0 el 3 de noviembre.
+- Planificar las entregas tercera a quinta y aplicar la validación con usuarios antes de la entrega final.
 
 ---
 
