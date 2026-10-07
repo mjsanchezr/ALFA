@@ -1,6 +1,5 @@
 import request from 'supertest';
 import {
-  appCu02,
   crearBdTemporal,
   describirConBd,
   insertarEmpresa,
@@ -9,11 +8,11 @@ import {
   type BdTemporal,
   type UsuarioPrueba,
 } from './cu02-ayudantes';
+import { appCu03 } from './cu03-ayudantes';
 
 /**
- * CU-03 Empleados sobre PostgreSQL (RF-EML-01 a RF-EML-04, RN-13, RN-14).
- * Las rutas de /empleados usan la base temporal que `appCu02` inyecta en la app,
- * independientemente del mock que siga registrado en las dependencias.
+ * CU-03 Empleados sobre PostgreSQL (RF-EML-01 a RF-EML-04, RN-13, RN-14): pruebas de la API
+ * de caja negra, con CU-01, CU-02 y CU-03 reales (`appCu03`).
  */
 describirConBd('CU-03 empleados (PostgreSQL)', () => {
   let bd: BdTemporal;
@@ -34,7 +33,8 @@ describirConBd('CU-03 empleados (PostgreSQL)', () => {
     await bd?.cerrar();
   });
 
-  const app = () => appCu02(bd.pool).app;
+  let api: ReturnType<typeof appCu03>['app'];
+  const app = () => (api ??= appCu03(bd.pool).app);
   const auth = (u: UsuarioPrueba) => `Bearer ${tokenDe(u)}`;
   const nuevo = (over: Record<string, unknown> = {}) => ({
     cedula: 'V-20111222',
@@ -165,11 +165,11 @@ describirConBd('CU-03 empleados (PostgreSQL)', () => {
     const lista = await request(app()).get('/api/empleados').set('Authorization', comoA);
     expect(lista.body.datos.map((e: { id: string }) => e.id)).not.toContain(empleadoB.id);
 
-    // Consultar, modificar o desactivar un empleado de B desde A → 404 (no existe en su empresa).
+    // Consultar, modificar o desactivar un empleado de B desde A → 403 (sección 9.1, caso "Aislamiento").
     expect(
       (await request(app()).get(`/api/empleados/${empleadoB.id}`).set('Authorization', comoA))
         .status,
-    ).toBe(404);
+    ).toBe(403);
     expect(
       (
         await request(app())
@@ -177,11 +177,11 @@ describirConBd('CU-03 empleados (PostgreSQL)', () => {
           .set('Authorization', comoA)
           .send({ area: 'X' })
       ).status,
-    ).toBe(404);
+    ).toBe(403);
     expect(
       (await request(app()).delete(`/api/empleados/${empleadoB.id}`).set('Authorization', comoA))
         .status,
-    ).toBe(404);
+    ).toBe(403);
   });
 
   it('el empleado solo consulta su propio registro (RF-EML-04)', async () => {
@@ -200,9 +200,9 @@ describirConBd('CU-03 empleados (PostgreSQL)', () => {
     expect(ajeno.status).toBe(403);
 
     // El empleado no puede listar ni registrar.
-    expect((await request(app()).get('/api/empleados').set('Authorization', auth(empleado))).status).toBe(
-      403,
-    );
+    expect(
+      (await request(app()).get('/api/empleados').set('Authorization', auth(empleado))).status,
+    ).toBe(403);
     expect((await registrar(empleado, nuevo({ cedula: 'V-80111999' }))).status).toBe(403);
   });
 
