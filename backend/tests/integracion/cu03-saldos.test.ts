@@ -293,7 +293,7 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
       const conFalloUnico = new ServicioEmpleadosPg(pool, () => ({
         empresas: new ServicioEmpresasPg(pool),
         solicitudes: {
-          montosPorEmpleado: async () => {
+          montosPorEmpleado: async (...args: Parameters<typeof real.montosPorEmpleado>) => {
             if (++llamadas === 1) throw new Error('CU-01 no responde');
             return real.montosPorEmpleado(...args);
           },
@@ -305,8 +305,9 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
         conFalloUnico.recalcularSaldo(a.id, id, a.tipoId),
         conFalloUnico.recalcularSaldo(a.id, id, a.tipoId),
       ]);
-      expect(primero).toMatchObject({ status: 'rejected' });
-      expect(segundo).toMatchObject({ status: 'fulfilled' });
+      // Cuál de los dos entra primero a la cola depende de las consultas previas de cada uno:
+      // falla solo el que entra primero y el otro no queda bloqueado por ese fallo.
+      expect([primero.status, segundo.status].sort()).toEqual(['fulfilled', 'rejected']);
       expect(await filasDeSaldo(pool, id)).toHaveLength(1);
     });
 
