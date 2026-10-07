@@ -6,6 +6,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import type { Pool } from 'pg';
 import type { Env } from '../../config/env';
 
 /**
@@ -82,6 +83,35 @@ export class AlmacenDisco implements AlmacenSoportes {
   }
 }
 
+/**
+ * En PostgreSQL (tabla `soporte_contenido`, migración 002): para servidores sin S3 cuyo disco
+ * se borra al reiniciar, como Render gratis. Los bytes llegan ya cifrados.
+ */
+export class AlmacenPostgres implements AlmacenSoportes {
+  constructor(private readonly db: Pool) {}
+
+  async guardar(clave: string, contenido: Buffer): Promise<void> {
+    await this.db.query(
+      `INSERT INTO soporte_contenido (clave, contenido) VALUES ($1, $2)
+       ON CONFLICT (clave) DO UPDATE SET contenido = EXCLUDED.contenido, fecha_guardado = now()`,
+      [clave, contenido],
+    );
+  }
+
+  async leer(clave: string): Promise<Buffer> {
+    const { rows } = await this.db.query<{ contenido: Buffer }>(
+      'SELECT contenido FROM soporte_contenido WHERE clave = $1',
+      [clave],
+    );
+    if (!rows[0]) throw new Error(`No existe el soporte ${clave}`);
+    return rows[0].contenido;
+  }
+
+  async eliminar(clave: string): Promise<void> {
+    await this.db.query('DELETE FROM soporte_contenido WHERE clave = $1', [clave]);
+  }
+}
+
 /** Para pruebas: guarda en memoria y deja ver qué quedó guardado. */
 export class AlmacenMemoria implements AlmacenSoportes {
   readonly objetos = new Map<string, Buffer>();
@@ -101,6 +131,10 @@ export class AlmacenMemoria implements AlmacenSoportes {
   }
 }
 
-export function crearAlmacen(env: Env): AlmacenSoportes {
-  return env.S3_ENDPOINT ? new AlmacenS3(env) : new AlmacenDisco(env.SOPORTES_DIR);
+/** S3 si hay S3_ENDPOINT; si no, PostgreSQL o una carpeta local según ALMACEN_SOPORTES. */
+export function crearAlmacen(env: Env, db: Pool): AlmacenSoportes {
+  if (env.S3_ENDPOINT) return new AlmacenS3(env);
+  return env.ALMACEN_SOPORTES === 'postgres'
+    ? new AlmacenPostgres(db)
+    : new AlmacenDisco(env.SOPORTES_DIR);
 }

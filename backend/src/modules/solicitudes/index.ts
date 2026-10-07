@@ -6,6 +6,7 @@ export { type ContextoSolicitudes } from './servicio-solicitudes';
 export {
   AlmacenDisco,
   AlmacenMemoria,
+  AlmacenPostgres,
   AlmacenS3,
   crearAlmacen,
   type AlmacenSoportes,

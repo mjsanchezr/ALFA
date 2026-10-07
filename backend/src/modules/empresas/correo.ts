@@ -1,5 +1,5 @@
-import nodemailer from 'nodemailer';
 import type { Env } from '../../config/env';
+import { crearTransporteSmtp } from '../../shared/correo/transporte';
 
 export interface Correo {
   para: string;
@@ -16,11 +16,7 @@ export interface EnviadorCorreo {
 }
 
 export function crearEnviadorSmtp(env: Env): EnviadorCorreo {
-  const transporte = nodemailer.createTransport({
-    host: env.SMTP_HOST,
-    port: env.SMTP_PORT,
-    secure: false,
-  });
+  const transporte = crearTransporteSmtp(env);
   return {
     async enviar({ para, asunto, cuerpo }) {
       await transporte.sendMail({

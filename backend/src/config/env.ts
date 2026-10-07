@@ -19,11 +19,23 @@ const esquema = z.object({
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, 'SOPORTES_CLAVE debe tener 64 caracteres hexadecimales')
     .optional(),
-  // Sin S3_ENDPOINT, los soportes (cifrados) se guardan en esta carpeta local.
+  // Sin S3_ENDPOINT, los soportes (cifrados) se guardan en esta carpeta local ('disco') o en
+  // PostgreSQL ('postgres'), para servidores cuyo disco se borra al reiniciar (Render gratis).
   SOPORTES_DIR: z.string().default('uploads/soportes'),
+  ALMACEN_SOPORTES: z.enum(['disco', 'postgres']).default('disco'),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_REMITENTE: z.string().default('ALFA <no-responder@alfa.local>'),
+  // Usuario y clave del SMTP; sin ellos se envía sin autenticación (Mailpit en local).
+  SMTP_USUARIO: z.string().optional(),
+  SMTP_CLAVE: z.string().optional(),
+  // Despliegue en un solo servicio (Render): el worker de correos corre dentro de la API…
+  WORKER_EN_PROCESO: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // …y la API sirve también la web ya compilada (frontend/dist) desde esta carpeta.
+  WEB_DIR: z.string().optional(),
 });
 
 export type Env = z.infer<typeof esquema>;
