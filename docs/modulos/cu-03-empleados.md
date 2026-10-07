@@ -253,7 +253,7 @@ La ruta `/empleados` muestra una pantalla distinta según el rol:
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Administrador de RRHH            | _Empleados_: listado paginado con búsqueda por cédula o nombre, filtro por área y por activos, inactivos o todos. Por fila: **Ver saldo**, **Editar** y **Desactivar** (con confirmación). Botón **Registrar empleado** |
 | Empleado                         | _Mi información_: sus datos y su saldo por tipo de anticipo (garantía, tope, pagado, comprometido y disponible, con la fecha del cálculo)                                                                               |
-| Sin sesión                       | Una invitación a iniciar sesión                                                                                                                                                                                         |
+| Sin sesión                       | Se redirige al inicio de sesión                                                                                                                                                                                         |
 | Tesorería, Finanzas y plataforma | Un aviso de que la sección no aplica a su rol                                                                                                                                                                           |
 
 - El formulario de alta y edición valida en el navegador con los mismos criterios de la API,
@@ -266,9 +266,9 @@ La ruta `/empleados` muestra una pantalla distinta según el rol:
   en el primer campo al abrir el formulario y en "Cancelar" al pedir una confirmación. Responsive
   desde 360 px (en pantallas angostas cada fila del listado se vuelve una tarjeta), con estados
   de carga, error y vacío.
-- Revisadas con la API real a 360 px: el listado, el saldo, _Mi información_ y el formulario caben
-  en el ancho. Lo que sí se desplaza en horizontal a ese ancho es el menú superior compartido
-  (`Layout`), que no es de este módulo.
+- Revisadas con la API real entre 360 y 1920 px: nada se desplaza en horizontal. Hasta 1299 px el
+  listado se muestra como tarjetas; en escritorio, las acciones de cada fila son botones con ícono
+  (Ver saldo, Editar, Desactivar), con el nombre completo en `aria-label` y `title`.
 
 ## 7. Cómo probarlo
 

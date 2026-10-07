@@ -45,6 +45,10 @@ Protecciones configuradas en GitHub (no se pueden saltar):
 Ejemplos: `feature/CU-01-planilla-digital`, `feature/CU-03-calculo-garantia`,
 `fix/CU-04-reintentos-correo`, `docs/guia-de-despliegue`.
 
+Los únicos prefijos que acepta el workflow _Reglas del PR_ son `feature/`, `fix/`, `hotfix/`,
+`docs/`, `test/`, `refactor/` y `chore/`. Un cambio del CI va en `chore/…` (por ejemplo,
+`chore/ci-cache`): `ci/…` no se acepta. Hacia `main` solo pueden ir `develop` y `hotfix/…`.
+
 ## 2. El flujo de cada historia, paso a paso
 
 ```bash
@@ -220,9 +224,24 @@ Una historia está terminada cuando (sección 14.1):
 - [ ] Fue revisada en un Pull Request por otro integrante (revisión cruzada).
 - [ ] Está integrada en `develop` sin romper otros módulos (CI en verde).
 
-## 7. Entregas (solo el Product Owner)
+### Cerrar issues desde el PR
 
-Al cierre de cada fase, Mario abre un PR de `develop` a `main`, lo fusiona con
+GitHub solo reconoce las palabras clave **en inglés**: escribe `Closes #24` en la descripción del
+PR. Con "Cierra #24" el issue **no** se cierra solo.
+
+## 7. Entregas, hotfix y sincronización (solo el Product Owner)
+
+**Regla de oro: `develop` siempre está igual o más adelantado que `main`.** Todo lo que llega a
+`main` vuelve a `develop`.
+
+| Situación                        | Rama                                 | Cómo se fusiona                       | Después                                 |
+| -------------------------------- | ------------------------------------ | ------------------------------------- | --------------------------------------- |
+| Historia nueva                   | `feature/…` → `develop`              | **Squash and merge**                  | —                                       |
+| Entrega (v1.0, v2.0…)            | `develop` → `main`                   | **Create a merge commit** + etiqueta  | Render despliega `main` solo            |
+| Corrección urgente en producción | `hotfix/…` (desde `main`) → `main`   | **Create a merge commit**             | La misma rama → `develop` (squash)      |
+| Sincronizar `develop` con `main` | `chore/sincronizar-main` → `develop` | **Create a merge commit** (no squash) | `main` queda como ancestro de `develop` |
+
+**Entrega.** Al cierre de cada fase, Mario abre un PR de `develop` a `main`, lo fusiona con
 **"Create a merge commit"** y etiqueta la versión:
 
 ```bash
@@ -230,6 +249,28 @@ git switch main && git pull
 git tag -a v1.0 -m "v1.0 — MVP"
 git push origin v1.0
 ```
+
+**Hotfix.** Sale de `main`, entra a `main` por PR y luego se lleva a `develop`. Si GitHub borró la
+rama al fusionar, se vuelve a subir y se abre el segundo PR:
+
+```bash
+git switch -c hotfix/descripcion origin/main
+# … arreglo y commits …
+git push -u origin HEAD          # PR a main (merge commit)
+git push -u origin HEAD          # después de fusionar, si la rama se borró
+gh pr create --base develop      # el mismo arreglo, a develop
+```
+
+**Sincronizar `develop` con `main`.** Después de una entrega o un hotfix, para que los commits de
+fusión de `main` también estén en `develop`:
+
+```bash
+git switch -c chore/sincronizar-main origin/develop
+git merge --no-ff origin/main -m "chore: sincroniza develop con main"
+git push -u origin HEAD          # PR a develop → "Create a merge commit"
+```
+
+Comprobación: `git rev-list --count origin/develop..origin/main` debe dar `0`.
 
 ## Chuleta
 
