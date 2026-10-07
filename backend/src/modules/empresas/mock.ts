@@ -1,3 +1,4 @@
+import { CODIGOS_TIPO_ANTICIPO, type CodigoTipoAnticipo } from '@alfa/shared';
 import {
   EMPRESAS,
   REGLAS_NOTIFICACION,
@@ -16,6 +17,13 @@ export class ServicioEmpresasMock implements ServicioEmpresas {
 
   async obtenerTipoAnticipo(empresaId: string, tipoId: string) {
     return TIPOS_ANTICIPO.find((t) => t.id === tipoId && t.empresaId === empresaId) ?? null;
+  }
+
+  async listarTiposAnticipo(empresaId: string) {
+    const orden = (codigo: CodigoTipoAnticipo) => CODIGOS_TIPO_ANTICIPO.indexOf(codigo);
+    return TIPOS_ANTICIPO.filter((t) => t.empresaId === empresaId).sort(
+      (a, b) => orden(a.codigo) - orden(b.codigo),
+    );
   }
 
   async listarReglas(empresaId: string, evento: string) {
