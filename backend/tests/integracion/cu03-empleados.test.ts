@@ -1432,6 +1432,24 @@ describirConBd('CU-03 gestión de empleados (PostgreSQL)', () => {
       });
     });
 
+    it('un empleado desactivado ya no puede pedir anticipos nuevos (CU-01), pero sigue consultando sus datos', async () => {
+      const ana = await nuevoEmpleado(pool, a.id);
+      const cliente = ctx.como(ana);
+      expect((await desactivar(a.rrhh, ana.empleadoId!)).status).toBe(204);
+
+      const solicitud = await cliente.post('/solicitudes', {
+        tipoId: a.tipoId,
+        causal: 'SALUD',
+        montoSolicitado: '100.00',
+      });
+      expect(solicitud.status).toBe(422);
+      expect(solicitud.body.codigo).toBe('EMPLEADO_INACTIVO');
+
+      const propio = await cliente.get(`/empleados/${ana.empleadoId}`);
+      expect(propio.status).toBe(200);
+      expect(propio.body.activo).toBe(false);
+    });
+
     it('solo desactiva al empleado indicado', async () => {
       const uno = await registrar(a.rrhh);
       const otro = await registrar(a.rrhh);
