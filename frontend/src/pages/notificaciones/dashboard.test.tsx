@@ -160,21 +160,28 @@ describe('CU-04 dashboard de solicitudes (RF-REP-01)', () => {
 
     it('los montos se muestran tal como llegan, sin pasar por números de JavaScript', async () => {
       iniciarSesionComo('ADMIN_RRHH');
+      // El monto de 17 cifras es más de lo que guarda la base (NUMERIC(14,2)): un número de
+      // JavaScript lo redondearía, y así se nota si algún monto deja de tratarse como texto.
+      const enorme = '12345678901234567.89';
       simularApi({
         'GET /reportes/dashboard': () => ({
           cuerpo: {
             porEstado: [
               { estado: 'BORRADOR', cantidad: 1, monto: '0.10' },
+              { estado: 'RECHAZADA', cantidad: 1, monto: enorme },
               { estado: 'PAGADA', cantidad: 2, monto: '999999999999.99' },
             ],
-            porTipo: [],
+            porTipo: [{ codigo: 'PRESTACIONES', cantidad: 4, monto: enorme }],
           },
         }),
       });
       renderizar();
-      const tabla = await screen.findByRole('table', { name: 'Por estado' });
-      expect(filasDe(tabla)[0]).toEqual(['Borrador', '1', 'Bs. 0,10']);
-      expect(filasDe(tabla)[7]).toEqual(['Pagada', '2', 'Bs. 999.999.999.999,99']);
+      const porEstado = filasDe(await screen.findByRole('table', { name: 'Por estado' }));
+      expect(porEstado[0]).toEqual(['Borrador', '1', 'Bs. 0,10']);
+      expect(porEstado[4]).toEqual(['Rechazada', '1', 'Bs. 12.345.678.901.234.567,89']);
+      expect(porEstado[7]).toEqual(['Pagada', '2', 'Bs. 999.999.999.999,99']);
+      const porTipo = filasDe(screen.getByRole('table', { name: 'Por tipo' }));
+      expect(porTipo).toEqual([['Prestaciones sociales', '4', 'Bs. 12.345.678.901.234.567,89']]);
     });
 
     it('una empresa sin solicitudes ve los ocho estados en cero y el total en cero', async () => {
