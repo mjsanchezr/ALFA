@@ -4,7 +4,7 @@ import { ErrorHttp, noEncontrado } from '../../shared/http/errores';
 import { paginar, type Paginacion } from '../../shared/http/paginacion';
 import { empresaDelUsuario, type UsuarioAutenticado } from '../../shared/middleware/autenticacion';
 import { cargarEmpleadoAutorizado } from './acceso';
-import { hoyEnCaracas } from './calculo';
+import { aCentimos, hoyEnCaracas } from './calculo';
 import type { ContextoEmpleados } from './contexto';
 import { escaparComodines } from './esquemas';
 import { aEmpleado, COLUMNAS_EMPLEADO, type FilaEmpleado } from './filas';
@@ -19,6 +19,18 @@ export interface EmpleadoNuevo {
   salarioIntegral: string;
   fechaIngreso: string;
 }
+
+/** Lo que se puede modificar de un empleado: la cédula, que lo identifica en la empresa, no. */
+export type EmpleadoCambios = Partial<Omit<EmpleadoNuevo, 'cedula'>>;
+type CampoEditable = keyof EmpleadoCambios;
+
+const CAMPOS_EDITABLES: CampoEditable[] = [
+  'nombre',
+  'area',
+  'cargo',
+  'salarioIntegral',
+  'fechaIngreso',
+];
 
 /** Filtros del listado (RF-EML-01): búsqueda por cédula o nombre, área exacta y estado. */
 export interface FiltrosEmpleados {
@@ -56,6 +68,18 @@ function traducirDesbordeDeSaldo(err: unknown): never {
     ]);
   }
   throw err;
+}
+
+/** Campos que de verdad cambian: un valor igual al guardado no es una modificación. */
+function camposModificados(actual: Empleado, cambios: EmpleadoCambios): CampoEditable[] {
+  return CAMPOS_EDITABLES.filter((campo) => {
+    const nuevo = cambios[campo];
+    if (nuevo === undefined) return false;
+    // Los montos se comparan en céntimos: "0400.00" y "400.00" son el mismo salario.
+    return campo === 'salarioIntegral'
+      ? aCentimos(nuevo) !== aCentimos(actual.salarioIntegral)
+      : nuevo !== actual[campo];
+  });
 }
 
 /**
@@ -173,6 +197,131 @@ export class ServicioGestionEmpleados {
       });
       return empleado;
     }).catch(traducirDesbordeDeSaldo);
+  }
+
+  /**
+   * Modifica los datos del empleado (RRHH). Un empleado inactivo no se modifica (409). Si cambia
+   * el salario o la fecha de ingreso, el saldo se recalcula en la misma transacción con lo
+   * pagado y lo comprometido reales de CU-01 (UC-03.3). Sin cambios reales no se escribe nada.
+   */
+  async modificar(
+    usuario: UsuarioAutenticado,
+    empleadoId: string,
+    cambios: EmpleadoCambios,
+  ): Promise<Empleado> {
+    const empresaId = empresaDelUsuario(usuario);
+    const autorizado = await cargarEmpleadoAutorizado(this.ctx.db, usuario, empleadoId);
+    // Lo que piden otros módulos (tipos de CU-02, montos de CU-01) se consulta antes de abrir la
+    // transacción, igual que en el alta.
+    const tocaElSaldo = cambios.salarioIntegral !== undefined || cambios.fechaIngreso !== undefined;
+    const montos = tocaElSaldo ? await this.montosPorTipo(empresaId, autorizado.id) : [];
+    const hoy = hoyEnCaracas(this.ahora());
+
+    return enTransaccion(this.ctx.db, async (c) => {
+      // Bloquea la fila contra otra modificación o desactivación a la vez, sin frenar a CU-01,
+      // que solo la referencia por clave foránea (por eso NO KEY).
+      const { rows } = await c.query<FilaEmpleado>(
+        `SELECT ${COLUMNAS_EMPLEADO} FROM empleado
+          WHERE id = $1 AND empresa_id = $2 FOR NO KEY UPDATE`,
+        [autorizado.id, empresaId],
+      );
+      if (!rows[0]) throw noEncontrado('Empleado no encontrado');
+      const antes = aEmpleado(rows[0]);
+      if (!antes.activo) {
+        throw new ErrorHttp(
+          409,
+          'EMPLEADO_INACTIVO',
+          'El empleado está inactivo: no se puede modificar',
+        );
+      }
+
+      const campos = camposModificados(antes, cambios);
+      if (campos.length === 0) return antes;
+
+      const actualizado = await c.query<FilaEmpleado>(
+        `UPDATE empleado SET
+           nombre = COALESCE($3, nombre),
+           area = COALESCE($4, area),
+           cargo = COALESCE($5, cargo),
+           salario_integral = COALESCE($6::numeric, salario_integral),
+           fecha_ingreso = COALESCE($7::date, fecha_ingreso)
+         WHERE id = $1 AND empresa_id = $2
+         RETURNING ${COLUMNAS_EMPLEADO}`,
+        [
+          antes.id,
+          empresaId,
+          cambios.nombre ?? null,
+          cambios.area ?? null,
+          cambios.cargo ?? null,
+          cambios.salarioIntegral ?? null,
+          cambios.fechaIngreso ?? null,
+        ],
+      );
+      const empleado = aEmpleado(actualizado.rows[0]);
+
+      const recalcula = campos.includes('salarioIntegral') || campos.includes('fechaIngreso');
+      if (recalcula) {
+        for (const { tipo, montos: m } of montos) {
+          await guardarSaldo(c, {
+            empresaId,
+            empleado,
+            tipoId: tipo.id,
+            topePorcentaje: tipo.topePorcentaje,
+            pagado: m.pagado,
+            comprometido: m.comprometido,
+            hoy,
+          });
+        }
+      }
+
+      // El detalle lleva solo los nombres de los campos: el salario no se copia a la auditoría.
+      await this.ctx.deps.empresas.registrarAuditoria({
+        empresaId,
+        usuarioId: usuario.id,
+        accion: 'EMPLEADO_MODIFICADO',
+        entidad: 'empleado',
+        entidadId: empleado.id,
+        detalle: { campos, saldoRecalculado: recalcula },
+      });
+      return empleado;
+    }).catch(traducirDesbordeDeSaldo);
+  }
+
+  /**
+   * Eliminar = desactivar (RN-14): solo cambia `activo`; las solicitudes, los saldos y las cuentas
+   * del empleado no se tocan. Es idempotente: desactivar a quien ya está inactivo responde igual
+   * y no repite la auditoría.
+   */
+  async desactivar(usuario: UsuarioAutenticado, empleadoId: string): Promise<void> {
+    const empresaId = empresaDelUsuario(usuario);
+    const empleado = await cargarEmpleadoAutorizado(this.ctx.db, usuario, empleadoId);
+
+    await enTransaccion(this.ctx.db, async (c) => {
+      const { rowCount } = await c.query(
+        `UPDATE empleado SET activo = FALSE WHERE id = $1 AND empresa_id = $2 AND activo`,
+        [empleado.id, empresaId],
+      );
+      if (rowCount === 0) return;
+      await this.ctx.deps.empresas.registrarAuditoria({
+        empresaId,
+        usuarioId: usuario.id,
+        accion: 'EMPLEADO_DESACTIVADO',
+        entidad: 'empleado',
+        entidadId: empleado.id,
+        detalle: { campos: ['activo'] },
+      });
+    });
+  }
+
+  /** Lo pagado y lo comprometido (CU-01) del empleado en cada tipo que tiene saldo. */
+  private async montosPorTipo(empresaId: string, empleadoId: string) {
+    const tipos = await this.tiposConSaldo(empresaId);
+    return Promise.all(
+      tipos.map(async (tipo) => ({
+        tipo,
+        montos: await this.ctx.deps.solicitudes.montosPorEmpleado(empresaId, empleadoId, tipo.id),
+      })),
+    );
   }
 
   /** Tipos de anticipo de la empresa que tienen saldo: los activos de prestaciones (RN-01 a RN-03). */

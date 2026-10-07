@@ -5,7 +5,7 @@ import { leerPaginacion } from '../../shared/http/paginacion';
 import { empresaDelUsuario, requerirRol } from '../../shared/middleware/autenticacion';
 import { cargarEmpleadoAutorizado } from './acceso';
 import type { ContextoEmpleados } from './contexto';
-import { esquemaEmpleadoNuevo, esquemaFiltrosEmpleados } from './esquemas';
+import { esquemaEmpleadoCambios, esquemaEmpleadoNuevo, esquemaFiltrosEmpleados } from './esquemas';
 import { ServicioEmpleadosPg } from './servicio';
 import { ServicioGestionEmpleados } from './servicio-empleados';
 
@@ -33,8 +33,15 @@ export function crearRutasEmpleados(ctx: ContextoEmpleados): Router {
   r.get('/:id', rrhhOEmpleado, async (req, res) => {
     res.json(await gestion.obtener(req.usuario!, idDeRuta(req)));
   });
-  r.put('/:id', rrhh, pendiente);
-  r.delete('/:id', rrhh, pendiente);
+  r.put('/:id', rrhh, async (req, res) => {
+    const id = idDeRuta(req);
+    const cambios = esquemaEmpleadoCambios.parse(req.body);
+    res.json(await gestion.modificar(req.usuario!, id, cambios));
+  });
+  r.delete('/:id', rrhh, async (req, res) => {
+    await gestion.desactivar(req.usuario!, idDeRuta(req));
+    res.status(204).end();
+  });
 
   // RF-EML-03: saldo por tipo de anticipo, recalculado con lo pagado y comprometido de CU-01.
   r.get('/:id/saldos', rrhhOEmpleado, async (req, res) => {
