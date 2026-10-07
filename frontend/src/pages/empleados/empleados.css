@@ -159,6 +159,12 @@
   color: var(--color-texto-suave);
 }
 
+/* La cédula y la fecha no se parten en dos líneas ("E-" / "20000000"). */
+.tabla-empleados td[data-etiqueta='Cédula'],
+.tabla-empleados td[data-etiqueta='Ingreso'] {
+  white-space: nowrap;
+}
+
 .acciones-fila {
   display: flex;
   flex-wrap: wrap;
