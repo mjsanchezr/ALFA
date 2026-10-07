@@ -266,6 +266,9 @@ La ruta `/empleados` muestra una pantalla distinta según el rol:
   en el primer campo al abrir el formulario y en "Cancelar" al pedir una confirmación. Responsive
   desde 360 px (en pantallas angostas cada fila del listado se vuelve una tarjeta), con estados
   de carga, error y vacío.
+- Revisadas con la API real a 360 px: el listado, el saldo, _Mi información_ y el formulario caben
+  en el ancho. Lo que sí se desplaza en horizontal a ese ancho es el menú superior compartido
+  (`Layout`), que no es de este módulo.
 
 ## 7. Cómo probarlo
 
