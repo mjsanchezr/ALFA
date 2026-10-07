@@ -307,4 +307,41 @@ describe('CU-04 bandeja de avisos', () => {
     expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
     expect(within(lista).getAllByRole('heading', { level: 2 })).toHaveLength(2);
   });
+
+  describe('enlace al dashboard de solicitudes', () => {
+    const enlace = () => screen.queryByRole('link', { name: 'Ver dashboard de solicitudes' });
+
+    it.each([['ADMIN_RRHH'], ['FINANZAS']] as [Rol][])(
+      '%s ve el enlace y apunta a /reportes',
+      async (rol) => {
+        iniciarSesionComo(rol);
+        simularApi({ 'GET /notificaciones': () => ({ cuerpo: pagina([aviso(1)]) }) });
+        renderizar();
+        await screen.findByText('Tu solicitud fue aprobada 1');
+        expect(enlace()).toHaveAttribute('href', '/reportes');
+      },
+    );
+
+    it.each([['EMPLEADO'], ['TESORERIA']] as [Rol][])(
+      '%s no ve el enlace: el dashboard no es para su rol',
+      async (rol) => {
+        iniciarSesionComo(rol);
+        simularApi({ 'GET /notificaciones': () => ({ cuerpo: pagina([aviso(1)]) }) });
+        renderizar();
+        await screen.findByText('Tu solicitud fue aprobada 1');
+        expect(enlace()).not.toBeInTheDocument();
+      },
+    );
+
+    it('sin sesión y para el administrador de la plataforma tampoco aparece', () => {
+      simularApi({});
+      const { unmount } = renderizar();
+      expect(enlace()).not.toBeInTheDocument();
+      unmount();
+
+      iniciarSesionComo('ADMIN_PLATAFORMA');
+      renderizar();
+      expect(enlace()).not.toBeInTheDocument();
+    });
+  });
 });

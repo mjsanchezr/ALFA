@@ -6,6 +6,7 @@ import {
   marcarNotificacionLeida,
   type PaginaDeAvisos,
 } from '../../api/notificaciones';
+import { puedeVerDashboard } from '../../api/reportes';
 import { useSesion } from '../empresas/useSesion';
 import '../empresas/empresas.css';
 import '../solicitudes/solicitudes.css';
@@ -151,6 +152,12 @@ export function Notificaciones() {
           </p>
         )}
       </div>
+
+      {puedeVerDashboard(usuario.rol) && (
+        <p className="enlace-dashboard">
+          <Link to="/reportes">Ver dashboard de solicitudes</Link>
+        </p>
+      )}
 
       <ul className="pestanas" aria-label="Filtrar avisos">
         {PESTANAS.map((p, i) => (
