@@ -1,8 +1,8 @@
 import { DESTINATARIOS_POR_DEFECTO, ETIQUETA_ROL } from '@alfa/shared';
 import { crearDependencias } from '../../src/dependencias';
-import { ServicioEmpleadosMock } from '../../src/modules/empleados';
 import { type ServicioNotificacionesMock } from '../../src/modules/notificaciones';
 import { ServicioEmpresasMock } from '../../src/modules/empresas';
+import { ServicioEmpleadosMock } from '../../src/modules/empleados';
 import { ServicioSolicitudesMock } from '../../src/modules/solicitudes';
 import { IDS, REGLAS_NOTIFICACION } from '../../src/shared/mocks/datos-fijos';
 
