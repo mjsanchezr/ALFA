@@ -32,11 +32,16 @@ afterEach(() => {
 
 describe('CU-02 autenticación en la web', () => {
   it('inicia sesión, guarda el usuario y muestra quién está conectado', async () => {
-    const fetchMock = vi.fn(async (url: string) =>
-      url === '/api/auth/login'
-        ? respuesta({ token: 'jwt', expiraEn: 3600, usuario: USUARIO })
-        : respuesta({ estado: 'ok' }),
-    );
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/login') {
+        return respuesta({ token: 'jwt', expiraEn: 3600, usuario: USUARIO });
+      }
+      // Al entrar, RRHH abre su bandeja: la API responde una lista vacía.
+      if (url.startsWith('/api/solicitudes')) {
+        return respuesta({ datos: [], pagina: 1, tamanoPagina: 20, total: 0 });
+      }
+      return respuesta({ estado: 'ok' });
+    });
     vi.stubGlobal('fetch', fetchMock);
     renderizar('/ingresar');
 
