@@ -10,6 +10,7 @@ import { RecuperarClave } from './pages/empresas/RecuperarClave';
 import { RestablecerClave } from './pages/empresas/RestablecerClave';
 import { ModuloPendiente } from './pages/ModuloPendiente';
 import { NoEncontrado } from './pages/NoEncontrado';
+import { DashboardReportes } from './pages/notificaciones/DashboardReportes';
 import { Notificaciones } from './pages/notificaciones/Notificaciones';
 import { DetalleSolicitud } from './pages/solicitudes/DetalleSolicitud';
 import { NuevaSolicitud } from './pages/solicitudes/NuevaSolicitud';
@@ -43,6 +44,7 @@ export function App() {
             }
           />
         ))}
+        <Route path="reportes" element={<DashboardReportes />} />
         <Route path="solicitudes/nueva" element={<NuevaSolicitud />} />
         <Route path="solicitudes/:id" element={<DetalleSolicitud />} />
         <Route path="*" element={<NoEncontrado />} />

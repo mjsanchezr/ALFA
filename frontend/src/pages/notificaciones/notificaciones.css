@@ -8,6 +8,10 @@
   font-weight: 600;
 }
 
+.enlace-dashboard {
+  margin: 0.75rem 0 0;
+}
+
 .avisos {
   display: grid;
   gap: 0.75rem;
