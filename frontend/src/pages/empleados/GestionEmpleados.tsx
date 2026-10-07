@@ -35,6 +35,14 @@ interface Resultado {
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
+/** Qué decir cuando la lista viene vacía: depende de si hay búsqueda y del estado elegido. */
+function mensajeVacio(f: { buscar: string; area: string; estado: Estado }): string {
+  if (f.buscar || f.area) return 'No hay empleados que coincidan con la búsqueda.';
+  if (f.estado === 'INACTIVOS') return 'No hay empleados inactivos.';
+  const quienes = f.estado === 'ACTIVOS' ? 'activos' : 'registrados';
+  return `Todavía no hay empleados ${quienes}. Usa "Registrar empleado" para agregar al primero.`;
+}
+
 /** Panel con el saldo de un empleado (RRHH). El foco va al título al abrirlo. */
 function PanelSaldo({ empleado, onCerrar }: { empleado: Empleado; onCerrar: () => void }) {
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -145,7 +153,6 @@ export function GestionEmpleados() {
   const cargando = resultado?.consulta !== consulta;
   const datos = resultado?.datos;
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / datos.tamanoPagina)) : 1;
-  const sinFiltros = !filtros.buscar && !filtros.area && filtros.estado === 'TODOS';
 
   function buscar(e: FormEvent) {
     e.preventDefault();
@@ -305,11 +312,7 @@ export function GestionEmpleados() {
       {datos && (
         <div aria-busy={cargando}>
           {datos.datos.length === 0 ? (
-            <p>
-              {sinFiltros
-                ? 'Todavía no hay empleados registrados. Usa "Registrar empleado" para agregar al primero.'
-                : 'No hay empleados que coincidan con los filtros.'}
-            </p>
+            <p>{mensajeVacio(filtros)}</p>
           ) : (
             <div className="tabla-contenedor">
               <table className="tabla tabla-empleados">
