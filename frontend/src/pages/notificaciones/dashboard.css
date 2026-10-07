@@ -1,0 +1,59 @@
+/* Estilos del dashboard de solicitudes de CU-04 (RF-REP-01). Usa también los de empresas.css y solicitudes.css. */
+.dashboard-total {
+  margin: 0;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: var(--color-primario-suave);
+  color: var(--color-primario);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Una columna en pantallas angostas (desde 360 px); dos tablas lado a lado cuando caben. */
+.dashboard-bloques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.dashboard-bloque h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.dashboard .dashboard-tabla tbody th {
+  font-weight: 500;
+}
+
+/* Cantidades y montos alineados a la derecha, con cifras de ancho fijo para compararlas. */
+.dashboard .dashboard-tabla .dashboard-numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Un estado sin solicitudes se ve, pero con sus cifras atenuadas. */
+.dashboard .dashboard-vacia td {
+  color: var(--color-texto-suave);
+}
+
+.dashboard-nota {
+  margin: 1.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+@media (max-width: 480px) {
+  .dashboard.modulo {
+    padding: 1rem 0.75rem;
+  }
+
+  .dashboard .dashboard-tabla {
+    font-size: 0.9rem;
+  }
+
+  .dashboard .dashboard-tabla th,
+  .dashboard .dashboard-tabla td {
+    padding: 0.5rem 0.35rem;
+  }
+}
