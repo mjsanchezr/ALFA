@@ -5,7 +5,7 @@ import { leerPaginacion } from '../../shared/http/paginacion';
 import { empresaDelUsuario, requerirRol } from '../../shared/middleware/autenticacion';
 import { cargarEmpleadoAutorizado } from './acceso';
 import type { ContextoEmpleados } from './contexto';
-import { esquemaFiltrosEmpleados } from './esquemas';
+import { esquemaEmpleadoNuevo, esquemaFiltrosEmpleados } from './esquemas';
 import { ServicioEmpleadosPg } from './servicio';
 import { ServicioGestionEmpleados } from './servicio-empleados';
 
@@ -25,7 +25,10 @@ export function crearRutasEmpleados(ctx: ContextoEmpleados): Router {
     const filtros = esquemaFiltrosEmpleados.parse(req.query);
     res.json(await gestion.listar(req.usuario!, filtros, leerPaginacion(req.query)));
   });
-  r.post('/', rrhh, pendiente);
+  r.post('/', rrhh, async (req, res) => {
+    const datos = esquemaEmpleadoNuevo.parse(req.body);
+    res.status(201).json(await gestion.registrar(req.usuario!, datos));
+  });
   r.post('/importar', rrhh, pendiente); // Fase 2 (RF-EML-05)
   r.get('/:id', rrhhOEmpleado, async (req, res) => {
     res.json(await gestion.obtener(req.usuario!, idDeRuta(req)));
