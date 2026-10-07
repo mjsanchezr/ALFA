@@ -11,6 +11,7 @@ import { useSesion } from '../empresas/useSesion';
 import '../empresas/empresas.css';
 import '../solicitudes/solicitudes.css';
 import './notificaciones.css';
+import { useLatido } from '../../hooks/useLatido';
 
 const TAMANO_PAGINA = 10;
 
@@ -56,6 +57,8 @@ export function Notificaciones() {
 
   const soloSinLeer = PESTANAS[pestana].soloSinLeer;
   const clave = `${soloSinLeer ? 'sin-leer' : 'todos'}|${pagina}|${recarga}`;
+  // Los avisos nuevos llegan solos; el latido no cambia la clave, así que no parpadea.
+  const latido = useLatido();
 
   useEffect(() => {
     if (!aplica) return;
@@ -84,7 +87,7 @@ export function Notificaciones() {
     return () => {
       activo = false;
     };
-  }, [aplica, pagina, soloSinLeer, clave]);
+  }, [aplica, pagina, soloSinLeer, clave, latido]);
 
   async function marcarLeida(id: string) {
     setMarcando(id);

@@ -8,6 +8,7 @@ import { etiquetaEstado, formatoMonto } from '../solicitudes/formato';
 import '../empresas/empresas.css';
 import '../solicitudes/solicitudes.css';
 import './dashboard.css';
+import { useLatido } from '../../hooks/useLatido';
 
 /** Nombre visible de cada tipo de anticipo: el servidor solo entrega el código. */
 const ETIQUETA_TIPO: Record<CodigoTipoAnticipo, string> = {
@@ -31,6 +32,7 @@ export function DashboardReportes() {
   const usuarioId = usuario?.id;
   const puedeVer = !!usuario && puedeVerDashboard(usuario.rol);
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
+  const latido = useLatido();
 
   useEffect(() => {
     if (!puedeVer || !usuarioId) return;
@@ -47,7 +49,7 @@ export function DashboardReportes() {
     return () => {
       activo = false;
     };
-  }, [puedeVer, usuarioId]);
+  }, [puedeVer, usuarioId, latido]);
 
   if (!usuario) {
     return (

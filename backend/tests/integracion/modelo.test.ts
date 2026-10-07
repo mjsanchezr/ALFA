@@ -80,9 +80,10 @@ describirConBd('modelo de datos (PostgreSQL)', () => {
     expect(await migrar(urlPrueba, () => undefined)).toEqual([]);
   });
 
-  it('crea las 12 tablas del diagrama ER', async () => {
+  it('crea las 12 tablas del diagrama ER (más el contenido de los soportes de la migración 002)', async () => {
     const { rows } = await bd.query<{ table_name: string }>(
-      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name <> 'schema_migraciones'`,
+      `SELECT table_name FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name NOT IN ('schema_migraciones', 'soporte_contenido')`,
     );
     expect(rows).toHaveLength(12);
   });

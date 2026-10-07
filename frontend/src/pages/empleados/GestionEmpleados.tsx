@@ -9,6 +9,7 @@ import { SaldoEmpleado } from './SaldoEmpleado';
 import '../empresas/empresas.css';
 import '../solicitudes/solicitudes.css';
 import './empleados.css';
+import { useLatido } from '../../hooks/useLatido';
 
 type Estado = 'ACTIVOS' | 'INACTIVOS' | 'TODOS';
 
@@ -126,6 +127,7 @@ export function GestionEmpleados() {
   const [recarga, setRecarga] = useState(0);
   const consulta = useMemo(() => ({ ...filtros, recarga }), [filtros, recarga]);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const latido = useLatido();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [procesando, setProcesando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -148,7 +150,7 @@ export function GestionEmpleados() {
     return () => {
       vigente = false;
     };
-  }, [consulta]);
+  }, [consulta, latido]);
 
   const cargando = resultado?.consulta !== consulta;
   const datos = resultado?.datos;

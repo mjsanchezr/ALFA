@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { Empresa, PerfilEmpresa } from '@alfa/shared';
 import { ErrorDeApi } from '../../api/cliente';
 import { desactivarEmpresa, listarEmpresas, registrarEmpresa } from '../../api/empresas';
+import { useLatido } from '../../hooks/useLatido';
 
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
@@ -22,7 +23,8 @@ export function AdministrarEmpresas() {
       .catch((err: unknown) => setError(mensajeDe(err)));
   }, []);
 
-  useEffect(cargar, [cargar]);
+  const latido = useLatido();
+  useEffect(cargar, [cargar, latido]);
 
   async function registrar(e: FormEvent) {
     e.preventDefault();

@@ -63,7 +63,7 @@ export function crearApp(
     env,
     deps,
     db: cu02.db,
-    almacen: infra.almacen ?? crearAlmacen(env),
+    almacen: infra.almacen ?? crearAlmacen(env, cu02.db),
     cifrador: Cifrador.desdeEntorno(env.SOPORTES_CLAVE, env.JWT_SECRET),
   };
   app.disable('x-powered-by');
@@ -104,6 +104,17 @@ export function crearApp(
   api.use('/reportes', crearRutasReportes(deps));
 
   app.use('/api', api);
+
+  // Despliegue en un solo servicio (Render): la API sirve también la aplicación web compilada.
+  if (env.WEB_DIR) {
+    const web = path.resolve(env.WEB_DIR);
+    app.use(express.static(web, { index: false, maxAge: '1h' }));
+    // Rutas de la web (/solicitudes/…, /empleados…): todo lo que no es /api devuelve index.html.
+    app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => {
+      res.set('Cache-Control', 'no-cache').sendFile(path.join(web, 'index.html'));
+    });
+  }
+
   app.use(rutaNoEncontrada);
   app.use(manejadorDeErrores);
   return app;

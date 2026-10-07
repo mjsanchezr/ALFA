@@ -8,6 +8,7 @@ import { SaldoEmpleado } from './SaldoEmpleado';
 import '../empresas/empresas.css';
 import '../solicitudes/solicitudes.css';
 import './empleados.css';
+import { useLatido } from '../../hooks/useLatido';
 
 interface Resultado {
   /** Para qué empleado es la respuesta: mientras no coincida con el pedido, se está cargando. */
@@ -22,6 +23,7 @@ const mensajeDe = (err: unknown) =>
 /** Lo que ve un empleado de CU-03: sus propios datos y su saldo (RF-EML-04). */
 export function MiInformacion({ empleadoId }: { empleadoId: string | null }) {
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const latido = useLatido();
 
   useEffect(() => {
     if (!empleadoId) return;
@@ -36,7 +38,7 @@ export function MiInformacion({ empleadoId }: { empleadoId: string | null }) {
     return () => {
       activo = false;
     };
-  }, [empleadoId]);
+  }, [empleadoId, latido]);
 
   const encabezado = (
     <>
