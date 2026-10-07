@@ -1,6 +1,6 @@
 import { DESTINATARIOS_POR_DEFECTO, ETIQUETA_ROL } from '@alfa/shared';
 import { crearDependencias } from '../../src/dependencias';
-import { type ServicioNotificacionesMock } from '../../src/modules/notificaciones';
+import { ServicioNotificacionesMock } from '../../src/modules/notificaciones';
 import { ServicioEmpresasMock } from '../../src/modules/empresas';
 import { ServicioEmpleadosMock } from '../../src/modules/empleados';
 import { ServicioSolicitudesMock } from '../../src/modules/solicitudes';
@@ -12,6 +12,7 @@ describe('mocks de los módulos (contratos del Sprint 0)', () => {
     empresas: new ServicioEmpresasMock(),
     empleados: new ServicioEmpleadosMock(),
     solicitudes: new ServicioSolicitudesMock(),
+    notificaciones: new ServicioNotificacionesMock(),
   });
 
   describe('CU-03 saldos: datos de los casos de prueba de la sección 15.1', () => {
