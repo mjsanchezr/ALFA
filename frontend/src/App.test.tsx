@@ -39,7 +39,7 @@ describe('App', () => {
     // CU-03 sigue con la pantalla provisional hasta que su responsable la implemente.
     renderizar('/empleados');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Empleados');
-    expect(screen.getByText('Miguel Gonzalez')).toBeInTheDocument();
+    expect(screen.getByText('Miguel Goncalves')).toBeInTheDocument();
   });
 
   it('muestra 404 en rutas desconocidas', () => {

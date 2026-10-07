@@ -16,4 +16,5 @@ Bandeja de avisos, cola y worker de correos, recordatorios, dashboard y reportes
 | Entrega           | Alcance                                                                                            |
 | ----------------- | -------------------------------------------------------------------------------------------------- |
 | v1.0 MVP (6 oct.) | Bandeja de avisos, correos asíncronos con reintentos, dashboard (RF-NOT-01 a RF-NOT-06, RF-REP-01) |
-| Iteración 2       | Reglas por empresa, reportes exportables, recordatorios (RF-NOT-07, RF-NOT-08, RF-REP-02)          |
+| v2.0 (3 nov.)     | Reglas por empresa y reportes exportables (RF-NOT-07, RF-REP-02)                                   |
+| Posterior         | Recordatorios de pendientes (RF-NOT-08), fecha por definir                                         |

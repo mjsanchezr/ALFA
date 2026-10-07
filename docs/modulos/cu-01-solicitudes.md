@@ -1,6 +1,6 @@
 # CU-01 Gestión de solicitudes de anticipo
 
-**Responsable:** Mario Sánchez · **Revisión cruzada:** CU-03 Empleados (Miguel Gonzalez)
+**Responsable:** Mario Sánchez · **Revisión cruzada:** CU-03 Empleados (Miguel Goncalves)
 **Estado:** MVP implementado (v1.0, entrega del 6 de octubre de 2026)
 
 Este documento explica qué hace el módulo, cómo está construido y cómo usarlo desde los
@@ -26,8 +26,9 @@ Reglas de negocio aplicadas: **RN-03** (monto disponible), **RN-04** (ajuste en 
 presupuesto), **RN-08** (solo RRHH decide; rechazo con motivo), **RN-09** (ALFA no paga:
 instrucción y confirmación) y **RN-13** (aislamiento por empresa).
 
-Queda para la **iteración 2**: reembolso por jornada extendida (RF-SOL-10) y viáticos
-(RF-SOL-11). Hasta entonces esos tipos responden `422 TIPO_NO_DISPONIBLE`.
+Queda para la **iteración 2** (3 de noviembre): reembolso por jornada extendida (RF-SOL-10).
+Los viáticos (RF-SOL-11) pasan a una entrega posterior. Hasta entonces esos tipos responden
+`422 TIPO_NO_DISPONIBLE`.
 
 ## 2. El recorrido de una solicitud
 
@@ -86,6 +87,9 @@ Todo ocurre en **una transacción**. La solicitud nunca queda en `ENVIADA`.
   - **Pagado y comprometido:** CU-01 los calcula **en vivo** desde sus propias solicitudes,
     dentro de la transacción. Así el disponible nunca está desactualizado ni se cuenta dos veces.
 - **Comprometido** = suma del aprobable en `EN_REVISION`, `APROBADA` y `PAGO_INSTRUIDO`.
+- **Las fechas son días de Caracas** (UTC-4): la fecha de pago por defecto, su validación contra
+  la fecha de emisión y los filtros `desde`/`hasta` usan `hoyEnCaracas()`. Comparar en UTC
+  rechazaba pagos válidos entre las 8 p. m. y la medianoche.
 - **Al aprobar** se vuelve a verificar: si el disponible bajó desde el envío (por ejemplo, RRHH
   corrigió el salario), responde `422 SALDO_INSUFICIENTE` y la solicitud no se aprueba.
 
@@ -124,6 +128,11 @@ implementado sobre PostgreSQL en `ServicioSolicitudesPg` y registrado en `depend
 | -------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------- |
 | `montosPorEmpleado(empresaId, empleadoId, tipoId)` | CU-03, para calcular el saldo disponible | `{ pagado, comprometido }` en string decimal         |
 | `obtenerSolicitud(empresaId, solicitudId)`         | CU-04, para armar el texto de sus avisos | La solicitud o `null` (siempre dentro de la empresa) |
+| `resumenPorEstadoYTipo(empresaId)`                 | CU-04, para el dashboard (RF-REP-01)     | `{ porEstado, porTipo }` con `cantidad` y `monto`    |
+
+En el resumen, el `monto` de cada grupo es la suma del aprobable (o del solicitado si aún no
+hay ajuste), como string decimal. El `empresaId` siempre debe salir del token
+(`empresaDelUsuario`), nunca de un parámetro de la URL.
 
 **Eventos que publica** en el bus (los consume CU-04):
 
