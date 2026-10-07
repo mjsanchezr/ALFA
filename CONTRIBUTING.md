@@ -8,7 +8,7 @@ basta con la [chuleta](#chuleta) del final.
 ## 1. Las ramas
 
 ```
-main ─────────●─────────────────●──────────  solo entregas: v1.0, v2.0, v3.0
+main ─────────●─────────────────●──────────  solo entregas: v1.0 (MVP), v2.0
                \               /
 develop ────●───●───●───●───●───●──────────  integración: aquí llega todo
              \     /     \     /
@@ -17,7 +17,7 @@ feature/...   ●───●       ●───●              una rama por hi
 
 | Rama                                        | Para qué                                        | Quién fusiona                                                                    | Cómo llega el código                      |
 | ------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- |
-| `main`                                      | Versiones entregadas (v1.0, v2.0, v3.0)         | **Solo Mario Sánchez** (Product Owner)                                           | PR desde `develop` (o `hotfix/*`)         |
+| `main`                                      | Versiones entregadas (v1.0 MVP, v2.0)           | **Solo Mario Sánchez** (Product Owner)                                           | PR desde `develop` (o `hotfix/*`)         |
 | `develop`                                   | Integración de todo el equipo                   | Cualquiera, con 1 aprobación y CI en verde (el PO puede fusionar sin aprobación) | PR desde tu rama de historia              |
 | `feature/*`                                 | Una historia de usuario                         | —                                                                                | Tus commits                               |
 | `fix/*`                                     | Corrección de un error encontrado en develop    | —                                                                                | Tus commits                               |

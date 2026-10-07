@@ -1,6 +1,6 @@
 # CU-03 Gestión de empleados
 
-**Responsable:** Miguel Gonzalez · **Revisión cruzada:** CU-01 Solicitudes
+**Responsable:** Miguel Goncalves · **Revisión cruzada:** CU-01 Solicitudes
 
 Empleados, importación CSV, cálculo de garantía y saldo disponible. Dueño de `empleado` y
 `saldo_disponible`.
@@ -12,8 +12,7 @@ Empleados, importación CSV, cálculo de garantía y saldo disponible. Dueño de
 - Formato del CSV de importación: `cedula,nombre,area,cargo,salario_integral,fecha_ingreso`
   (`npm run datos -w backend -- --perfil demo --solo-csv` genera ejemplos).
 
-| Sprint | Alcance                                                                              |
-| ------ | ------------------------------------------------------------------------------------ |
-| 1      | Registro, modificación, desactivación y consulta de empleados (RF-EML-01, RF-EML-04) |
-| 2      | Cálculo de garantía y saldo disponible (RF-EML-02, RF-EML-03)                        |
-| 4      | Importación CSV y recálculo de saldos (RF-EML-05, RF-EML-06)                         |
+| Entrega           | Alcance                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| v1.0 MVP (6 oct.) | Registro, modificación, desactivación y consulta de empleados; cálculo de garantía y saldo disponible (RF-EML-01 a RF-EML-04) |
+| v2.0 (3 nov.)     | Importación CSV y recálculo de saldos (RF-EML-05, RF-EML-06)                                                                  |

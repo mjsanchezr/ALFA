@@ -54,10 +54,10 @@ puede cuestionarlas en la revisión del sprint; si se cambian, se cambian por PR
 | D-13 | Almacén de soportes local con **MinIO** (compatible con S3) y correo local con **Mailpit**                                                                                                                                                                                                                                                | "S3 o equivalente" (sección 11.4) sin cuentas en la nube; los correos se ven en el navegador                      |
 | D-14 | Mock HTTP con **Prism** generado desde el OpenAPI                                                                                                                                                                                                                                                                                         | El mock nunca se desactualiza respecto al contrato                                                                |
 
-## Pendiente para el inicio del Sprint 1
+## Pendiente al cierre del Sprint 0
 
-- [ ] Cada integrante acepta la invitación al repositorio (rol **Write**, no Admin).
-- [ ] Completar `.github/CODEOWNERS` con los usuarios de GitHub de cada responsable.
-- [ ] Verificar RN-01, RN-02 y RN-06 contra el texto oficial de la LOTTT (nota legal de la sección 5).
-- [ ] Confirmar con la empresa de validación el estándar ISO de su política de datos.
-- [ ] Planificación del Sprint 1: autenticación y roles, empresas, empleados, solicitud en borrador.
+- [x] Cada integrante acepta la invitación al repositorio (rol **Write**, no Admin).
+- [x] Completar `.github/CODEOWNERS` con los usuarios de GitHub de cada responsable (#20).
+- [ ] Verificar RN-01, RN-02 y RN-06 contra el texto oficial de la LOTTT (nota legal de la sección 5, issue #7).
+- [ ] Confirmar con la empresa de validación el estándar ISO de su política de datos (issue #8).
+- [x] Planificación del sprint siguiente: ver [sprint-1-mvp.md](sprint-1-mvp.md).
