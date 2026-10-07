@@ -73,6 +73,12 @@ describe('mocks de los módulos (contratos del Sprint 0)', () => {
       ).toBeNull();
     });
 
+    it('lista los tipos de anticipo de la empresa y ninguno de otra', async () => {
+      const tipos = await deps.empresas.listarTiposAnticipo(IDS.empresaGrande);
+      expect(tipos.map((t) => t.id)).toEqual([IDS.tipoPrestacionesGrande]);
+      expect(await deps.empresas.listarTiposAnticipo('no-existe')).toEqual([]);
+    });
+
     it('lista usuarios por rol, reglas por evento y registra auditoría', async () => {
       const empresas = deps.empresas as ServicioEmpresasMock;
       expect(
