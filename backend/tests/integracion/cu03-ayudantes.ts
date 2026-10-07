@@ -134,6 +134,7 @@ export function appCu03(pool: Pool, ahora: () => Date = () => new Date()) {
     return {
       get: (url: string) => request(app).get(`/api${url}`).set(auth),
       post: (url: string, body?: object) => request(app).post(`/api${url}`).set(auth).send(body),
+      put: (url: string, body?: object) => request(app).put(`/api${url}`).set(auth).send(body),
       patch: (url: string, body?: object) => request(app).patch(`/api${url}`).set(auth).send(body),
       delete: (url: string) => request(app).delete(`/api${url}`).set(auth),
       subir: (url: string, tipo: string, archivo: Buffer, nombre = 'presupuesto.pdf') =>

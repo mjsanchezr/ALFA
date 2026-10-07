@@ -78,7 +78,7 @@ export async function guardarSaldo(c: Consultor, datos: DatosSaldo): Promise<Sal
 const turnos = new Map<string, Promise<void>>();
 
 /** En el MVP solo el anticipo de prestaciones tiene saldo (RN-01 a RN-03). */
-const tieneSaldo = (tipo: TipoDeAnticipo) => tipo.codigo === 'PRESTACIONES';
+export const tieneSaldo = (tipo: TipoDeAnticipo) => tipo.codigo === 'PRESTACIONES';
 
 /**
  * Implementación real del contrato de CU-03 sobre PostgreSQL.
