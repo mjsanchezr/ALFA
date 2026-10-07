@@ -1,20 +1,8 @@
 import { Router } from 'express';
-import type { Pool } from 'pg';
+import type { CodigoTipoAnticipo, EstadoSolicitud, Monto } from '@alfa/shared';
+import type { Dependencias } from '../../dependencias';
 import { noImplementado } from '../../shared/http/errores';
-import { requerirRol } from '../../shared/middleware/autenticacion';
-import type { RespuestaDashboard } from './contrato';
-
-// Interfaz independiente sin extender Express.Request para evitar conflicto de tipos (TS2430)
-interface RequestCustom {
-  empresa_id?: string;
-  usuario?: {
-    empresaId?: string;
-  };
-}
-
-interface BaseDatosCliente {
-  query: (text: string, params?: unknown[]) => Promise<unknown>;
-}
+import { empresaDelUsuario, requerirRol } from '../../shared/middleware/autenticacion';
 
 const pendiente = noImplementado('CU-04 Notificaciones');
 
@@ -26,73 +14,39 @@ export function crearRutasNotificaciones(): Router {
   return r;
 }
 
+/** Respuesta del dashboard (RF-REP-01); coincide con el esquema Dashboard de openapi.yaml. */
+interface Dashboard {
+  porEstado: { estado: EstadoSolicitud; cantidad: number; monto: Monto }[];
+  porTipo: { codigo: CodigoTipoAnticipo; cantidad: number; monto: Monto }[];
+}
+
 /** Dashboard y reportes (RF-REP-01, RF-REP-02). */
-export function crearRutasReportes(db?: Pool | BaseDatosCliente): Router {
+export function crearRutasReportes(deps: Dependencias): Router {
   const r = Router();
   const lectores = requerirRol('ADMIN_RRHH', 'FINANZAS');
 
-  r.get('/dashboard', lectores, async (req, res, next) => {
-    try {
-      const reqAuth = req as unknown as RequestCustom;
-      const empresaId =
-        (req.query.empresaId as string) || reqAuth.empresa_id || reqAuth.usuario?.empresaId;
+  // RF-REP-01: conteos y montos por estado y por tipo, solo de la empresa del usuario (RN-13).
+  r.get('/dashboard', lectores, async (req, res) => {
+    const empresaId = empresaDelUsuario(req.usuario!);
+    const resumen = await deps.solicitudes.resumenPorEstadoYTipo(empresaId);
 
-      if (!empresaId) {
-        res.status(400).json({ error: 'El parámetro empresaId es requerido' });
-        return;
-      }
+    // Los tipos son datos de CU-02: se traduce cada tipoId a su código por el contrato.
+    const porTipo = await Promise.all(
+      resumen.porTipo.map(async (t) => {
+        const tipo = await deps.empresas.obtenerTipoAnticipo(empresaId, t.tipoId);
+        return tipo ? { codigo: tipo.codigo, cantidad: t.cantidad, monto: t.monto } : null;
+      }),
+    );
 
-      // Respuesta de contingencia si no hay instancia de base de datos inyectada
-      if (!db || typeof db.query !== 'function') {
-        const mockRespuesta: RespuestaDashboard = {
-          porEstado: [
-            { estado: 'EN_REVISION', cantidad: 3, montoTotal: 1500 },
-            { estado: 'APROBADA', cantidad: 8, montoTotal: 4200 },
-          ],
-          porTipo: [
-            { tipo: 'ANTICIPO_SUELDO', cantidad: 7, montoTotal: 3500 },
-            { tipo: 'GASTO_MEDICO', cantidad: 4, montoTotal: 2200 },
-          ],
-        };
-        res.json(mockRespuesta);
-        return;
-      }
-
-      // Métricas agrupadas por estado
-      const resEstado = (await db.query(
-        `SELECT estado, COUNT(*)::int AS cantidad, COALESCE(SUM(monto), 0)::float AS "montoTotal"
-         FROM solicitudes
-         WHERE empresa_id = $1
-         GROUP BY estado`,
-        [empresaId],
-      )) as { rows?: unknown[] } | unknown[];
-
-      // Métricas agrupadas por tipo
-      const resTipo = (await db.query(
-        `SELECT tipo, COUNT(*)::int AS cantidad, COALESCE(SUM(monto), 0)::float AS "montoTotal"
-         FROM solicitudes
-         WHERE empresa_id = $1
-         GROUP BY tipo`,
-        [empresaId],
-      )) as { rows?: unknown[] } | unknown[];
-
-      const porEstadoRows = Array.isArray(resEstado)
-        ? resEstado
-        : (resEstado as { rows?: unknown[] })?.rows || [];
-
-      const porTipoRows = Array.isArray(resTipo)
-        ? resTipo
-        : (resTipo as { rows?: unknown[] })?.rows || [];
-
-      const respuesta: RespuestaDashboard = {
-        porEstado: porEstadoRows as RespuestaDashboard['porEstado'],
-        porTipo: porTipoRows as RespuestaDashboard['porTipo'],
-      };
-
-      res.json(respuesta);
-    } catch (error) {
-      next(error);
-    }
+    const dashboard: Dashboard = {
+      porEstado: resumen.porEstado.map((e) => ({
+        estado: e.estado,
+        cantidad: e.cantidad,
+        monto: e.monto,
+      })),
+      porTipo: porTipo.filter((t): t is NonNullable<typeof t> => t !== null),
+    };
+    res.json(dashboard);
   });
 
   r.get('/anticipos', lectores, pendiente);

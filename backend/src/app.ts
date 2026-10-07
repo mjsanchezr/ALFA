@@ -101,7 +101,7 @@ export function crearApp(
   api.use('/empleados', crearRutasEmpleados());
   api.use('/solicitudes', crearRutasSolicitudes(cu01));
   api.use('/notificaciones', crearRutasNotificaciones());
-  api.use('/reportes', crearRutasReportes());
+  api.use('/reportes', crearRutasReportes(deps));
 
   app.use('/api', api);
   app.use(rutaNoEncontrada);

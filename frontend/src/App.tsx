@@ -33,13 +33,14 @@ export function App() {
               ) : m.codigo === 'CU-01' ? (
                 <Solicitudes />
               ) : m.codigo === 'CU-04' ? (
-                <DashboardReportes empresaId="EMP-01" />
+                <DashboardReportes />
               ) : (
                 <ModuloPendiente modulo={m} />
               )
             }
           />
         ))}
+        <Route path="reportes" element={<DashboardReportes />} />
         <Route path="solicitudes/nueva" element={<NuevaSolicitud />} />
         <Route path="solicitudes/:id" element={<DetalleSolicitud />} />
         <Route path="*" element={<NoEncontrado />} />

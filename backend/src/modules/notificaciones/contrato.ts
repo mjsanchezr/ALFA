@@ -21,20 +21,3 @@ export interface TrabajoCorreo {
   cuerpo: string;
   evento: EventoSolicitud['evento'];
 }
-
-export interface MetricaEstado {
-  estado: string;
-  cantidad: number;
-  montoTotal: number;
-}
-
-export interface MetricaTipo {
-  tipo: string;
-  cantidad: number;
-  montoTotal: number;
-}
-
-export interface RespuestaDashboard {
-  porEstado: MetricaEstado[];
-  porTipo: MetricaTipo[];
-}

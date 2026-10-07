@@ -1,0 +1,31 @@
+/* CU-04 Dashboard de solicitudes (RF-REP-01). */
+
+.dashboard-total {
+  align-self: center;
+  background: var(--color-primario-suave);
+  color: var(--color-primario);
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dashboard-tablas {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  grid-template-columns: 1fr;
+}
+
+/* Dos columnas en pantallas anchas; una sola desde 360 px (RNF-07). */
+@media (min-width: 720px) {
+  .dashboard-tablas {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.dashboard-tablas h2 {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}

@@ -1,111 +1,140 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { ETIQUETA_ESTADO } from '@alfa/shared';
+import { ErrorDeApi } from '../../api/cliente';
+import { obtenerDashboard, type Dashboard } from '../../api/reportes';
+import { formatoMonto } from '../solicitudes/formato';
+import { useSesion } from '../empresas/useSesion';
+import '../empresas/empresas.css';
+import '../solicitudes/solicitudes.css';
+import './dashboard.css';
 
-// Tipos definidos localmente en el frontend
-export interface MetricaEstado {
-  estado: string;
-  cantidad: number;
-  montoTotal: number;
-}
+/** El dashboard es para RRHH y Finanzas (matriz de impacto, sección 7.1). */
+const ROLES_DASHBOARD: readonly string[] = ['ADMIN_RRHH', 'FINANZAS'];
 
-export interface MetricaTipo {
-  tipo: string;
-  cantidad: number;
-  montoTotal: number;
-}
-
-export interface RespuestaDashboard {
-  porEstado: MetricaEstado[];
-  porTipo: MetricaTipo[];
-}
-
-interface DashboardReportesProps {
-  empresaId?: string;
-}
-
-export const DashboardReportes: React.FC<DashboardReportesProps> = ({ empresaId = 'EMP-01' }) => {
-  const [data, setData] = useState<RespuestaDashboard | null>(null);
-  const [cargando, setCargando] = useState<boolean>(true);
+/** CU-04 RF-REP-01: conteos y montos de solicitudes por estado y por tipo. */
+export function DashboardReportes() {
+  const usuario = useSesion();
+  const [datos, setDatos] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const puedeVer = usuario ? ROLES_DASHBOARD.includes(usuario.rol) : false;
 
   useEffect(() => {
-    fetch(`/api/reportes/dashboard?empresaId=${empresaId}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Error al cargar datos');
-        return res.json();
+    if (!puedeVer) return;
+    let activo = true;
+    obtenerDashboard()
+      .then((d) => {
+        if (activo) {
+          setDatos(d);
+          setError(null);
+        }
       })
-      .then((d: RespuestaDashboard) => {
-        setData(d);
-        setCargando(false);
-      })
-      .catch((err: Error) => {
-        setError(err.message);
-        setCargando(false);
+      .catch((err: unknown) => {
+        if (activo) setError(err instanceof ErrorDeApi ? err.message : 'No se pudo cargar');
       });
-  }, [empresaId]);
+    return () => {
+      activo = false;
+    };
+  }, [puedeVer]);
 
-  if (cargando) return <div>Cargando dashboard...</div>;
-  if (error) return <div>Error: {error}</div>;
+  if (!usuario) {
+    return (
+      <section className="modulo">
+        <span className="etiqueta">CU-04</span>
+        <h1>Dashboard de solicitudes</h1>
+        <p>
+          <Link to="/ingresar">Inicia sesión</Link> para ver el dashboard.
+        </p>
+      </section>
+    );
+  }
+  if (!puedeVer) {
+    return (
+      <section className="modulo">
+        <span className="etiqueta">CU-04</span>
+        <h1>Dashboard de solicitudes</h1>
+        <p>El dashboard es para RRHH y Finanzas: esta sección no aplica a tu rol.</p>
+      </section>
+    );
+  }
 
-  const totalSolicitudes =
-    data?.porEstado.reduce((acc: number, curr: MetricaEstado) => acc + curr.cantidad, 0) || 0;
-  const totalMonto =
-    data?.porEstado.reduce((acc: number, curr: MetricaEstado) => acc + curr.montoTotal, 0) || 0;
+  const totalSolicitudes = datos ? datos.porEstado.reduce((n, e) => n + e.cantidad, 0) : 0;
 
   return (
-    <div style={{ padding: '20px' }}>
-      <h1>Dashboard de Solicitudes</h1>
-      <div style={{ display: 'flex', gap: '20px', marginBottom: '20px' }}>
-        <div style={{ padding: '15px', border: '1px solid #ccc', borderRadius: '8px' }}>
-          <h3>Total Solicitudes</h3>
-          <p>{totalSolicitudes}</p>
+    <section className="modulo">
+      <div className="encabezado-modulo">
+        <div>
+          <span className="etiqueta">CU-04</span>
+          <h1>Dashboard de solicitudes</h1>
         </div>
-        <div style={{ padding: '15px', border: '1px solid #ccc', borderRadius: '8px' }}>
-          <h3>Monto Acumulado</h3>
-          <p>${totalMonto.toLocaleString()}</p>
-        </div>
+        {datos && (
+          <span className="dashboard-total" aria-label={`${totalSolicitudes} solicitudes`}>
+            {totalSolicitudes} solicitudes
+          </span>
+        )}
       </div>
 
-      <h2>Desglose por Estado</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Estado</th>
-            <th>Cantidad</th>
-            <th>Monto Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data?.porEstado.map((item: MetricaEstado) => (
-            <tr key={item.estado}>
-              <td>{item.estado}</td>
-              <td>{item.cantidad}</td>
-              <td>${item.montoTotal.toLocaleString()}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {error && (
+        <p className="mensaje-error" role="alert">
+          {error}
+        </p>
+      )}
 
-      <h2>Desglose por Tipo</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Tipo</th>
-            <th>Cantidad</th>
-            <th>Monto Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data?.porTipo.map((item: MetricaTipo) => (
-            <tr key={item.tipo}>
-              <td>{item.tipo}</td>
-              <td>{item.cantidad}</td>
-              <td>${item.montoTotal.toLocaleString()}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+      {datos && (
+        <div className="dashboard-tablas">
+          <section aria-labelledby="dash-estado">
+            <h2 id="dash-estado">Por estado</h2>
+            {datos.porEstado.length === 0 ? (
+              <p>Sin solicitudes todavía.</p>
+            ) : (
+              <table className="tabla">
+                <thead>
+                  <tr>
+                    <th>Estado</th>
+                    <th>Cantidad</th>
+                    <th>Monto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {datos.porEstado.map((e) => (
+                    <tr key={e.estado}>
+                      <td>{ETIQUETA_ESTADO[e.estado] ?? e.estado}</td>
+                      <td>{e.cantidad}</td>
+                      <td className="monto">{formatoMonto(e.monto)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+
+          <section aria-labelledby="dash-tipo">
+            <h2 id="dash-tipo">Por tipo</h2>
+            {datos.porTipo.length === 0 ? (
+              <p>Sin solicitudes todavía.</p>
+            ) : (
+              <table className="tabla">
+                <thead>
+                  <tr>
+                    <th>Tipo</th>
+                    <th>Cantidad</th>
+                    <th>Monto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {datos.porTipo.map((t) => (
+                    <tr key={t.codigo}>
+                      <td>{t.codigo}</td>
+                      <td>{t.cantidad}</td>
+                      <td className="monto">{formatoMonto(t.monto)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        </div>
+      )}
+    </section>
   );
-};
-
-export default DashboardReportes;
+}
