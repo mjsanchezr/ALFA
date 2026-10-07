@@ -38,7 +38,11 @@ async function main(): Promise<void> {
 
   // `retryCount` ya viene en el trabajo (no requiere includeMetadata). Con lotes de 1,
   // si el envío falla solo se reintenta ese correo y no los de otros destinatarios.
-  await boss.work<TrabajoCorreo>(COLA_CORREOS, { batchSize: 1 }, async (trabajos) => {
+  // Rendimiento (RNF-10: el 99% de los avisos en menos de 5 minutos): con un solo trabajador y
+  // sondeo cada 2 s salían unos 30 correos por minuto; cuatro trabajadores con sondeo de 1 s
+  // sacan unos 240 por minuto, sin que dos trabajadores tomen el mismo correo.
+  const opcionesTrabajador = { batchSize: 1, localConcurrency: 4, pollingIntervalSeconds: 1 };
+  await boss.work<TrabajoCorreo>(COLA_CORREOS, opcionesTrabajador, async (trabajos) => {
     for (const { data, retryCount } of trabajos) {
       await procesarCorreo(
         { data, retryCount },
