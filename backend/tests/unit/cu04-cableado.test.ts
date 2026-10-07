@@ -1,7 +1,13 @@
 import request from 'supertest';
+import { crearApp } from '../../src/app';
 import { crearDependencias } from '../../src/dependencias';
-import { ServicioNotificacionesPg } from '../../src/modules/notificaciones';
-import { appDePrueba, tokenPara } from '../ayudantes';
+import { ServicioEmpresasMock } from '../../src/modules/empresas';
+import {
+  ServicioNotificacionesMock,
+  ServicioNotificacionesPg,
+} from '../../src/modules/notificaciones';
+import { ServicioSolicitudesMock } from '../../src/modules/solicitudes';
+import { appDePrueba, env, tokenPara } from '../ayudantes';
 
 describe('CU-04 cableado en la aplicación', () => {
   it('dependencias.ts registra el servicio real, no el mock', () => {
@@ -21,9 +27,40 @@ describe('CU-04 cableado en la aplicación', () => {
     expect((await request(appDePrueba()).get('/api/notificaciones')).status).toBe(401);
   });
 
-  it('el dashboard sigue pendiente (otro paquete): responde 501 con su pendiente', async () => {
-    const r = await request(appDePrueba())
+  it('el dashboard ya no es el 501 del esqueleto: app.ts entrega las dependencias a las rutas', async () => {
+    // Con los mocks de CU-01 y CU-02 no hace falta base de datos: solo se comprueba el cableado.
+    const deps = crearDependencias({
+      empresas: new ServicioEmpresasMock(),
+      solicitudes: new ServicioSolicitudesMock(),
+      notificaciones: new ServicioNotificacionesMock(),
+    });
+    const r = await request(crearApp(env, deps))
       .get('/api/reportes/dashboard')
+      .set('Authorization', `Bearer ${tokenPara('ADMIN_RRHH')}`);
+    expect(r.status).toBe(200);
+    // El tipo viene como id desde CU-01 y se traduce a su código con el contrato de CU-02.
+    expect(r.body.porTipo).toEqual([{ codigo: 'PRESTACIONES', cantidad: 6, monto: '3300.00' }]);
+    expect(r.body.porEstado.map((f: { estado: string }) => f.estado)).toEqual([
+      'EN_REVISION',
+      'PAGO_INSTRUIDO',
+      'PAGADA',
+    ]);
+  });
+
+  it('el dashboard exige sesión y el rol de RRHH o Finanzas', async () => {
+    const app = appDePrueba();
+    expect((await request(app).get('/api/reportes/dashboard')).status).toBe(401);
+    for (const rol of ['EMPLEADO', 'TESORERIA', 'ADMIN_PLATAFORMA'] as const) {
+      const r = await request(app)
+        .get('/api/reportes/dashboard')
+        .set('Authorization', `Bearer ${tokenPara(rol)}`);
+      expect([rol, r.status, r.body.codigo]).toEqual([rol, 403, 'ACCESO_DENEGADO']);
+    }
+  });
+
+  it('los reportes de anticipos siguen pendientes (iteración 2): responden 501', async () => {
+    const r = await request(appDePrueba())
+      .get('/api/reportes/anticipos?agrupar=total')
       .set('Authorization', `Bearer ${tokenPara('ADMIN_RRHH')}`);
     expect(r.status).toBe(501);
     expect(r.body.codigo).toBe('NO_IMPLEMENTADO');
