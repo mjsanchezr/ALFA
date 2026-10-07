@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Pencil, UserX, Wallet } from 'lucide-react';
 import type { Empleado, Paginado } from '@alfa/shared';
 import { ErrorDeApi } from '../../api/cliente';
 import { desactivarEmpleado, listarEmpleados } from '../../api/empleados';
@@ -352,9 +353,11 @@ export function GestionEmpleados() {
                           type="button"
                           className="boton boton-secundario"
                           aria-label={`Ver saldo de ${e.nombre}`}
+                          title="Ver saldo"
                           onClick={() => setPanel({ tipo: 'saldo', empleado: e })}
                         >
-                          Ver saldo
+                          <Wallet size={16} aria-hidden="true" />
+                          <span className="texto-accion">Ver saldo</span>
                         </button>
                         {e.activo && (
                           <>
@@ -362,25 +365,29 @@ export function GestionEmpleados() {
                               type="button"
                               className="boton boton-secundario"
                               aria-label={`Editar a ${e.nombre}`}
+                              title="Editar"
                               onClick={() => {
                                 setAviso(null);
                                 setErrorAccion(null);
                                 setPanel({ tipo: 'edicion', empleado: e });
                               }}
                             >
-                              Editar
+                              <Pencil size={16} aria-hidden="true" />
+                              <span className="texto-accion">Editar</span>
                             </button>
                             <button
                               type="button"
                               className="boton boton-secundario"
                               aria-label={`Desactivar a ${e.nombre}`}
+                              title="Desactivar"
                               onClick={() => {
                                 setAviso(null);
                                 setErrorAccion(null);
                                 setPanel({ tipo: 'desactivar', empleado: e });
                               }}
                             >
-                              Desactivar
+                              <UserX size={16} aria-hidden="true" />
+                              <span className="texto-accion">Desactivar</span>
                             </button>
                           </>
                         )}

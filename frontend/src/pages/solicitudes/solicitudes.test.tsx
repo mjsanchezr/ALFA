@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, vi } from 'vitest';
 import type { Rol, SolicitudDeAnticipo, Usuario } from '@alfa/shared';
@@ -96,10 +96,11 @@ describe('formato de montos', () => {
 });
 
 describe('CU-01 pantallas de solicitudes', () => {
-  it('sin sesión pide iniciar sesión', () => {
-    simularApi({});
+  it('sin sesión lleva al inicio de sesión', () => {
+    const llamadas = simularApi({});
     renderizar('/solicitudes');
-    expect(screen.getByRole('link', { name: 'Inicia sesión' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
+    expect(llamadas).toHaveLength(0);
   });
 
   it('el empleado ve su historial y el botón de nueva solicitud', async () => {
@@ -117,10 +118,9 @@ describe('CU-01 pantallas de solicitudes', () => {
     renderizar('/solicitudes');
     expect(await screen.findByText('En revisión', { selector: '.estado' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Mis solicitudes' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Nueva solicitud' })).toHaveAttribute(
-      'href',
-      '/solicitudes/nueva',
-    );
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Nueva solicitud' }),
+    ).toHaveAttribute('href', '/solicitudes/nueva');
     expect(screen.getByText('Bs. 750,00')).toBeInTheDocument();
     expect(screen.queryByText(/Ana Pérez/)).not.toBeInTheDocument();
   });

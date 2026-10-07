@@ -86,7 +86,7 @@ export function UsuariosEmpresa({
       )}
 
       <div className="tabla-contenedor">
-        <table className="tabla">
+        <table className="tabla tabla-apilable">
           <thead>
             <tr>
               <th>Correo</th>
@@ -98,8 +98,8 @@ export function UsuariosEmpresa({
           <tbody>
             {usuarios.map((u) => (
               <tr key={u.id}>
-                <td>{u.email}</td>
-                <td>
+                <td data-etiqueta="Correo">{u.email}</td>
+                <td data-etiqueta="Rol">
                   {u.rol === 'EMPLEADO' || u.id === usuarioActualId ? (
                     etiquetas[u.rol]
                   ) : (
@@ -116,7 +116,7 @@ export function UsuariosEmpresa({
                     </select>
                   )}
                 </td>
-                <td>{u.activo ? 'Activo' : 'Inactivo'}</td>
+                <td data-etiqueta="Estado">{u.activo ? 'Activo' : 'Inactivo'}</td>
                 <td>
                   {u.id !== usuarioActualId && (
                     <button

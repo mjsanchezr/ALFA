@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
+import type { Rol, Usuario } from '@alfa/shared';
 import { App } from './App';
-import { MODULOS } from './modulos';
-import { ModuloPendiente } from './pages/ModuloPendiente';
+import { cerrarSesion, usuarioEnSesion } from './api/auth';
+import { MENU_POR_ROL, inicioDeRol } from './components/navegacion';
 
 function renderizar(ruta = '/') {
   return render(
@@ -13,43 +15,143 @@ function renderizar(ruta = '/') {
   );
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
+function iniciarSesionComo(rol: Rol) {
+  const usuario: Usuario = {
+    id: 'u1',
+    empresaId: rol === 'ADMIN_PLATAFORMA' ? null : 'e1',
+    empleadoId: rol === 'EMPLEADO' ? 'emp1' : null,
+    email: 'ana.perez@industrias.demo',
+    rol,
+    activo: true,
+  };
+  sessionStorage.setItem('alfa.token', 'token-de-prueba');
+  sessionStorage.setItem('alfa.usuario', JSON.stringify(usuario));
+}
+
+beforeEach(() => {
+  // Las pantallas piden sus datos al montarse; aquí solo importa el armazón.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            datos: [],
+            total: 0,
+            pagina: 1,
+            tamanoPagina: 20,
+            noLeidas: 0,
+            porEstado: [],
+            porTipo: [],
+          }),
+          { status: 200 },
+        ),
+    ),
+  );
 });
 
-describe('App', () => {
-  it('muestra la propuesta de valor y los cuatro módulos', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(new Response(JSON.stringify({ estado: 'ok' }))),
-    );
-    renderizar();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/sin esperar semanas/);
-    for (const codigo of ['CU-01', 'CU-02', 'CU-03', 'CU-04']) {
-      expect(screen.getByText(codigo)).toBeInTheDocument();
+afterEach(() => {
+  vi.unstubAllGlobals();
+  cerrarSesion();
+});
+
+const menu = () => within(screen.getByRole('navigation', { name: 'Módulos' }));
+
+describe('App: entrada única y navegación por rol', () => {
+  it('sin sesión, la raíz abre el inicio de sesión con el logo', () => {
+    renderizar('/');
+    expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Correo')).toBeInTheDocument();
+    expect(screen.getAllByText('ALFA').length).toBeGreaterThan(0);
+  });
+
+  it('sin sesión, cualquier pantalla lleva al inicio de sesión', () => {
+    renderizar('/reportes');
+    expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
+  });
+
+  it('el botón del ojo muestra y oculta la contraseña', async () => {
+    renderizar('/ingresar');
+    const clave = screen.getByLabelText('Contraseña');
+    expect(clave).toHaveAttribute('type', 'password');
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar la clave' }));
+    expect(clave).toHaveAttribute('type', 'text');
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar la clave' }));
+    expect(clave).toHaveAttribute('type', 'password');
+  });
+
+  it.each([
+    ['EMPLEADO', 'Mis solicitudes'],
+    ['ADMIN_RRHH', 'Bandeja de RRHH'],
+    ['FINANZAS', 'Dashboard de solicitudes'],
+    ['ADMIN_PLATAFORMA', 'Empresas cliente'],
+  ] as const)('con sesión, %s abre su pantalla principal', async (rol, titulo) => {
+    iniciarSesionComo(rol);
+    renderizar('/');
+    expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeInTheDocument();
+    expect(inicioDeRol(rol)).toBe(MENU_POR_ROL[rol][0].ruta);
+  });
+
+  it('con sesión, el formulario de ingreso lleva directo a la pantalla del rol', async () => {
+    iniciarSesionComo('EMPLEADO');
+    renderizar('/ingresar');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mis solicitudes' }),
+    ).toBeInTheDocument();
+  });
+
+  it('la barra lateral muestra solo lo que le toca a cada rol', () => {
+    iniciarSesionComo('EMPLEADO');
+    const { unmount } = renderizar('/solicitudes');
+    for (const titulo of ['Mis solicitudes', 'Nueva solicitud', 'Mi información', 'Avisos']) {
+      expect(menu().getByRole('link', { name: titulo })).toBeInTheDocument();
     }
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('API conectada'));
+    expect(menu().queryByRole('link', { name: 'Empleados' })).not.toBeInTheDocument();
+    expect(menu().queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
+    expect(menu().getByRole('link', { name: 'Mis solicitudes' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    unmount();
+    cerrarSesion();
+
+    iniciarSesionComo('TESORERIA');
+    renderizar('/solicitudes');
+    expect(
+      menu()
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Pagos', 'Avisos']);
   });
 
-  it('indica cuando la API no está disponible', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('sin red')));
-    renderizar();
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('API no disponible'));
+  it('el detalle de una solicitud marca "Solicitudes" como activo en el menú', () => {
+    iniciarSesionComo('ADMIN_RRHH');
+    renderizar('/solicitudes/abc');
+    expect(menu().getByRole('link', { name: 'Solicitudes' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
-  it('la pantalla provisional de un módulo muestra su responsable', () => {
-    // Cada módulo reemplaza su pantalla provisional al implementarse: se prueba el componente
-    // y no una ruta, que deja de ser provisional cuando su responsable entrega.
-    const modulo = MODULOS.find((m) => m.codigo === 'CU-04')!;
-    render(<ModuloPendiente modulo={modulo} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(modulo.titulo);
-    expect(screen.getByText(modulo.responsable)).toBeInTheDocument();
-  });
-
-  it('la ruta de Empleados abre la pantalla de CU-03 (sin sesión, invita a ingresar)', () => {
+  it('el menú del celular se abre, se cierra con Escape y muestra al usuario', async () => {
+    iniciarSesionComo('ADMIN_RRHH');
     renderizar('/empleados');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Empleados');
-    expect(screen.getByRole('link', { name: 'Inicia sesión' })).toBeInTheDocument();
+    const abrir = screen.getByRole('button', { name: 'Abrir el menú' });
+    expect(abrir).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(abrir);
+    expect(abrir).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(abrir).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('ana.perez@industrias.demo')).toBeInTheDocument();
+    expect(screen.getByText('Administrador de RRHH')).toBeInTheDocument();
+  });
+
+  it('Salir cierra la sesión y vuelve al inicio de sesión', async () => {
+    iniciarSesionComo('FINANZAS');
+    renderizar('/reportes');
+    await userEvent.click(screen.getByRole('button', { name: 'Salir' }));
+    expect(usuarioEnSesion()).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 
   it('muestra 404 en rutas desconocidas', () => {
