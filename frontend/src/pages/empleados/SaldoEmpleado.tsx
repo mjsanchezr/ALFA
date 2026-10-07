@@ -7,6 +7,7 @@ import { formatoFecha, formatoMonto } from '../solicitudes/formato';
 import '../empresas/empresas.css';
 import '../solicitudes/solicitudes.css';
 import './empleados.css';
+import { useLatido } from '../../hooks/useLatido';
 
 interface Resultado {
   /** Para qué empleado es la respuesta: mientras no coincida con el pedido, se está cargando. */
@@ -34,6 +35,7 @@ export function SaldoEmpleado({
   propio?: boolean;
 }) {
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const latido = useLatido();
 
   useEffect(() => {
     let activo = true;
@@ -51,7 +53,7 @@ export function SaldoEmpleado({
     return () => {
       activo = false;
     };
-  }, [empleadoId, empresaId]);
+  }, [empleadoId, empresaId, latido]);
 
   if (resultado?.empleadoId !== empleadoId) {
     return (

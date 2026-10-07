@@ -7,6 +7,7 @@ import {
   modificarUsuario,
   type RolDeEmpresa,
 } from '../../api/empresas';
+import { useLatido } from '../../hooks/useLatido';
 
 const ROLES_DE_EMPRESA: RolDeEmpresa[] = ['ADMIN_RRHH', 'TESORERIA', 'FINANZAS', 'EMPLEADO'];
 
@@ -37,7 +38,8 @@ export function UsuariosEmpresa({
       .catch((err: unknown) => setError(mensajeDe(err)));
   }, [empresaId]);
 
-  useEffect(cargar, [cargar]);
+  const latido = useLatido();
+  useEffect(cargar, [cargar, latido]);
 
   async function crear(e: FormEvent) {
     e.preventDefault();

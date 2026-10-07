@@ -34,6 +34,7 @@ import {
 } from './formato';
 import '../empresas/empresas.css';
 import './solicitudes.css';
+import { useLatido } from '../../hooks/useLatido';
 
 type VistaPrevia = Pick<SolicitudConVistaPrevia, 'saldo' | 'montoAjustado'>;
 
@@ -71,9 +72,11 @@ export function DetalleSolicitud() {
       .catch((err: unknown) => setError(mensajeDe(err)));
   }, [id]);
 
+  // Se actualiza sola: si RRHH aprueba o Tesorería paga, el cambio aparece sin recargar.
+  const latido = useLatido();
   useEffect(() => {
     if (usuario) recargar();
-  }, [usuario, recargar]);
+  }, [usuario, recargar, latido]);
 
   /** Ejecuta una acción, muestra el resultado y actualiza la solicitud. */
   async function ejecutar(accion: () => Promise<Detalle | void>, exito?: string) {

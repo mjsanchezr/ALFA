@@ -7,6 +7,7 @@ import { useSesion } from '../empresas/useSesion';
 import { ListaSolicitudes } from './ListaSolicitudes';
 import '../empresas/empresas.css';
 import './solicitudes.css';
+import { useLatido } from '../../hooks/useLatido';
 
 interface Pestana {
   etiqueta: string;
@@ -54,6 +55,7 @@ export function Solicitudes() {
   const [datos, setDatos] = useState<Paginado<SolicitudDeAnticipo> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const estado = vista?.pestanas[pestana]?.estado;
+  const latido = useLatido();
 
   useEffect(() => {
     if (!vista) return;
@@ -71,7 +73,7 @@ export function Solicitudes() {
     return () => {
       activo = false;
     };
-  }, [vista, estado, pagina]);
+  }, [vista, estado, pagina, latido]);
 
   if (!usuario) {
     return (
