@@ -5,7 +5,7 @@ import type { EstadoSolicitud } from '@alfa/shared';
 import { crearApp } from '../../src/app';
 import { crearDependencias, type Dependencias } from '../../src/dependencias';
 import { ServicioEmpleadosPg } from '../../src/modules/empleados';
-import { ServicioEmpresasPg } from '../../src/modules/empresas';
+import { ServicioEmpresasPg, type ServicioEmpresas } from '../../src/modules/empresas';
 import { AlmacenMemoria, ServicioSolicitudesPg } from '../../src/modules/solicitudes';
 import { env } from '../ayudantes';
 import { correoFalso, tokenDe, type UsuarioPrueba } from './cu02-ayudantes';
@@ -116,11 +116,18 @@ export async function filasDeSaldo(pool: Pool, empleadoId: string) {
   return rows;
 }
 
-/** La API completa con CU-01, CU-02 y CU-03 reales, todos sobre `pool`. */
-export function appCu03(pool: Pool, ahora: () => Date = () => new Date()) {
+/**
+ * La API completa con CU-01, CU-02 y CU-03 reales, todos sobre `pool`. `empresas` permite
+ * reemplazar el servicio de CU-02 (por ejemplo, para probar que una auditoría caída revierte).
+ */
+export function appCu03(
+  pool: Pool,
+  ahora: () => Date = () => new Date(),
+  empresas: ServicioEmpresas = new ServicioEmpresasPg(pool),
+) {
   const empleados = new ServicioEmpleadosPg(pool, () => deps, ahora);
   const deps: Dependencias = crearDependencias({
-    empresas: new ServicioEmpresasPg(pool),
+    empresas,
     empleados,
     solicitudes: new ServicioSolicitudesPg(pool),
   });
