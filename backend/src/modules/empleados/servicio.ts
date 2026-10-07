@@ -70,6 +70,13 @@ export async function guardarSaldo(c: Consultor, datos: DatosSaldo): Promise<Sal
   return aSaldo(rows[0]);
 }
 
+/**
+ * Cálculos en curso por empleado y tipo (ver `enTurno`). Es de módulo y no de instancia a
+ * propósito: la API crea más de una instancia del servicio (la de `dependencias.ts` y la de las
+ * rutas) y todas deben turnarse en la misma cola.
+ */
+const turnos = new Map<string, Promise<void>>();
+
 /** En el MVP solo el anticipo de prestaciones tiene saldo (RN-01 a RN-03). */
 const tieneSaldo = (tipo: TipoDeAnticipo) => tipo.codigo === 'PRESTACIONES';
 
@@ -79,9 +86,6 @@ const tieneSaldo = (tipo: TipoDeAnticipo) => tipo.codigo === 'PRESTACIONES';
  * recibida (RN-13); lo pagado y lo comprometido vienen de CU-01 por su contrato.
  */
 export class ServicioEmpleadosPg implements ServicioEmpleados {
-  /** Cálculos en curso por empleado y tipo (ver `enTurno`). */
-  private readonly turnos = new Map<string, Promise<void>>();
-
   constructor(
     private readonly db: Pool,
     private readonly deps: () => Pick<Dependencias, 'empresas' | 'solicitudes'>,
@@ -174,16 +178,16 @@ export class ServicioEmpleadosPg implements ServicioEmpleados {
   }
 
   private enTurno<T>(clave: string, tarea: () => Promise<T>): Promise<T> {
-    const anterior = this.turnos.get(clave) ?? Promise.resolve();
+    const anterior = turnos.get(clave) ?? Promise.resolve();
     const actual = anterior.then(tarea);
     // Si una tarea falla, la siguiente igual se ejecuta; el error le llega solo a quien la pidió.
     const cola = actual.then(
       () => undefined,
       () => undefined,
     );
-    this.turnos.set(clave, cola);
+    turnos.set(clave, cola);
     void cola.then(() => {
-      if (this.turnos.get(clave) === cola) this.turnos.delete(clave);
+      if (turnos.get(clave) === cola) turnos.delete(clave);
     });
     return actual;
   }

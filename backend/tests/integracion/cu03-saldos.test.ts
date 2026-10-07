@@ -330,6 +330,58 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
       expect(filas[0]).toMatchObject({ monto_comprometido: '250.00', monto_disponible: '500.00' });
     });
 
+    describe('orden de los cálculos del mismo empleado', () => {
+      /**
+       * Servicio cuya primera lectura de CU-01 es lenta y devuelve el valor viejo, y cuyas
+       * lecturas siguientes son inmediatas y devuelven el valor nuevo: sin turnos, la lectura
+       * vieja terminaría de guardar la última y pisaría el saldo reciente.
+       */
+      const servicioConLecturaLenta = (llamadas: { n: number }) => {
+        const real = new ServicioSolicitudesPg(pool);
+        return new ServicioEmpleadosPg(pool, () => ({
+          empresas: new ServicioEmpresasPg(pool),
+          solicitudes: {
+            montosPorEmpleado: async (...args: Parameters<typeof real.montosPorEmpleado>) => {
+              if (++llamadas.n === 1) {
+                await new Promise((resolver) => setTimeout(resolver, 300));
+                return { pagado: '0.00', comprometido: '0.00' };
+              }
+              return { pagado: '0.00', comprometido: '400.00' };
+            },
+            obtenerSolicitud: real.obtenerSolicitud.bind(real),
+            resumenPorEstadoYTipo: real.resumenPorEstadoYTipo.bind(real),
+          },
+        }));
+      };
+
+      it('un cálculo lento y viejo no pisa al reciente del mismo servicio', async () => {
+        const id = await crearEmpleado(pool, a.id);
+        const s = servicioConLecturaLenta({ n: 0 });
+        await Promise.all([
+          s.recalcularSaldo(a.id, id, a.tipoId),
+          s.recalcularSaldo(a.id, id, a.tipoId),
+        ]);
+        expect(await filasDeSaldo(pool, id)).toEqual([
+          expect.objectContaining({ monto_comprometido: '400.00', monto_disponible: '350.00' }),
+        ]);
+      });
+
+      it('tampoco entre dos instancias del servicio (la de las rutas y la de dependencias)', async () => {
+        const id = await crearEmpleado(pool, a.id);
+        const llamadas = { n: 0 };
+        // Ambas comparten el contador: la primera lectura (la lenta) es la de la primera instancia.
+        const uno = servicioConLecturaLenta(llamadas);
+        const otro = servicioConLecturaLenta(llamadas);
+        await Promise.all([
+          uno.recalcularSaldo(a.id, id, a.tipoId),
+          otro.recalcularSaldo(a.id, id, a.tipoId),
+        ]);
+        expect(await filasDeSaldo(pool, id)).toEqual([
+          expect.objectContaining({ monto_comprometido: '400.00', monto_disponible: '350.00' }),
+        ]);
+      });
+    });
+
     it('falla con un error claro si el empleado es de otra empresa o no existe (RN-13)', async () => {
       const id = await crearEmpleado(pool, a.id);
       await expect(servicio.recalcularSaldo(b.id, id, b.tipoId)).rejects.toThrow('no existe');
