@@ -80,7 +80,7 @@ export function MiEmpresa({ empresaId, usuarioId }: { empresaId: string; usuario
 
       <h2 className="bloque">Tipos de anticipo</h2>
       <div className="tabla-contenedor">
-        <table className="tabla">
+        <table className="tabla tabla-apilable">
           <thead>
             <tr>
               <th>Tipo</th>
@@ -92,12 +92,12 @@ export function MiEmpresa({ empresaId, usuarioId }: { empresaId: string; usuario
           <tbody>
             {tipos.map((t) => (
               <tr key={t.id}>
-                <td>{t.nombre}</td>
-                <td>
+                <td data-etiqueta="Tipo">{t.nombre}</td>
+                <td data-etiqueta="Tope">
                   {t.topePorcentaje ? `${t.topePorcentaje}% de la garantía` : (t.topeMonto ?? '—')}
                 </td>
-                <td>{t.soportesRequeridos.join(', ')}</td>
-                <td>{t.activo ? 'Activo' : 'Inactivo'}</td>
+                <td data-etiqueta="Soportes requeridos">{t.soportesRequeridos.join(', ')}</td>
+                <td data-etiqueta="Estado">{t.activo ? 'Activo' : 'Inactivo'}</td>
               </tr>
             ))}
           </tbody>

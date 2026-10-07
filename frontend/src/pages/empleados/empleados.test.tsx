@@ -145,14 +145,10 @@ afterEach(() => {
 });
 
 describe('CU-03 sin sesión y roles sin acceso', () => {
-  it('sin sesión invita a iniciar sesión y no llama a la API', () => {
+  it('sin sesión lleva al inicio de sesión y no llama a la API', () => {
     const llamadas = simularApi({});
     renderizar();
-    expect(screen.getByRole('heading', { level: 1, name: 'Empleados' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute(
-      'href',
-      '/ingresar',
-    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
     expect(llamadas).toHaveLength(0);
   });
 

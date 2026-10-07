@@ -52,9 +52,9 @@ afterEach(() => {
 });
 
 describe('CU-02 pantalla de empresas', () => {
-  it('sin sesión invita a iniciar sesión', () => {
+  it('sin sesión lleva al inicio de sesión', () => {
     renderizar('/empresas');
-    expect(screen.getByRole('link', { name: 'Inicia sesión' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 
   it('el administrador de la plataforma lista y registra empresas', async () => {

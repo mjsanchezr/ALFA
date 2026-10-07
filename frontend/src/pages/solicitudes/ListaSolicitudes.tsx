@@ -14,7 +14,9 @@ export function ListaSolicitudes({
   solicitudes: SolicitudDeAnticipo[];
   mostrarEmpleado: boolean;
 }) {
-  if (solicitudes.length === 0) return <p>No hay solicitudes para mostrar.</p>;
+  if (solicitudes.length === 0) {
+    return <p className="vacio">No hay solicitudes para mostrar.</p>;
+  }
   return (
     <div className="tabla-contenedor">
       <table className="tabla tabla-solicitudes">
@@ -31,11 +33,20 @@ export function ListaSolicitudes({
         <tbody>
           {solicitudes.map((s) => (
             <tr key={s.id}>
-              <td>
+              <td className="celda-fecha">
                 <Link to={`/solicitudes/${s.id}`}>{formatoFecha(s.fechaCreacion)}</Link>
               </td>
               {mostrarEmpleado && (
-                <td>{s.empleado ? `${s.empleado.nombre} · ${s.empleado.cedula}` : '—'}</td>
+                <td className="celda-persona">
+                  {s.empleado ? (
+                    <>
+                      <span className="persona-nombre">{s.empleado.nombre}</span>
+                      <span className="persona-detalle">{s.empleado.cedula}</span>
+                    </>
+                  ) : (
+                    '—'
+                  )}
+                </td>
               )}
               <td>{etiquetaCausal(s.causal)}</td>
               <td className="monto">{formatoMonto(s.montoSolicitado)}</td>
