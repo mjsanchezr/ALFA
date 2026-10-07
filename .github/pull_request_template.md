@@ -1,8 +1,8 @@
 ## ¿Qué cambia?
 
-<!-- Una o dos frases. Enlaza la historia: "Cierra #12" -->
+<!-- Una o dos frases. Enlaza la historia con "Closes #12": GitHub solo cierra el issue con la palabra en inglés. -->
 
-Cierra #
+Closes #
 
 ## Módulo
 

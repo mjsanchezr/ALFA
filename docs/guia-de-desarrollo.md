@@ -120,8 +120,9 @@ Todos los usuarios generados tienen la clave `Alfa2026!`. Los datos son reproduc
 con las solicitudes pagadas y comprometidas, rechazos con motivo e instrucciones de pago
 solo en solicitudes aprobadas.
 
-> El saldo que calcula el generador es una **aproximación** para poblar la base. El cálculo
-> oficial de la garantía (RN-01) lo implementa CU-03 en el MVP (issue #24).
+> El saldo que guarda el generador es una **aproximación** para poblar la base. El cálculo
+> oficial de la garantía (RN-01) es el de CU-03 (`backend/src/modules/empleados/calculo.ts`, #44):
+> se aplica al registrar o modificar un empleado y al recalcular su saldo.
 
 ## Contrato de la API y mock
 
@@ -167,6 +168,48 @@ Los errores que más se repitieron en las revisiones del sprint 1:
 
 ## Frontend
 
-- Cada módulo agrega sus pantallas en `frontend/src/pages/<modulo>/` y su ruta en `App.tsx`.
-- Llama a la API con `api<T>(ruta)` de `src/api/cliente.ts`; los tipos de respuesta están en `@alfa/shared`.
-- Diseño responsive desde 360 px de ancho (RNF-07); textos en español (RNF-13).
+### Cómo está armado
+
+| Pieza                              | Para qué                                                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`                      | Rutas. Sin sesión todo lleva a `/ingresar`; `/` abre la pantalla principal del rol                        |
+| `src/components/LayoutAcceso.tsx`  | Pantallas sin sesión (ingresar, recuperar clave, consentimiento, 404): la marca a un lado y el formulario |
+| `src/components/Layout.tsx`        | Aplicación con sesión: barra lateral (menú deslizable en el celular), usuario y botón Salir               |
+| `src/components/navegacion.ts`     | `MENU_POR_ROL`: qué ve cada rol en la barra lateral y con qué pantalla abre (`inicioDeRol`)               |
+| `src/components/RutaProtegida.tsx` | Redirige al inicio de sesión y, después de ingresar, vuelve a donde iba                                   |
+| `src/components/Logo.tsx`          | La marca de ALFA (también en `public/favicon.svg`)                                                        |
+| `src/hooks/useLatido.ts`           | Tiempo real: vuelve a pedir los datos cada 5 s con la pestaña visible y al volver a ella                  |
+| `src/estilos.css`                  | Sistema de diseño: colores (`--marca-*`, `--tinta-*`), botones, formularios, tablas y estados             |
+| `src/pages/<modulo>/`              | Las pantallas de cada módulo y sus estilos propios                                                        |
+
+### Reglas para pantallas nuevas
+
+- **Una pantalla nueva** va en `frontend/src/pages/<modulo>/`, su ruta en `App.tsx` (dentro de
+  `RutaProtegida` si necesita sesión) y, si es parte del menú, su entrada en `MENU_POR_ROL` con
+  un ícono de [lucide](https://lucide.dev/icons/).
+- **Datos:** llama a la API con `api<T>(ruta)` de `src/api/cliente.ts` (envía el token); los tipos
+  están en `@alfa/shared`.
+- **Tiempo real:** pon `const latido = useLatido()` en las dependencias del efecto que carga los
+  datos. No lo uses en formularios que el usuario está llenando.
+- **Componentes de diseño** (clases de `estilos.css`):
+  - `.modulo` para la tarjeta de la pantalla y `.encabezado-modulo` para el título con acciones;
+  - `.boton` y `.boton-secundario` para los botones, `.formulario` para los formularios;
+  - `.tabla-contenedor` + `.tabla` para las tablas; con `.tabla-apilable` y `data-etiqueta` en
+    cada celda, la tabla pasa a tarjetas en el celular;
+  - `.estado .estado-<ESTADO>` para las etiquetas de estado y `.cifras`/`.cifra` para los montos
+    destacados.
+- **No uses estilos en línea ni colores sueltos:** usa las variables (`var(--marca-600)`,
+  `var(--tinta-suave)`, `var(--ok)`, `var(--error)`…).
+- **Responsive desde 360 px (RNF-07):** ninguna pantalla puede desplazarse en horizontal. Prueba
+  en 360, 768, 1024 y 1366 px. Los textos van en español (RNF-13).
+- **Accesible:** cada campo con su `<label>`, los botones de solo ícono con `aria-label` y `title`,
+  y los errores con `role="alert"`.
+
+## Producción (Render)
+
+`main` se despliega solo en Render cada vez que cambia. Construye [`Dockerfile.render`](../Dockerfile.render):
+un único contenedor con la API, la web compilada (`WEB_DIR`) y el worker de correos
+(`WORKER_EN_PROCESO=true`). Los soportes cifrados van a PostgreSQL (`ALMACEN_SOPORTES=postgres`,
+migración 002), porque el disco del plan gratuito se borra al reiniciar. Al arrancar se aplican
+las migraciones pendientes. Los detalles, las variables de entorno y los límites del plan gratuito
+están en [MVP.md](MVP.md#5-cómo-está-conectado-todo).

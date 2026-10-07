@@ -242,8 +242,8 @@ decide a quién avisar: eso lo resuelve CU-04 con las reglas de cada empresa.
 | `obtenerEmpleado`                                                 | CU-03 | El nombre del empleado en el texto del aviso                       |
 
 CU-04 las llama siempre con el `empresaId` del evento o del token (RN-13). El nombre del empleado
-lo entrega `obtenerEmpleado` de CU-03; si no se encuentra (por ejemplo, con el mock de CU-03 en
-`dependencias.ts`, que solo conoce a sus empleados de prueba), el aviso dice "un empleado". Para
+lo entrega `obtenerEmpleado` de CU-03; si no se encuentra (por ejemplo, en una prueba que use el
+mock de CU-03), el aviso dice "un empleado". Para
 pruebas sin base de datos existe `ServicioNotificacionesMock`, que guarda los eventos recibidos.
 
 ## 11. Pantallas
@@ -258,7 +258,7 @@ pruebas sin base de datos existe `ServicioNotificacionesMock`, que guarda los ev
   en el navegador: el total es solo de solicitudes.
 - **Por tipo** usa un nombre legible por código: Prestaciones sociales, Reembolso por jornada
   extendida y Viáticos.
-- Sin sesión, las dos pantallas invitan a iniciar sesión; con un rol que no aplica, lo dicen. Tienen
+- Sin sesión, las dos rutas llevan al inicio de sesión; con un rol que no aplica, lo dicen. Tienen
   estados de carga y de error, y su contenido cabe desde 360 px de ancho.
 - Llaman a la API con `api()` (que envía el token), nunca con `fetch` directo.
 
