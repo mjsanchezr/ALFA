@@ -293,7 +293,7 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
       const conFalloUnico = new ServicioEmpleadosPg(pool, () => ({
         empresas: new ServicioEmpresasPg(pool),
         solicitudes: {
-          montosPorEmpleado: async (...args: Parameters<typeof real.montosPorEmpleado>) => {
+          montosPorEmpleado: async () => {
             if (++llamadas === 1) throw new Error('CU-01 no responde');
             return real.montosPorEmpleado(...args);
           },
@@ -341,7 +341,7 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
         return new ServicioEmpleadosPg(pool, () => ({
           empresas: new ServicioEmpresasPg(pool),
           solicitudes: {
-            montosPorEmpleado: async (...args: Parameters<typeof real.montosPorEmpleado>) => {
+            montosPorEmpleado: async () => {
               if (++llamadas.n === 1) {
                 await new Promise((resolver) => setTimeout(resolver, 300));
                 return { pagado: '0.00', comprometido: '0.00' };
