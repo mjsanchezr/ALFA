@@ -241,10 +241,10 @@ decide a quién avisar: eso lo resuelve CU-04 con las reglas de cada empresa.
 | `resumenPorEstadoYTipo`                                           | CU-01 | Los datos del dashboard                                            |
 | `obtenerEmpleado`                                                 | CU-03 | El nombre del empleado en el texto del aviso                       |
 
-CU-04 las llama siempre con el `empresaId` del evento o del token (RN-13). Mientras CU-03 use su
-mock en `dependencias.ts`, el nombre del empleado solo se encuentra para los empleados del mock; con
-los demás, el aviso dice "un empleado". Para pruebas sin base de datos existe
-`ServicioNotificacionesMock`, que guarda los eventos recibidos.
+CU-04 las llama siempre con el `empresaId` del evento o del token (RN-13). El nombre del empleado
+lo entrega `obtenerEmpleado` de CU-03; si no se encuentra (por ejemplo, con el mock de CU-03 en
+`dependencias.ts`, que solo conoce a sus empleados de prueba), el aviso dice "un empleado". Para
+pruebas sin base de datos existe `ServicioNotificacionesMock`, que guarda los eventos recibidos.
 
 ## 11. Pantallas
 
