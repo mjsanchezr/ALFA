@@ -17,6 +17,7 @@ import {
   descongelarFecha,
   filasDeSaldo,
   GARANTIA_1000,
+  insertarSolicitud,
 } from './cu03-ayudantes';
 
 const ID_INEXISTENTE = '99999999-9999-4999-8999-999999999999';
@@ -951,6 +952,528 @@ describirConBd('CU-03 gestión de empleados (PostgreSQL)', () => {
       const r = await ctx.como(a.rrhh).post('/empleados/importar');
       expect(r.status).toBe(501);
       expect(r.body.codigo).toBe('NO_IMPLEMENTADO');
+    });
+  });
+
+  // ---------------------------------------------------------------------------------------
+  // PUT /empleados/{id}
+  // ---------------------------------------------------------------------------------------
+
+  describe('PUT /empleados/{id} (modificación)', () => {
+    const modificar = (rrhh: UsuarioPrueba, id: string, cuerpo: object) =>
+      ctx.como(rrhh).put(`/empleados/${id}`, cuerpo);
+
+    /** Marca el saldo con un tope absurdo para detectar si algo lo recalcula. */
+    const marcarSaldo = (id: string) =>
+      pool.query('UPDATE saldo_disponible SET tope = 1.00 WHERE empleado_id = $1', [id]);
+
+    it('cambia los datos, devuelve el empleado actualizado y no toca la cédula', async () => {
+      const creado = await registrar(a.rrhh, { cedula: 'V-60000001' });
+      const r = await modificar(a.rrhh, creado.id, {
+        nombre: '  Luisa Rojas de Pérez ',
+        area: 'Tesorería',
+        cargo: 'Gerente',
+      });
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual({
+        ...creado,
+        nombre: 'Luisa Rojas de Pérez',
+        area: 'Tesorería',
+        cargo: 'Gerente',
+      });
+      expect(await filaDeEmpleado(creado.id)).toMatchObject({
+        cedula: 'V-60000001',
+        nombre: 'Luisa Rojas de Pérez',
+        area: 'Tesorería',
+        cargo: 'Gerente',
+        salario_integral: '500.00',
+        fecha_ingreso: '2025-09-30',
+        activo: true,
+      });
+      expect((await ctx.como(a.rrhh).get(`/empleados/${creado.id}`)).body).toEqual(r.body);
+    });
+
+    it('un cambio que no toca el salario ni la fecha de ingreso no recalcula el saldo', async () => {
+      const creado = await registrar(a.rrhh);
+      await marcarSaldo(creado.id);
+      const r = await modificar(a.rrhh, creado.id, { cargo: 'Auditora', area: 'Control' });
+      expect(r.status).toBe(200);
+      expect((await filasDeSaldo(pool, creado.id))[0].tope).toBe('1.00');
+    });
+
+    it('audita EMPLEADO_MODIFICADO con los nombres de los campos y sin el salario', async () => {
+      const creado = await registrar(a.rrhh);
+      await modificar(a.rrhh, creado.id, { cargo: 'Auditora', nombre: 'Otra Persona' });
+      await modificar(a.rrhh, creado.id, { salarioIntegral: '612.34' });
+      const auditoria = await auditoriaDelEmpleado(creado.id);
+      expect(auditoria.map((x) => x.accion)).toEqual([
+        'EMPLEADO_REGISTRADO',
+        'EMPLEADO_MODIFICADO',
+        'EMPLEADO_MODIFICADO',
+      ]);
+      expect(auditoria[1]).toMatchObject({
+        empresa_id: a.id,
+        usuario_id: a.rrhh.id,
+        entidad: 'empleado',
+        detalle: { campos: ['nombre', 'cargo'], saldoRecalculado: false },
+      });
+      expect(auditoria[2].detalle).toEqual({ campos: ['salarioIntegral'], saldoRecalculado: true });
+      expect(JSON.stringify(auditoria)).not.toContain('612.34');
+    });
+
+    describe('recalcula el saldo (UC-03.3) cuando cambia el salario o la fecha de ingreso', () => {
+      it('el cambio de salario recalcula la garantía y el tope con lo pagado y comprometido reales de CU-01', async () => {
+        const creado = await registrar(a.rrhh);
+        const otro = await registrar(a.rrhh);
+        const solicitud = (
+          empleadoId: string,
+          estado: Parameters<typeof insertarSolicitud>[1]['estado'],
+          monto: string,
+        ) =>
+          insertarSolicitud(pool, { empresaId: a.id, empleadoId, tipoId: a.tipoId, estado, monto });
+        await solicitud(creado.id, 'PAGADA', '100.00');
+        await solicitud(creado.id, 'EN_REVISION', '50.00');
+        await solicitud(creado.id, 'BORRADOR', '300.00'); // un borrador no compromete saldo
+        await solicitud(otro.id, 'PAGADA', '700.00'); // lo de otro empleado no cuenta
+
+        const r = await modificar(a.rrhh, creado.id, { salarioIntegral: '1000.00' });
+        expect(r.status).toBe(200);
+        expect(r.body.salarioIntegral).toBe('1000.00');
+        expect(await filasDeSaldo(pool, creado.id)).toEqual([
+          {
+            tipo_id: a.tipoId,
+            garantia_acumulada: '2000.00',
+            tope: '1500.00',
+            monto_anticipado: '100.00',
+            monto_comprometido: '50.00',
+            monto_disponible: '1350.00',
+          },
+        ]);
+        // La API de saldos muestra lo mismo.
+        const saldos = await ctx.como(a.rrhh).get(`/empleados/${creado.id}/saldos`);
+        expect(saldos.body[0]).toMatchObject({ tope: '1500.00', montoDisponible: '1350.00' });
+        // El saldo de quien no se modificó queda como estaba.
+        expect((await filasDeSaldo(pool, otro.id))[0]).toMatchObject({
+          garantia_acumulada: '1000.00',
+          tope: '750.00',
+          monto_anticipado: '0.00',
+        });
+      });
+
+      it('el cambio de la fecha de ingreso también recalcula', async () => {
+        const creado = await registrar(a.rrhh);
+        // Seis meses de servicio el 30-sep-2026: 2 trimestres = 30 días → 500 × 30 / 30.
+        const r = await modificar(a.rrhh, creado.id, { fechaIngreso: '2026-03-30' });
+        expect(r.status).toBe(200);
+        expect(r.body.fechaIngreso).toBe('2026-03-30');
+        expect((await filasDeSaldo(pool, creado.id))[0]).toMatchObject({
+          garantia_acumulada: '500.00',
+          tope: '375.00',
+          monto_disponible: '375.00',
+        });
+      });
+
+      it('salario y fecha juntos: un solo recálculo y una sola auditoría', async () => {
+        const creado = await registrar(a.rrhh);
+        const r = await modificar(a.rrhh, creado.id, {
+          salarioIntegral: '800.00',
+          fechaIngreso: '2026-03-30',
+        });
+        expect(r.status).toBe(200);
+        expect((await filasDeSaldo(pool, creado.id))[0]).toMatchObject({
+          garantia_acumulada: '800.00',
+          tope: '600.00',
+        });
+        const modificaciones = (await auditoriaDelEmpleado(creado.id)).filter(
+          (x) => x.accion === 'EMPLEADO_MODIFICADO',
+        );
+        expect(modificaciones).toHaveLength(1);
+        expect(modificaciones[0].detalle).toEqual({
+          campos: ['salarioIntegral', 'fechaIngreso'],
+          saldoRecalculado: true,
+        });
+      });
+
+      it('si el empleado no tenía fila de saldo, el recálculo la crea', async () => {
+        const id = await crearEmpleadoDe(a); // insertado por SQL: sin saldo todavía
+        expect(await filasDeSaldo(pool, id)).toEqual([]);
+        const r = await modificar(a.rrhh, id, { salarioIntegral: '1000.00' });
+        expect(r.status).toBe(200);
+        expect(await filasDeSaldo(pool, id)).toEqual([
+          expect.objectContaining({ garantia_acumulada: '2000.00', tope: '1500.00' }),
+        ]);
+      });
+
+      it('con el tipo de prestaciones inactivo se modifica sin crear saldo', async () => {
+        const c = await prepararEmpresa(pool);
+        const id = await crearEmpleado(pool, c.id);
+        await pool.query('UPDATE tipo_anticipo SET activo = FALSE WHERE id = $1', [c.tipoId]);
+        const r = await modificar(c.rrhh, id, { salarioIntegral: '1000.00' });
+        expect(r.status).toBe(200);
+        expect(await filasDeSaldo(pool, id)).toEqual([]);
+      });
+
+      it('dos modificaciones simultáneas del salario dejan el saldo coherente con el salario final', async () => {
+        const creado = await registrar(a.rrhh);
+        const respuestas = await Promise.all([
+          modificar(a.rrhh, creado.id, { salarioIntegral: '600.00' }),
+          modificar(a.rrhh, creado.id, { salarioIntegral: '700.00' }),
+        ]);
+        expect(respuestas.map((r) => r.status)).toEqual([200, 200]);
+        const { salario_integral: final } = await filaDeEmpleado(creado.id);
+        expect(['600.00', '700.00']).toContain(final);
+        // 12 meses de servicio: la garantía es el doble del salario (60 días / 30).
+        const garantiaEsperada = final === '600.00' ? '1200.00' : '1400.00';
+        expect((await filasDeSaldo(pool, creado.id))[0].garantia_acumulada).toBe(garantiaEsperada);
+        const modificaciones = (await auditoriaDelEmpleado(creado.id)).filter(
+          (x) => x.accion === 'EMPLEADO_MODIFICADO',
+        );
+        expect(modificaciones).toHaveLength(2);
+      });
+    });
+
+    describe('sin cambios reales no se escribe nada', () => {
+      it('los mismos valores (o un salario equivalente) responden 200 sin recalcular ni auditar', async () => {
+        const creado = await registrar(a.rrhh);
+        await marcarSaldo(creado.id);
+        const r = await modificar(a.rrhh, creado.id, {
+          nombre: creado.nombre,
+          salarioIntegral: '0500.00',
+          fechaIngreso: creado.fechaIngreso,
+        });
+        expect(r.status).toBe(200);
+        expect(r.body).toEqual(creado);
+        expect((await filasDeSaldo(pool, creado.id))[0].tope).toBe('1.00');
+        expect(await auditoriaDelEmpleado(creado.id)).toHaveLength(1);
+      });
+
+      it('repetir el salario junto a otro cambio no recalcula el saldo: solo cuenta lo que de verdad cambia', async () => {
+        const creado = await registrar(a.rrhh);
+        await marcarSaldo(creado.id);
+        const r = await modificar(a.rrhh, creado.id, {
+          nombre: 'Nombre nuevo',
+          salarioIntegral: creado.salarioIntegral,
+          fechaIngreso: creado.fechaIngreso,
+        });
+        expect(r.status).toBe(200);
+        expect(r.body.nombre).toBe('Nombre nuevo');
+        expect((await filasDeSaldo(pool, creado.id))[0].tope).toBe('1.00');
+        const modificacion = (await auditoriaDelEmpleado(creado.id))[1];
+        expect(modificacion.detalle).toEqual({ campos: ['nombre'], saldoRecalculado: false });
+      });
+    });
+
+    describe('lo que no se puede modificar', () => {
+      it('la cédula: 400 con el campo, y la cédula guardada no cambia', async () => {
+        const creado = await registrar(a.rrhh, { cedula: 'V-60000002' });
+        const r = await modificar(a.rrhh, creado.id, { cedula: 'V-99999999', nombre: 'Otro' });
+        expect(r.status).toBe(400);
+        expect(r.body.codigo).toBe('VALIDACION');
+        expect(r.body.detalles).toEqual([
+          { campo: 'cedula', mensaje: 'La cédula no se puede modificar' },
+        ]);
+        expect(await filaDeEmpleado(creado.id)).toMatchObject({
+          cedula: 'V-60000002',
+          nombre: creado.nombre,
+        });
+      });
+
+      it.each([[{}], [{ nombre: undefined }]])('un cuerpo sin datos (%j): 400', async (cuerpo) => {
+        const creado = await registrar(a.rrhh);
+        const r = await modificar(a.rrhh, creado.id, cuerpo);
+        expect(r.status).toBe(400);
+        expect(r.body.detalles).toEqual([
+          { campo: '', mensaje: 'Indica al menos un dato para modificar' },
+        ]);
+      });
+
+      it('no se desactiva ni se cambia de empresa por la vía del PUT: los campos de más se rechazan', async () => {
+        const creado = await registrar(a.rrhh);
+        const r = await modificar(a.rrhh, creado.id, {
+          nombre: 'Intento',
+          activo: false,
+          empresaId: b.id,
+        });
+        expect(r.status).toBe(400);
+        expect(r.body.detalles[0].mensaje).toBe(
+          'Estos campos no se pueden enviar: activo, empresaId',
+        );
+        expect(await filaDeEmpleado(creado.id)).toMatchObject({
+          empresa_id: a.id,
+          nombre: creado.nombre,
+          activo: true,
+        });
+      });
+
+      it.each([
+        [{ nombre: '' }, 'nombre'],
+        [{ area: 'x'.repeat(101) }, 'area'],
+        [{ cargo: '  ' }, 'cargo'],
+        [{ salarioIntegral: '0.00' }, 'salarioIntegral'],
+        [{ salarioIntegral: '1500' }, 'salarioIntegral'],
+        [{ fechaIngreso: '2026-10-01' }, 'fechaIngreso'],
+        [{ fechaIngreso: '2023-02-30' }, 'fechaIngreso'],
+      ])('un valor inválido (%j): 400 en %s y no se guarda nada', async (cuerpo, campo) => {
+        const creado = await registrar(a.rrhh);
+        const r = await modificar(a.rrhh, creado.id, cuerpo);
+        expect(r.status).toBe(400);
+        expect(r.body.detalles).toEqual([{ campo, mensaje: expect.any(String) }]);
+        expect(await filaDeEmpleado(creado.id)).toMatchObject({
+          nombre: creado.nombre,
+          area: creado.area,
+          cargo: creado.cargo,
+          salario_integral: '500.00',
+          fecha_ingreso: '2025-09-30',
+        });
+        expect(await auditoriaDelEmpleado(creado.id)).toHaveLength(1);
+      });
+
+      it('un empleado inactivo: 409 EMPLEADO_INACTIVO y no se modifica', async () => {
+        const creado = await registrar(a.rrhh);
+        await ctx.como(a.rrhh).delete(`/empleados/${creado.id}`);
+        await marcarSaldo(creado.id);
+        const r = await modificar(a.rrhh, creado.id, {
+          cargo: 'Nuevo cargo',
+          salarioIntegral: '900.00',
+        });
+        expect(r.status).toBe(409);
+        expect(r.body).toEqual({
+          codigo: 'EMPLEADO_INACTIVO',
+          mensaje: 'El empleado está inactivo: no se puede modificar',
+        });
+        expect(await filaDeEmpleado(creado.id)).toMatchObject({
+          cargo: creado.cargo,
+          salario_integral: '500.00',
+          activo: false,
+        });
+        expect((await filasDeSaldo(pool, creado.id))[0].tope).toBe('1.00');
+      });
+    });
+
+    describe('aislamiento y existencia', () => {
+      it('RN-13: RRHH de la empresa B no modifica a un empleado de la A (403) y no cambia nada', async () => {
+        const deA = await registrar(a.rrhh);
+        await marcarSaldo(deA.id);
+        const r = await modificar(b.rrhh, deA.id, { nombre: 'Hackeado', salarioIntegral: '1.00' });
+        expect(r.status).toBe(403);
+        expect(r.body).toEqual({ codigo: 'ACCESO_DENEGADO', mensaje: 'Acceso denegado' });
+        expect(await filaDeEmpleado(deA.id)).toMatchObject({
+          nombre: deA.nombre,
+          salario_integral: '500.00',
+        });
+        expect((await filasDeSaldo(pool, deA.id))[0].tope).toBe('1.00');
+        expect(await auditoriaDelEmpleado(deA.id)).toHaveLength(1);
+      });
+
+      it('un id que no existe: 404; mal formado: 404', async () => {
+        const r = await modificar(a.rrhh, ID_INEXISTENTE, { cargo: 'X' });
+        expect(r.status).toBe(404);
+        expect(r.body).toEqual({ codigo: 'NO_ENCONTRADO', mensaje: 'Empleado no encontrado' });
+        const malo = await modificar(a.rrhh, '123', { cargo: 'X' });
+        expect(malo.status).toBe(404);
+        expect(malo.body.codigo).toBe('NO_ENCONTRADO');
+      });
+    });
+
+    describe('atomicidad', () => {
+      it('si la auditoría falla, la modificación y el recálculo se revierten', async () => {
+        const creado = await registrar(a.rrhh);
+        const r = await appConAuditoriaCaida()
+          .como(a.rrhh)
+          .put(`/empleados/${creado.id}`, { nombre: 'Con fallo', salarioIntegral: '900.00' });
+        expect(r.status).toBe(500);
+        expect(await filaDeEmpleado(creado.id)).toMatchObject({
+          nombre: creado.nombre,
+          salario_integral: '500.00',
+        });
+        expect((await filasDeSaldo(pool, creado.id))[0]).toMatchObject({
+          garantia_acumulada: '1000.00',
+          tope: '750.00',
+        });
+        expect(await auditoriaDelEmpleado(creado.id)).toHaveLength(1);
+      });
+
+      it('un salario que desborda la garantía de un empleado muy antiguo: 400 claro y nada cambia', async () => {
+        const id = await crearEmpleadoDe(a, { salario: '500.00', fechaIngreso: '1950-01-01' });
+        const r = await modificar(a.rrhh, id, { salarioIntegral: '9999999999.99' });
+        expect(r.status).toBe(400);
+        expect(r.body.detalles).toEqual([
+          { campo: 'salarioIntegral', mensaje: expect.stringContaining('demasiado alto') },
+        ]);
+        expect((await filaDeEmpleado(id)).salario_integral).toBe('500.00');
+      });
+    });
+  });
+
+  // ---------------------------------------------------------------------------------------
+  // DELETE /empleados/{id}
+  // ---------------------------------------------------------------------------------------
+
+  describe('DELETE /empleados/{id} (desactivación, RN-14)', () => {
+    const desactivar = (rrhh: UsuarioPrueba, id: string) =>
+      ctx.como(rrhh).delete(`/empleados/${id}`);
+
+    it('204 sin cuerpo: el empleado queda inactivo pero no se borra', async () => {
+      const creado = await registrar(a.rrhh);
+      const r = await desactivar(a.rrhh, creado.id);
+      expect(r.status).toBe(204);
+      expect(r.text).toBe('');
+      expect(await filaDeEmpleado(creado.id)).toMatchObject({
+        cedula: creado.cedula,
+        activo: false,
+      });
+      // Sigue consultable, pero ya no aparece entre los activos.
+      const consultado = await ctx.como(a.rrhh).get(`/empleados/${creado.id}`);
+      expect(consultado.body).toEqual({ ...creado, activo: false });
+      const activos = await ctx.como(a.rrhh).get('/empleados?activo=true&tamanoPagina=100');
+      expect(activos.body.datos.map((e: Empleado) => e.id)).not.toContain(creado.id);
+      const inactivos = await ctx.como(a.rrhh).get('/empleados?activo=false&tamanoPagina=100');
+      expect(inactivos.body.datos.map((e: Empleado) => e.id)).toContain(creado.id);
+    });
+
+    it('audita EMPLEADO_DESACTIVADO una sola vez', async () => {
+      const creado = await registrar(a.rrhh);
+      await desactivar(a.rrhh, creado.id);
+      const auditoria = await auditoriaDelEmpleado(creado.id);
+      expect(auditoria.map((x) => x.accion)).toEqual([
+        'EMPLEADO_REGISTRADO',
+        'EMPLEADO_DESACTIVADO',
+      ]);
+      expect(auditoria[1]).toMatchObject({
+        empresa_id: a.id,
+        usuario_id: a.rrhh.id,
+        entidad: 'empleado',
+        detalle: { campos: ['activo'] },
+      });
+    });
+
+    it('es idempotente: desactivar otra vez también da 204 y no duplica la auditoría', async () => {
+      const creado = await registrar(a.rrhh);
+      for (let i = 0; i < 3; i++) expect((await desactivar(a.rrhh, creado.id)).status).toBe(204);
+      const desactivaciones = (await auditoriaDelEmpleado(creado.id)).filter(
+        (x) => x.accion === 'EMPLEADO_DESACTIVADO',
+      );
+      expect(desactivaciones).toHaveLength(1);
+    });
+
+    it('dos desactivaciones simultáneas: ambas 204 y una sola auditoría', async () => {
+      const creado = await registrar(a.rrhh);
+      const respuestas = await Promise.all([
+        desactivar(a.rrhh, creado.id),
+        desactivar(a.rrhh, creado.id),
+      ]);
+      expect(respuestas.map((r) => r.status)).toEqual([204, 204]);
+      const desactivaciones = (await auditoriaDelEmpleado(creado.id)).filter(
+        (x) => x.accion === 'EMPLEADO_DESACTIVADO',
+      );
+      expect(desactivaciones).toHaveLength(1);
+    });
+
+    it('conserva el historial: las solicitudes, el saldo y la cuenta del empleado siguen ahí y RRHH las consulta', async () => {
+      const ana = await nuevoEmpleado(pool, a.id);
+      const empleadoId = ana.empleadoId!;
+      await insertarSolicitud(pool, {
+        empresaId: a.id,
+        empleadoId,
+        tipoId: a.tipoId,
+        estado: 'PAGADA',
+        monto: '300.00',
+      });
+      await insertarSolicitud(pool, {
+        empresaId: a.id,
+        empleadoId,
+        tipoId: a.tipoId,
+        estado: 'EN_REVISION',
+        monto: '100.00',
+      });
+      // Genera la fila de saldo para comprobar que tampoco se toca.
+      await ctx.como(a.rrhh).get(`/empleados/${empleadoId}/saldos`);
+      const saldoAntes = await filasDeSaldo(pool, empleadoId);
+      expect(saldoAntes).toHaveLength(1);
+
+      expect((await desactivar(a.rrhh, empleadoId)).status).toBe(204);
+
+      const { rows: solicitudes } = await pool.query<{
+        id: string;
+        estado: string;
+        monto_aprobable: string;
+      }>(
+        `SELECT id, estado, monto_aprobable FROM solicitud_anticipo WHERE empleado_id = $1 ORDER BY estado`,
+        [empleadoId],
+      );
+      expect(solicitudes.map((x) => [x.estado, x.monto_aprobable])).toEqual([
+        ['EN_REVISION', '100.00'],
+        ['PAGADA', '300.00'],
+      ]);
+      expect(await filasDeSaldo(pool, empleadoId)).toEqual(saldoAntes);
+      const { rows: cuenta } = await pool.query<{ activo: boolean }>(
+        'SELECT activo FROM usuario WHERE id = $1',
+        [ana.id],
+      );
+      expect(cuenta[0].activo).toBe(true);
+
+      // RRHH sigue viendo el historial por la API de solicitudes de CU-01.
+      const historial = await ctx.como(a.rrhh).get(`/solicitudes?empleadoId=${empleadoId}`);
+      expect(historial.status).toBe(200);
+      expect(historial.body.total).toBe(2);
+      const pagada = historial.body.datos.find((x: { estado: string }) => x.estado === 'PAGADA');
+      const detalle = await ctx.como(a.rrhh).get(`/solicitudes/${pagada.id}`);
+      expect(detalle.status).toBe(200);
+      expect(detalle.body).toMatchObject({
+        estado: 'PAGADA',
+        empleadoId,
+        montoAprobable: '300.00',
+      });
+      // Y el saldo del empleado inactivo sigue calculándose con lo pagado.
+      const saldos = await ctx.como(a.rrhh).get(`/empleados/${empleadoId}/saldos`);
+      expect(saldos.body[0]).toMatchObject({
+        montoAnticipado: '300.00',
+        montoComprometido: '100.00',
+      });
+    });
+
+    it('solo desactiva al empleado indicado', async () => {
+      const uno = await registrar(a.rrhh);
+      const otro = await registrar(a.rrhh);
+      await desactivar(a.rrhh, uno.id);
+      expect((await filaDeEmpleado(otro.id)).activo).toBe(true);
+    });
+
+    it('la historia completa queda en la auditoría, en orden y con el usuario que la hizo', async () => {
+      const creado = await registrar(a.rrhh);
+      await ctx.como(a.rrhh).put(`/empleados/${creado.id}`, { cargo: 'Jefa' });
+      await desactivar(a.rrhh, creado.id);
+      const auditoria = await auditoriaDelEmpleado(creado.id);
+      expect(auditoria.map((x) => x.accion)).toEqual([
+        'EMPLEADO_REGISTRADO',
+        'EMPLEADO_MODIFICADO',
+        'EMPLEADO_DESACTIVADO',
+      ]);
+      expect(new Set(auditoria.map((x) => x.usuario_id))).toEqual(new Set([a.rrhh.id]));
+    });
+
+    it('RN-13: RRHH de la empresa B no desactiva a un empleado de la A (403) y sigue activo', async () => {
+      const deA = await registrar(a.rrhh);
+      const r = await desactivar(b.rrhh, deA.id);
+      expect(r.status).toBe(403);
+      expect(r.body).toEqual({ codigo: 'ACCESO_DENEGADO', mensaje: 'Acceso denegado' });
+      expect((await filaDeEmpleado(deA.id)).activo).toBe(true);
+      expect(await auditoriaDelEmpleado(deA.id)).toHaveLength(1);
+    });
+
+    it('un id que no existe: 404; mal formado: 404', async () => {
+      const r = await desactivar(a.rrhh, ID_INEXISTENTE);
+      expect(r.status).toBe(404);
+      expect(r.body).toEqual({ codigo: 'NO_ENCONTRADO', mensaje: 'Empleado no encontrado' });
+      expect((await desactivar(a.rrhh, '123')).status).toBe(404);
+    });
+
+    it('si la auditoría falla, la desactivación se revierte', async () => {
+      const creado = await registrar(a.rrhh);
+      const r = await appConAuditoriaCaida().como(a.rrhh).delete(`/empleados/${creado.id}`);
+      expect(r.status).toBe(500);
+      expect((await filaDeEmpleado(creado.id)).activo).toBe(true);
+      expect(await auditoriaDelEmpleado(creado.id)).toHaveLength(1);
     });
   });
 });
