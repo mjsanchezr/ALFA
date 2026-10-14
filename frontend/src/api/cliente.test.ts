@@ -1,5 +1,5 @@
 import { afterEach, vi } from 'vitest';
-import { api, ErrorDeApi, sesion } from './cliente';
+import { api, CLAVE_USUARIO, ErrorDeApi, EVENTO_SESION, sesion } from './cliente';
 
 const respuesta = (cuerpo: unknown, estado = 200) =>
   new Response(cuerpo === null ? null : JSON.stringify(cuerpo), { status: estado });
@@ -61,5 +61,52 @@ describe('cliente de la API', () => {
     vi.stubGlobal('fetch', fetchMock);
     await api('/salud');
     expect((fetchMock.mock.calls[0][1].headers as Headers).has('Authorization')).toBe(false);
+  });
+});
+
+describe('sesión vencida o revocada (401)', () => {
+  const noAutenticado = () =>
+    respuesta({ codigo: 'NO_AUTENTICADO', mensaje: 'Token inválido o expirado' }, 401);
+
+  it('con token, un 401 cierra la sesión y avisa a la interfaz', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(noAutenticado()));
+    sesion.guardarToken('vencido');
+    sessionStorage.setItem(CLAVE_USUARIO, '{"id":"u1"}');
+    const aviso = vi.fn();
+    window.addEventListener(EVENTO_SESION, aviso);
+    try {
+      await expect(api('/empleados')).rejects.toMatchObject({ estado: 401 });
+    } finally {
+      window.removeEventListener(EVENTO_SESION, aviso);
+    }
+    expect(sesion.obtenerToken()).toBeNull();
+    expect(sessionStorage.getItem(CLAVE_USUARIO)).toBeNull();
+    expect(aviso).toHaveBeenCalledTimes(1);
+  });
+
+  it('en /auth/login un 401 son credenciales incorrectas: no toca la sesión', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(noAutenticado()));
+    sesion.guardarToken('abc');
+    const aviso = vi.fn();
+    window.addEventListener(EVENTO_SESION, aviso);
+    try {
+      await expect(api('/auth/login', { method: 'POST' })).rejects.toMatchObject({ estado: 401 });
+    } finally {
+      window.removeEventListener(EVENTO_SESION, aviso);
+    }
+    expect(sesion.obtenerToken()).toBe('abc');
+    expect(aviso).not.toHaveBeenCalled();
+  });
+
+  it('sin token no emite el evento de sesión', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(noAutenticado()));
+    const aviso = vi.fn();
+    window.addEventListener(EVENTO_SESION, aviso);
+    try {
+      await expect(api('/auth/yo')).rejects.toMatchObject({ estado: 401 });
+    } finally {
+      window.removeEventListener(EVENTO_SESION, aviso);
+    }
+    expect(aviso).not.toHaveBeenCalled();
   });
 });
