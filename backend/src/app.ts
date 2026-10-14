@@ -67,6 +67,9 @@ export function crearApp(
     cifrador: Cifrador.desdeEntorno(env.SOPORTES_CLAVE, env.JWT_SECRET),
   };
   app.disable('x-powered-by');
+  // Detrás de un proxy (nginx en docker-compose, Render): req.ip es la IP real del cliente,
+  // necesaria para el límite de intentos de las rutas públicas de autenticación.
+  app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGEN }));
   app.use(express.json({ limit: '1mb' }));
