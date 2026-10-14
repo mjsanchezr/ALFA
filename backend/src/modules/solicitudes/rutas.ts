@@ -118,7 +118,13 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
     res.json(await servicio.editar(req.usuario!, id, esquemaEdicion.parse(req.body)));
   });
 
-  r.post('/:id/soportes', empleado, recibirArchivo, async (req, res) => {
+  // El id se valida antes de que multer lea el archivo (hasta 10 MB en memoria).
+  const idValido: RequestHandler = (req, _res, next) => {
+    idDeRuta(req);
+    next();
+  };
+
+  r.post('/:id/soportes', empleado, idValido, recibirArchivo, async (req, res) => {
     const id = idDeRuta(req);
     const { tipo } = esquemaTipoSoporte.parse(req.body);
     if (!req.file) throw new ErrorHttp(400, 'ARCHIVO_REQUERIDO', 'Adjunta un archivo');

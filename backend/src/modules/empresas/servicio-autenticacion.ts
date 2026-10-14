@@ -11,7 +11,7 @@ import {
   usuarioDelToken,
   verificarClave,
 } from './claves';
-import { enTransaccion, type ContextoEmpresas } from './contexto';
+import { enTransaccion, type Consultor, type ContextoEmpresas } from './contexto';
 import { enviarEnSegundoPlano } from './correo';
 import { aUsuario, COLUMNAS_USUARIO, type FilaUsuario } from './filas';
 
@@ -175,4 +175,20 @@ export class ServicioAutenticacion {
   private enlace(token: string): string {
     return `${this.ctx.env.CORS_ORIGEN}/restablecer-clave?token=${encodeURIComponent(token)}`;
   }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Revocación del JWT: el usuario del token sigue activo y su empresa también
+ * (ADMIN_PLATAFORMA no tiene empresa). Una consulta por clave primaria en cada petición.
+ */
+export async function usuarioHabilitado(db: Consultor, usuarioId: string): Promise<boolean> {
+  if (!UUID.test(usuarioId)) return false;
+  const { rowCount } = await db.query(
+    `SELECT 1 FROM usuario u LEFT JOIN empresa e ON e.id = u.empresa_id
+      WHERE u.id = $1 AND u.activo AND (u.empresa_id IS NULL OR e.activa)`,
+    [usuarioId],
+  );
+  return rowCount === 1;
 }

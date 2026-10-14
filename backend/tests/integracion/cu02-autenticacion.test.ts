@@ -9,6 +9,7 @@ import {
   describirConBd,
   insertarEmpresa,
   insertarUsuario,
+  tokenDe,
   tokenDelCorreo,
   type BdTemporal,
 } from './cu02-ayudantes';
@@ -213,6 +214,39 @@ describirConBd('CU-02 autenticación (PostgreSQL)', () => {
         .send({ token: 'x', clave: 'corta' });
       expect(res.status).toBe(400);
       expect(res.body.detalles[0].campo).toBe('clave');
+    });
+  });
+  describe('revocación del token', () => {
+    it('un token deja de servir al desactivar al usuario (401)', async () => {
+      const { app } = appCu02(bd.pool);
+      const u = await insertarUsuario(bd.pool, 'ADMIN_RRHH', empresaId);
+      const auth = `Bearer ${tokenDe(u)}`;
+      expect((await request(app).get('/api/auth/yo').set('Authorization', auth)).status).toBe(200);
+
+      await bd.pool.query(`UPDATE usuario SET activo = FALSE WHERE id = $1`, [u.id]);
+      const res = await request(app).get('/api/auth/yo').set('Authorization', auth);
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ codigo: 'NO_AUTENTICADO', mensaje: 'Token inválido o expirado' });
+    });
+
+    it('un token deja de servir al desactivar la empresa (401)', async () => {
+      const { app } = appCu02(bd.pool);
+      const otra = await insertarEmpresa(bd.pool);
+      const u = await insertarUsuario(bd.pool, 'ADMIN_RRHH', otra);
+      await bd.pool.query(`UPDATE empresa SET activa = FALSE WHERE id = $1`, [otra]);
+      const res = await request(app)
+        .get('/api/auth/yo')
+        .set('Authorization', `Bearer ${tokenDe(u)}`);
+      expect(res.status).toBe(401);
+    });
+
+    it('el administrador de la plataforma (sin empresa) sigue autenticado', async () => {
+      const { app } = appCu02(bd.pool);
+      const u = await insertarUsuario(bd.pool, 'ADMIN_PLATAFORMA', null);
+      const res = await request(app)
+        .get('/api/empresas')
+        .set('Authorization', `Bearer ${tokenDe(u)}`);
+      expect(res.status).toBe(200);
     });
   });
 });

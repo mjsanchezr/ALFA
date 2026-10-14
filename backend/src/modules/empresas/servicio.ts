@@ -10,6 +10,7 @@ import {
 import type { Pool } from 'pg';
 import { registrarAuditoria } from './auditoria';
 import type { EntradaAuditoria, ServicioEmpresas } from './contrato';
+import type { Consultor } from './contexto';
 import {
   aEmpresa,
   aRegla,
@@ -105,7 +106,7 @@ export class ServicioEmpresasPg implements ServicioEmpresas {
     return (rowCount ?? 0) > 0;
   }
 
-  async registrarAuditoria(entrada: EntradaAuditoria): Promise<void> {
-    await registrarAuditoria(this.db, entrada);
+  async registrarAuditoria(entrada: EntradaAuditoria, consultor?: Consultor): Promise<void> {
+    await registrarAuditoria(consultor ?? this.db, entrada);
   }
 }

@@ -36,6 +36,15 @@ const esquema = z.object({
     .transform((v) => v === 'true'),
   // …y la API sirve también la web ya compilada (frontend/dist) desde esta carpeta.
   WEB_DIR: z.string().optional(),
+  // Límite de intentos en las rutas públicas de autenticación (por correo; por IP, 5 veces más).
+  // Sin LIMITE_AUTH queda activo salvo en las pruebas (NODE_ENV=test).
+  LIMITE_AUTH: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
+  LIMITE_LOGIN_MAX: z.coerce.number().int().positive().default(10), // por 15 minutos
+  LIMITE_RECUPERAR_MAX: z.coerce.number().int().positive().default(5), // por hora
+  LIMITE_RESTABLECER_MAX: z.coerce.number().int().positive().default(10), // por 15 minutos, por IP
 });
 
 export type Env = z.infer<typeof esquema>;
