@@ -17,6 +17,7 @@ import {
   crearRutasAuthPublicas,
   crearRutasEmpresas,
   crearEnviadorSmtp,
+  usuarioHabilitado,
   type EnviadorCorreo,
 } from './modules/empresas';
 import { crearRutasEmpleados } from './modules/empleados';
@@ -96,8 +97,13 @@ export function crearApp(
   // Rutas públicas
   api.use('/auth', crearRutasAuthPublicas(cu02));
 
-  // A partir de aquí todo requiere JWT (RNF-01)
-  api.use(autenticar(env.JWT_SECRET));
+  // A partir de aquí todo requiere JWT (RNF-01). Cada petición comprueba además que el
+  // usuario y su empresa sigan activos; las pruebas unitarias, sin base de datos, solo la firma.
+  const verificarActivo =
+    infra.db || env.NODE_ENV !== 'test'
+      ? (id: string) => usuarioHabilitado(cu02.db, id)
+      : undefined;
+  api.use(autenticar(env.JWT_SECRET, verificarActivo));
   api.use('/auth', crearRutasAuthPrivadas(cu02));
   api.use('/empresas', crearRutasEmpresas(cu02));
   api.use('/auditoria', crearRutasAuditoria(cu02));
