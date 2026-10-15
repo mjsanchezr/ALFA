@@ -643,6 +643,30 @@ paths:
         '403': { $ref: '#/components/responses/AccesoDenegado' }
         '422': { $ref: '#/components/responses/ReglaDeNegocio' }
 
+  /solicitudes/totales:
+    get:
+      tags: [CU-01 Solicitudes]
+      summary: Totales por estado y por tipo, con los filtros de la lista (Consultar solicitudes)
+      description: >-
+        Historia «Consultar solicitudes» del Brief v1.1. Reemplaza al dashboard de reportes:
+        cantidades y montos de la empresa por estado y por tipo de anticipo, filtrables.
+        RRHH, Tesorería y Finanzas.
+      operationId: totalesSolicitudes
+      parameters:
+        - name: estado
+          in: query
+          schema: { $ref: '#/components/schemas/EstadoSolicitud' }
+        - { name: tipoId, in: query, schema: { type: string, format: uuid } }
+        - { name: empleadoId, in: query, schema: { type: string, format: uuid } }
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Conteos y montos agregados
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dashboard' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
   /solicitudes/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'

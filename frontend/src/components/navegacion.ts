@@ -34,7 +34,7 @@ export const MENU_POR_ROL: Record<Rol, ItemMenu[]> = {
   ADMIN_RRHH: [
     { ruta: '/solicitudes', titulo: 'Solicitudes', icono: Inbox, tambien: detalleSolicitud },
     { ruta: '/empleados', titulo: 'Empleados', icono: Users },
-    { ruta: '/reportes', titulo: 'Dashboard', icono: BarChart3 },
+    { ruta: '/consultas', titulo: 'Consultar solicitudes', icono: BarChart3 },
     { ruta: '/comunicados', titulo: 'Notificaciones', icono: Megaphone },
     { ruta: '/notificaciones', titulo: 'Avisos', icono: Bell },
     { ruta: '/empresas', titulo: 'Mi empresa', icono: Building2 },
@@ -44,7 +44,7 @@ export const MENU_POR_ROL: Record<Rol, ItemMenu[]> = {
     { ruta: '/notificaciones', titulo: 'Avisos', icono: Bell },
   ],
   FINANZAS: [
-    { ruta: '/reportes', titulo: 'Dashboard', icono: BarChart3 },
+    { ruta: '/consultas', titulo: 'Consultar solicitudes', icono: BarChart3 },
     { ruta: '/solicitudes', titulo: 'Solicitudes', icono: FileText, tambien: detalleSolicitud },
     { ruta: '/notificaciones', titulo: 'Avisos', icono: Bell },
   ],
