@@ -549,6 +549,28 @@ pruebas de usabilidad) queda para las entregas siguientes, que se planificarán 
 Semanas con menos capacidad: la revisión del Brief (semana 5) y el primer examen (22 de octubre,
 semana 6). En GitHub, cada sprint es un _milestone_ con sus issues.
 
+### 8.2.1 Brief v1.1: épicas, historias y sprints (15/10/2026)
+
+Con las observaciones de la profesora, el Brief v1.1 deja **dos sprints** y ordena el producto en
+cuatro épicas por importancia, cada una con dos historias cortas por sprint. Los casos de uso de
+esta guía siguen valiendo como detalle de requisitos; las épicas los agrupan así:
+
+| Épica del Brief v1.1      | Casos de uso y módulo                  | Sprint 1 (MVP)                              | Sprint 2                                       |
+| ------------------------- | -------------------------------------- | ------------------------------------------- | ---------------------------------------------- |
+| Gestión de solicitudes    | CU-01 (`solicitudes`)                  | Crear solicitud · Aprobar solicitud         | Pagar solicitud · Consultar solicitudes        |
+| Gestión de notificaciones | CU-04 (`notificaciones`)               | Crear notificación · Consultar notificación | Modificar notificación · Eliminar notificación |
+| Gestión de empleados      | CU-03 (`empleados`)                    | Registrar empleado · Consultar empleado     | Modificar empleado · Eliminar empleado         |
+| Gestión de empresas       | CU-02 (`empresas`, acceso y seguridad) | Registrar empresa · Consultar empresa       | Modificar empresa · Eliminar empresa           |
+
+- **Notificaciones:** en el Brief son las que RRHH envía a todo el personal. Los avisos de cada
+  solicitud (RF-NOT-01 a RF-NOT-06) siguen funcionando y pertenecen a la épica de solicitudes.
+- **Reportes:** no son un entregable. El dashboard (RF-REP-01) pasa a ser «Consultar solicitudes»
+  y RF-REP-02 se cubre con las consultas de cada épica.
+- **Acceso por rol:** el administrador de la plataforma solo gestiona empresas; RRHH consulta su
+  empresa y sus tipos de anticipo, pero no los cambia.
+
+El plan vigente del Sprint 2 está en [docs/sprints/sprint-2.md](sprints/sprint-2.md).
+
 ### 8.3 Plan de entregas
 
 Las entregas del proyecto siguen el plan de evaluación del curso (septiembre 2026 – febrero 2027):

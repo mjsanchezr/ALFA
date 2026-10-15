@@ -160,3 +160,12 @@ Registradas en la revisión del PR #16, para atender en un PR aparte:
 | `auditoria.ts`, `contexto.ts`, `filas.ts`                  | Auditoría, transacciones y conversión de filas                              |
 | `frontend/src/pages/empresas/`                             | Pantallas de CU-02 y el hook de sesión                                      |
 | `frontend/src/api/auth.ts`, `frontend/src/api/empresas.ts` | Cliente de la API                                                           |
+
+## 11. Sprint 2: acceso por rol (Brief v1.1)
+
+- **Consultar empresa:** RRHH ve su empresa y sus tipos de anticipo en «Mi empresa», sin poder
+  cambiarlos. `PUT /empresas/{id}/tipos-anticipo` responde 403 a RRHH.
+- **Modificar empresa:** en «Empresas cliente», «Ver y modificar» abre la ficha: nombre, perfil,
+  moneda y tipos de anticipo (componentes `DetalleEmpresa` y `TiposDeAnticipo`).
+- **Eliminar empresa:** la baja se confirma escribiendo el nombre; sus usuarios ya no entran y sus
+  tokens dejan de servir (#62).

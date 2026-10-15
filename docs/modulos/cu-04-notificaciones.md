@@ -311,3 +311,27 @@ npm test -w frontend -- notificaciones
 | `contrato.ts`, `index.ts`, `mock.ts`, `contexto.ts`, `filas.ts` | Contrato, exportaciones, mock, contexto de las rutas y conversión de filas  |
 | `frontend/src/pages/notificaciones/`                            | Bandeja de avisos, dashboard y sus estilos y pruebas                        |
 | `frontend/src/api/notificaciones.ts`, `reportes.ts`             | Cliente de la API                                                           |
+
+## Sprint 2: notificaciones de RRHH al personal (Brief v1.1)
+
+En el Brief v1.1 esta épica se llama **Gestión de notificaciones** y son las notificaciones que el
+Administrador de RRHH envía a todo el personal de su empresa. Los avisos de cada solicitud (secciones
+2 a 6) siguen igual, pero en el Brief pertenecen a la épica de solicitudes. El dashboard (sección 7)
+sigue disponible en `/reportes`, pero en el menú lo reemplaza «Consultar solicitudes».
+
+| Historia               | Endpoint                                                       | Quién                 |
+| ---------------------- | -------------------------------------------------------------- | --------------------- |
+| Crear notificación     | `POST /comunicados`                                            | Administrador de RRHH |
+| Consultar notificación | `GET /comunicados` (enviadas, con cuántos la leyeron)          | Administrador de RRHH |
+|                        | `GET /comunicados/recibidos` y `PATCH /comunicados/{id}/leido` | Toda la empresa       |
+| Modificar notificación | `PUT /comunicados/{id}`                                        | Administrador de RRHH |
+| Eliminar notificación  | `DELETE /comunicados/{id}`                                     | Administrador de RRHH |
+
+- Llega a todas las personas activas de la empresa, menos a quien la escribe, y por correo si está activo.
+- Cada empresa ve solo las suyas (RN-13): una de otra empresa responde 404.
+- Se auditan `COMUNICADO_CREADO`, `COMUNICADO_MODIFICADO` y `COMUNICADO_ELIMINADO` dentro de la transacción.
+- Eliminar no borra la fila: marca `fecha_eliminacion` y deja de verse.
+- Pantallas: «Notificaciones» en el menú de RRHH (`/comunicados`) y la sección «Notificaciones de
+  RRHH» en «Avisos».
+- Pruebas: `backend/tests/integracion/cu04-comunicados.test.ts` y
+  `frontend/src/pages/notificaciones/comunicados.test.tsx`.

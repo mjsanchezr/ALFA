@@ -4,12 +4,12 @@
 
 Closes #
 
-## Módulo
+## Épica (módulo)
 
-- [ ] CU-01 Solicitudes
-- [ ] CU-02 Empresas + seguridad
-- [ ] CU-03 Empleados
-- [ ] CU-04 Notificaciones + reportes
+- [ ] Gestión de solicitudes (`solicitudes`, CU-01)
+- [ ] Gestión de notificaciones (`notificaciones`, CU-04)
+- [ ] Gestión de empleados (`empleados`, CU-03)
+- [ ] Gestión de empresas, con acceso y seguridad (`empresas`, CU-02)
 - [ ] Transversal (shared, CI, docs, infraestructura)
 
 ## ¿Toca un contrato compartido?

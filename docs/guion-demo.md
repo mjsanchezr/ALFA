@@ -266,8 +266,31 @@ Muestra la aplicación en un celular, o en Chrome con **DevTools → modo dispos
 > "Vimos el anticipo de prestaciones de punta a punta con cuatro roles a la vez, y cada cambio
 > llegó solo a quien le tocaba. Debajo hay más de mil pruebas automáticas, integración continua en
 > GitHub y despliegue automático: cada cambio en `main` se publica solo. La segunda entrega, el 3
-> de noviembre, suma el reembolso por jornada extendida, la carga de empleados por CSV, los
-> reportes exportables y las reglas de avisos por empresa."
+> de noviembre, suma las notificaciones de RRHH a todo el personal, la consulta de solicitudes con
+> filtros y la gestión completa de empleados y empresas."
+
+## 7. Escenas de la segunda entrega (Sprint 2, 3 de noviembre)
+
+Para cuando el Sprint 2 esté en `main` (issue #75). Desde ese momento, la ventana **D** (Finanzas)
+abre en **Consultar solicitudes**, que reemplaza al «Dashboard» de las escenas de arriba. Mismas
+ventanas A a D.
+
+1. **RRHH avisa a todos (ventana B → mirar A y C).** En **Notificaciones**, escribe «Pago de
+   utilidades» y **Enviar a todo el personal**. En unos 5 s aparece en **Avisos** de A y de C, en
+   la sección «Notificaciones de RRHH». En A, **Marcar como leída**: en B pasa a «Leída por 1 de …».
+   > "RRHH ya no manda correos sueltos: avisa a toda la empresa desde ALFA y sabe quién lo leyó."
+2. **RRHH corrige y elimina (ventana B → mirar A).** **Modificar**, cambia el mensaje y guarda: en A
+   se ve la versión nueva con «(editada)». Luego **Eliminar** y confirma: desaparece en A.
+3. **Finanzas consulta (ventana D).** En **Consultar solicitudes**, filtra por estado «Pago
+   instruido» y por fechas: los totales y la lista cambian juntos.
+   > "No hay reportes aparte: cada área consulta lo que necesita."
+4. **RRHH solo consulta su empresa (ventana B).** En **Mi empresa**, los tipos de anticipo se ven,
+   pero no hay botón para cambiarlos.
+5. **La plataforma modifica la empresa (ventana D, como `admin@alfa.demo`).** En **Empresas
+   cliente**, **Ver y modificar**: cambia el tope de la jornada extendida y guarda. Para dar de baja
+   hay que escribir el nombre de la empresa (no lo confirmes en la demo).
+6. **Baja de un empleado con aviso (ventana B).** En **Empleados**, **Desactivar** a alguien con una
+   solicitud en revisión: la confirmación avisa cuántas tiene en curso. **Cancelar**.
 
 ---
 

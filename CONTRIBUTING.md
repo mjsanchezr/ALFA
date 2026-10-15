@@ -75,12 +75,17 @@ git push -u origin feature/CU-01-planilla-digital
 
 6. Abre el PR en GitHub hacia **`develop`**, llena la plantilla y asigna a tu **revisor cruzado**:
 
-   | Si trabajas en…      | Te revisa…                                      |
-   | -------------------- | ----------------------------------------------- |
-   | CU-01 Solicitudes    | CU-03 Empleados (comparten saldos)              |
-   | CU-03 Empleados      | CU-01 Solicitudes                               |
-   | CU-02 Empresas       | CU-04 Notificaciones (comparten reglas y roles) |
-   | CU-04 Notificaciones | CU-02 Empresas                                  |
+   | Si trabajas en…                   | Te revisa…                                           |
+   | --------------------------------- | ---------------------------------------------------- |
+   | Gestión de solicitudes (CU-01)    | Gestión de empleados (comparten saldos)              |
+   | Gestión de empleados (CU-03)      | Gestión de solicitudes                               |
+   | Gestión de empresas (CU-02)       | Gestión de notificaciones (comparten reglas y roles) |
+   | Gestión de notificaciones (CU-04) | Gestión de empresas                                  |
+
+   Ponle al PR la etiqueta de su épica (`Gestión de solicitudes`, `Gestión de notificaciones`,
+   `Gestión de empleados`, `Gestión de empresas` o `transversal`) y enlaza el issue de la historia
+   con `Closes #N`. Las tareas de cada historia están en el
+   [tablero de Trello](https://trello.com/b/qwdA9Ihg/alfa-plan-de-trabajo-equipo-1).
 
 7. Cuando está aprobado y el CI en verde, fusiona con **"Squash and merge"** y borra la rama.
 
