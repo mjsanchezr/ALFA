@@ -22,6 +22,11 @@ export interface FiltrosSolicitudes {
   estado?: EstadoSolicitud;
   pagina?: number;
   tamanoPagina?: number;
+  /** Filtros que la API ya acepta (RRHH, Tesorería y Finanzas): tipo, empleado y fechas. */
+  tipoId?: string;
+  empleadoId?: string;
+  desde?: string;
+  hasta?: string;
 }
 
 export function listarSolicitudes(f: FiltrosSolicitudes = {}) {
@@ -30,6 +35,10 @@ export function listarSolicitudes(f: FiltrosSolicitudes = {}) {
     tamanoPagina: String(f.tamanoPagina ?? 20),
   });
   if (f.estado) q.set('estado', f.estado);
+  if (f.tipoId) q.set('tipoId', f.tipoId);
+  if (f.empleadoId) q.set('empleadoId', f.empleadoId);
+  if (f.desde) q.set('desde', f.desde);
+  if (f.hasta) q.set('hasta', f.hasta);
   return api<Paginado<SolicitudDeAnticipo>>(`/solicitudes?${q}`);
 }
 
