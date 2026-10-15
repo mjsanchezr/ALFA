@@ -3,9 +3,53 @@ import type { Empresa, PerfilEmpresa } from '@alfa/shared';
 import { ErrorDeApi } from '../../api/cliente';
 import { desactivarEmpresa, listarEmpresas, registrarEmpresa } from '../../api/empresas';
 import { useLatido } from '../../hooks/useLatido';
+import { DetalleEmpresa } from './DetalleEmpresa';
 
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
+
+/**
+ * Confirmación de la historia «Eliminar empresa»: se escribe el nombre de la empresa para
+ * evitar dar de baja otra por error. No se borra nada: queda inactiva con su historial.
+ */
+function PanelBaja({
+  empresa,
+  onConfirmar,
+  onCancelar,
+}: {
+  empresa: Empresa;
+  onConfirmar: () => void;
+  onCancelar: () => void;
+}) {
+  const [escrito, setEscrito] = useState('');
+  const coincide = escrito.trim() === empresa.nombre;
+  return (
+    <section
+      className="panel panel-confirmacion"
+      role="alertdialog"
+      aria-labelledby="titulo-baja-empresa"
+      aria-describedby="texto-baja-empresa"
+    >
+      <h2 id="titulo-baja-empresa">¿Dar de baja a {empresa.nombre}?</h2>
+      <p id="texto-baja-empresa">
+        Sus usuarios ya no podrán ingresar. No se borra nada: se conservan sus solicitudes y su
+        historial.
+      </p>
+      <label>
+        Escribe el nombre de la empresa para confirmar
+        <input autoFocus value={escrito} onChange={(e) => setEscrito(e.target.value)} />
+      </label>
+      <div className="acciones">
+        <button type="button" className="boton" disabled={!coincide} onClick={onConfirmar}>
+          Sí, dar de baja
+        </button>
+        <button type="button" className="boton boton-secundario" onClick={onCancelar}>
+          Cancelar
+        </button>
+      </div>
+    </section>
+  );
+}
 
 /** Registro, consulta y desactivación de empresas (UC-02.1). Solo el administrador de la plataforma. */
 export function AdministrarEmpresas() {
@@ -16,6 +60,8 @@ export function AdministrarEmpresas() {
   const [rif, setRif] = useState('');
   const [perfil, setPerfil] = useState<PerfilEmpresa>('GRANDE');
   const [emailRrhh, setEmailRrhh] = useState('');
+  const [seleccionada, setSeleccionada] = useState<Empresa | null>(null);
+  const [porDarDeBaja, setPorDarDeBaja] = useState<Empresa | null>(null);
 
   const cargar = useCallback(() => {
     listarEmpresas()
@@ -50,9 +96,11 @@ export function AdministrarEmpresas() {
   }
 
   async function desactivar(empresa: Empresa) {
-    if (!window.confirm(`¿Desactivar ${empresa.nombre}? Sus usuarios no podrán ingresar.`)) return;
+    setPorDarDeBaja(null);
     try {
       await desactivarEmpresa(empresa.id);
+      setAviso(`${empresa.nombre} quedó dada de baja.`);
+      if (seleccionada?.id === empresa.id) setSeleccionada(null);
       cargar();
     } catch (err) {
       setError(mensajeDe(err));
@@ -61,7 +109,7 @@ export function AdministrarEmpresas() {
 
   return (
     <section className="modulo">
-      <span className="etiqueta">CU-02</span>
+      <span className="etiqueta">Gestión de empresas</span>
       <h1>Empresas cliente</h1>
 
       {error && (
@@ -73,6 +121,25 @@ export function AdministrarEmpresas() {
         <p className="mensaje-ok" role="status">
           {aviso}
         </p>
+      )}
+
+      {seleccionada && (
+        <DetalleEmpresa
+          key={seleccionada.id}
+          empresa={seleccionada}
+          onGuardada={(e) => {
+            setSeleccionada(e);
+            cargar();
+          }}
+          onCerrar={() => setSeleccionada(null)}
+        />
+      )}
+      {porDarDeBaja && (
+        <PanelBaja
+          empresa={porDarDeBaja}
+          onConfirmar={() => desactivar(porDarDeBaja)}
+          onCancelar={() => setPorDarDeBaja(null)}
+        />
       )}
 
       <div className="tabla-contenedor">
@@ -93,12 +160,26 @@ export function AdministrarEmpresas() {
                 <td>{e.rif}</td>
                 <td>{e.perfil === 'GRANDE' ? 'Grande' : 'Pyme'}</td>
                 <td>{e.activa ? 'Activa' : 'Inactiva'}</td>
-                <td>
+                <td className="acciones-fila">
+                  <button
+                    type="button"
+                    className="boton boton-secundario"
+                    aria-label={`Ver y modificar ${e.nombre}`}
+                    onClick={() => {
+                      setPorDarDeBaja(null);
+                      setSeleccionada(e);
+                    }}
+                  >
+                    Ver y modificar
+                  </button>
                   {e.activa && (
                     <button
                       type="button"
                       className="boton boton-secundario"
-                      onClick={() => desactivar(e)}
+                      onClick={() => {
+                        setSeleccionada(null);
+                        setPorDarDeBaja(e);
+                      }}
                     >
                       Desactivar
                     </button>
