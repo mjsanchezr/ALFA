@@ -17,12 +17,12 @@ usuario aparece solo en la pantalla de los demás**, sin recargar.
 Hacen falta **4 ventanas del navegador a la vista al mismo tiempo**, una por rol. Un usuario
 distinto en cada ventana permite ver el tiempo real.
 
-| Ventana | Usuario                                        | Rol                   | Abre en                       | Para qué                                 |
-| ------- | ---------------------------------------------- | --------------------- | ----------------------------- | ---------------------------------------- |
-| **A**   | `amalia.valdivia.arriaga@industrias-demo.demo` | Empleado              | Mis solicitudes               | Pide el anticipo y ve cómo avanza        |
-| **B**   | `rrhh@industrias-demo.demo`                    | Administrador de RRHH | Bandeja de RRHH (Por revisar) | Recibe, revisa y decide                  |
-| **C**   | `tesoreria@industrias-demo.demo`               | Tesorería             | Pagos por confirmar           | Recibe la instrucción y confirma el pago |
-| **D**   | `finanzas@industrias-demo.demo`                | Finanzas              | Dashboard                     | Ve los totales cambiar en vivo           |
+| Ventana | Usuario                                          | Rol                   | Abre en                       | Para qué                                 |
+| ------- | ------------------------------------------------ | --------------------- | ----------------------------- | ---------------------------------------- |
+| **A**   | `leticia.rosales.benavides@industrias-demo.demo` | Empleado              | Mis solicitudes               | Pide el anticipo y ve cómo avanza        |
+| **B**   | `rrhh@industrias-demo.demo`                      | Administrador de RRHH | Bandeja de RRHH (Por revisar) | Recibe, revisa y decide                  |
+| **C**   | `tesoreria@industrias-demo.demo`                 | Tesorería             | Pagos por confirmar           | Recibe la instrucción y confirma el pago |
+| **D**   | `finanzas@industrias-demo.demo`                  | Finanzas              | Dashboard                     | Ve los totales cambiar en vivo           |
 
 Para escenas cortas, al final, se reutiliza una ventana (cerrando sesión y entrando con otro usuario):
 
@@ -88,14 +88,14 @@ proyector**: deben verse los cambios llegar.
    - **B:** "Bandeja de RRHH" en la pestaña **Por revisar**.
    - **C:** "Pagos por confirmar" en la pestaña **Pago instruido**.
    - **D:** "Dashboard de solicitudes" con el **Total**.
-4. En **A**, ve a **Mi información** y **anota el disponible** de Amalia (alrededor de
-   Bs. 13.600). Para mostrar el ajuste automático, en la escena 3 se pide un monto **mayor** que ese.
+4. En **A**, ve a **Mi información** y **anota el disponible** de Leticia (alrededor de
+   Bs. 39.900). Para mostrar el ajuste automático, en la escena 3 se pide un monto **mayor** que ese.
 5. En **D**, **anota los números** de _En revisión_, _Pago instruido_ y _Pagada_, para que el
    público vea cómo suben.
 6. Silencia las notificaciones del computador y cierra lo que no se use.
 
-> Si un compañero ensayó antes con Amalia, su disponible será menor y tendrá solicitudes en la
-> lista. No pasa nada: el guion funciona igual. Si prefieres empezar en limpio, usa otro empleado
+> Si un compañero ensayó antes con Leticia, su disponible será menor y tendrá solicitudes en la
+> lista (Amalia, la del guion anterior, ya usó todo su tope en los ensayos). No pasa nada: el guion funciona igual. Si prefieres empezar en limpio, usa otro empleado
 > sin solicitudes: RRHH los ve en **Empleados**.
 
 ---
@@ -154,7 +154,7 @@ Señala la cuadrícula: Empleado, RRHH, Tesorería y Finanzas, cada uno con su p
 
 | Ventana | Qué aparece                                                        |
 | ------- | ------------------------------------------------------------------ |
-| **B**   | La solicitud de Amalia en **Por revisar**, arriba de la lista      |
+| **B**   | La solicitud de Leticia en **Por revisar**, arriba de la lista     |
 | **B**   | En **Avisos**: "Nueva solicitud lista para revisión" (+1 sin leer) |
 | **D**   | En el dashboard, **En revisión +1** y el total +1                  |
 
@@ -162,7 +162,7 @@ Señala la cuadrícula: Empleado, RRHH, Tesorería y Finanzas, cada uno con su p
 
 ### Escena 4 — RRHH revisa y aprueba (2 min) · ventana B → mirar A, C y D
 
-1. En **B**, abre la solicitud de Amalia (clic en la fecha).
+1. En **B**, abre la solicitud de Leticia (clic en la fecha).
 2. En **Soportes**, pulsa **Descargar** en el presupuesto y en la planilla generada por ALFA.
 
    > "Los documentos se guardan cifrados. Solo los ven el empleado y RRHH, y cada descarga queda

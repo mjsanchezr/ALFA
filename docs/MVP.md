@@ -46,7 +46,7 @@ tiene sesión, la copia entra con el mismo usuario.
 | Finanzas                   | `finanzas@industrias-demo.demo`                   | Dashboard, solicitudes de la empresa (solo consulta) y avisos              |
 | Empleado (con historial)   | `marisol.briones.altamirano@industrias-demo.demo` | Sus datos y saldo, sus solicitudes y avisos                                |
 | Empleado (con historial)   | `carmen.espinosa.ochoa@industrias-demo.demo`      | Igual que el anterior                                                      |
-| Empleado (sin solicitudes) | `amalia.valdivia.arriaga@industrias-demo.demo`    | Ideal para crear la **primera** solicitud en la demo                       |
+| Empleado (sin solicitudes) | `leticia.rosales.benavides@industrias-demo.demo`  | Ideal para crear la **primera** solicitud en la demo                       |
 
 ### Empresa pequeña (pyme): _Comercial Pyme Demo C.A._
 
