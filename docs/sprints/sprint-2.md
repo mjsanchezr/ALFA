@@ -37,24 +37,24 @@ que no se entregó en el MVP lleva la etiqueta `sprint: arrastre` y pasa a este 
 
 ## Historias y estado
 
-| Issue  | Historia                                       | Responsable | Estado                                                                                  |
-| ------ | ---------------------------------------------- | ----------- | --------------------------------------------------------------------------------------- |
-| #63    | Pagar solicitud                                | Mario       | Hecha en el MVP (#23); falta la prueba de punta a punta en producción                   |
-| #64    | Consultar solicitudes                          | Mario       | PR #81: totales con filtros y pantalla «Consultar solicitudes»                          |
-| #65    | Crear notificación (arrastre)                  | José        | PR #80                                                                                  |
-| #66    | Consultar notificación (arrastre)              | José        | PR #80                                                                                  |
-| #67    | Modificar notificación                         | José        | PR #80                                                                                  |
-| #68    | Eliminar notificación                          | José        | PR #80                                                                                  |
-| #69    | Modificar empleado                             | Miguel      | Ya cumplida en el MVP (recálculo del saldo y auditoría, con pruebas); se cierra con #79 |
-| #70    | Eliminar empleado                              | Miguel      | PR #79: aviso de solicitudes en curso antes de la baja                                  |
-| #71    | Consultar empresa: RRHH solo consulta          | Marcel      | PR #78                                                                                  |
-| #72    | Modificar empresa                              | Marcel      | PR #78: ficha de la empresa y tipos de anticipo para el administrador                   |
-| #73    | Eliminar empresa                               | Marcel      | PR #78: baja confirmada con el nombre de la empresa                                     |
-| #74    | Documentar las variables del límite            | José        | Este PR de documentación                                                                |
-| #75    | Pasar `develop` a `main` y verificar en Render | Mario       | Pendiente: después de fusionar los PR del sprint                                        |
-| #76    | Alinear la documentación con el Brief v1.1     | Mario       | Este PR de documentación                                                                |
-| #77    | Revisión del Sprint 2 y demo                   | Todos       | 03/11                                                                                   |
-| #7, #8 | Verificaciones legales del Sprint 0            | Mario       | Pendientes                                                                              |
+| Issue  | Historia                                       | Responsable | Estado                                                                                                                                     |
+| ------ | ---------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| #63    | Pagar solicitud                                | Mario       | ✅ Cerrada: prueba de punta a punta en producción el 17/10 (hecha en el MVP, #23)                                                          |
+| #64    | Consultar solicitudes                          | Mario       | PR #81: totales con filtros y pantalla «Consultar solicitudes»                                                                             |
+| #65    | Crear notificación (arrastre)                  | José        | PR #80                                                                                                                                     |
+| #66    | Consultar notificación (arrastre)              | José        | PR #80                                                                                                                                     |
+| #67    | Modificar notificación                         | José        | PR #80                                                                                                                                     |
+| #68    | Eliminar notificación                          | José        | PR #80                                                                                                                                     |
+| #69    | Modificar empleado                             | Miguel      | Ya cumplida en el MVP (recálculo del saldo y auditoría, con pruebas); se cierra con #79                                                    |
+| #70    | Eliminar empleado                              | Miguel      | PR #79: aviso de solicitudes en curso antes de la baja                                                                                     |
+| #71    | Consultar empresa: RRHH solo consulta          | Marcel      | PR #78                                                                                                                                     |
+| #72    | Modificar empresa                              | Marcel      | PR #78: ficha de la empresa y tipos de anticipo para el administrador                                                                      |
+| #73    | Eliminar empresa                               | Marcel      | PR #78: baja confirmada con el nombre de la empresa                                                                                        |
+| #74    | Documentar las variables del límite            | José        | Este PR de documentación                                                                                                                   |
+| #75    | Pasar `develop` a `main` y verificar en Render | Mario       | Pendiente: después de fusionar los PR del sprint                                                                                           |
+| #76    | Alinear la documentación con el Brief v1.1     | Mario       | Este PR de documentación                                                                                                                   |
+| #77    | Revisión del Sprint 2 y demo                   | Todos       | 03/11                                                                                                                                      |
+| #7, #8 | Verificaciones legales del Sprint 0            | Mario       | #7: RN-02 y RN-06 verificadas, RN-01 con dos puntos por confirmar ([verificación](../verificacion-lottt.md)); #8: pregunta para la empresa |
 
 **Orden para fusionar:** #78 y #79 (independientes), luego #80 y después #81, que va encima de
 #80. Al final, este PR de documentación y la entrega `develop` → `main` (#75).
