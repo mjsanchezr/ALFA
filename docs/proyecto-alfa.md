@@ -186,8 +186,10 @@ _Figura 1. Diagrama de casos de uso inicial (v3.1)._
 | **RN-13** | Un usuario **solo accede a los datos de su propia empresa**                                                                                                                                  |
 | **RN-14** | Eliminar una empresa o un empleado es una **desactivación**: su historial y su auditoría se conservan                                                                                        |
 
-> **Nota legal:** RN-01, RN-02 y RN-06 resumen la LOTTT y deben verificarse contra el texto
-> oficial antes de congelarlas (issue #7). No sustituyen una opinión legal formal.
+> **Nota legal:** RN-01, RN-02 y RN-06 se verificaron contra el texto oficial de la LOTTT el
+> 17/10/2026 ([verificación](verificacion-lottt.md), issue #7): RN-02 y RN-06 coinciden; RN-01 coincide
+> en su lectura literal y tiene dos puntos por confirmar con la empresa de validación. No sustituyen
+> una opinión legal formal.
 
 ### Ejemplo de RN-02 a RN-04
 
