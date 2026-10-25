@@ -130,6 +130,10 @@ export interface SolicitudDeAnticipo {
   motivoRechazo: string | null;
   fechaCreacion: FechaIso;
   fechaActualizacion: FechaIso;
+  /** Recorrido de la solicitud: cuándo se envió, cuándo decidió RRHH y cuándo se pagó. */
+  fechaEnvio?: FechaIso | null;
+  fechaDecision?: FechaIso | null;
+  fechaPago?: FechaIso | null;
   soportes?: SoporteDocumental[];
   instruccionPago?: InstruccionDePago | null;
   /** Datos básicos del solicitante, para las bandejas de RRHH y Tesorería (los aporta CU-03). */

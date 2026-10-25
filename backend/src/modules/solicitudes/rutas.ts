@@ -115,6 +115,20 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
     res.json(await servicio.totales(req.usuario!, esquemaFiltros.parse(req.query)));
   });
 
+  // Exportación a CSV (Excel) de la lista con los mismos filtros; queda en la auditoría.
+  r.get('/exportar', requerirRol('ADMIN_RRHH', 'TESORERIA', 'FINANZAS'), async (req, res) => {
+    const archivo = await servicio.exportar(req.usuario!, esquemaFiltros.parse(req.query));
+    res
+      .status(200)
+      .set({
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': disposicion(archivo.nombre),
+        'Cache-Control': 'private, no-store',
+        'X-Filas': String(archivo.filas),
+      })
+      .send(archivo.contenido);
+  });
+
   r.get('/:id', deLaEmpresa, async (req, res) => {
     res.json(await servicio.obtener(req.usuario!, idDeRuta(req)));
   });
@@ -148,6 +162,19 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
       idDeRuta(req),
       idDeRuta(req, 'soporteId'),
     );
+    res
+      .status(200)
+      .set({
+        'Content-Type': archivo.mime,
+        'Content-Disposition': disposicion(archivo.nombre),
+        'Cache-Control': 'private, no-store',
+      })
+      .send(archivo.contenido);
+  });
+
+  // Constancia del anticipo pagado: dueño, RRHH, Tesorería y Finanzas de la empresa.
+  r.get('/:id/constancia', deLaEmpresa, async (req, res) => {
+    const archivo = await servicio.constancia(req.usuario!, idDeRuta(req));
     res
       .status(200)
       .set({

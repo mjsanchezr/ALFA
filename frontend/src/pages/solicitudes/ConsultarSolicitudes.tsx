@@ -12,6 +12,8 @@ import { ErrorDeApi } from '../../api/cliente';
 import { listarEmpleados } from '../../api/empleados';
 import { listarTipos } from '../../api/empresas';
 import {
+  exportarSolicitudes,
+  guardarArchivo,
   listarSolicitudes,
   obtenerTotales,
   type FiltrosSolicitudes,
@@ -20,7 +22,7 @@ import {
 import { useLatido } from '../../hooks/useLatido';
 import { useSesion } from '../empresas/useSesion';
 import { ListaSolicitudes } from './ListaSolicitudes';
-import { etiquetaEstado, formatoMonto } from './formato';
+import { etiquetaEstado, formatoHoras, formatoMonto } from './formato';
 import '../empresas/empresas.css';
 import '../notificaciones/dashboard.css';
 import './solicitudes.css';
@@ -62,6 +64,7 @@ export function ConsultarSolicitudes() {
   const [lista, setLista] = useState<Paginado<SolicitudDeAnticipo> | null>(null);
   const [totales, setTotales] = useState<TotalesSolicitudes | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [exportando, setExportando] = useState(false);
   const latido = useLatido();
 
   // Opciones de los filtros: tipos de la empresa y, para RRHH, sus empleados.
@@ -90,6 +93,7 @@ export function ConsultarSolicitudes() {
         setTotales({
           porEstado: Array.isArray(t?.porEstado) ? t.porEstado : [],
           porTipo: Array.isArray(t?.porTipo) ? t.porTipo : [],
+          tiempos: t?.tiempos ?? null,
         });
         setError(null);
       })
@@ -126,6 +130,26 @@ export function ConsultarSolicitudes() {
   const cambiar = (campo: keyof Filtros, valor: string) =>
     setBorrador((b) => ({ ...b, [campo]: valor || undefined }));
 
+  /** La lista filtrada completa, como CSV para Excel (queda en la auditoría). */
+  async function exportar() {
+    setExportando(true);
+    setError(null);
+    try {
+      const { blob, nombre } = await exportarSolicitudes(filtros);
+      guardarArchivo(blob, nombre);
+    } catch (err) {
+      setError(mensajeDe(err));
+    } finally {
+      setExportando(false);
+    }
+  }
+
+  const tiempos = totales?.tiempos;
+  const porcentaje48h =
+    tiempos && tiempos.decididas > 0
+      ? Math.round((tiempos.decididasEn48h / tiempos.decididas) * 100)
+      : null;
+
   const total = totales?.porEstado.reduce((n, f) => n + f.cantidad, 0) ?? 0;
   const totalPaginas = lista ? Math.max(1, Math.ceil(lista.total / lista.tamanoPagina)) : 1;
 
@@ -136,11 +160,21 @@ export function ConsultarSolicitudes() {
           <span className="etiqueta">Gestión de solicitudes</span>
           <h1>Consultar solicitudes</h1>
         </div>
-        {totales && (
-          <p className="dashboard-total">
-            Total: {total} {total === 1 ? 'solicitud' : 'solicitudes'}
-          </p>
-        )}
+        <div className="acciones-encabezado">
+          {totales && (
+            <p className="dashboard-total">
+              Total: {total} {total === 1 ? 'solicitud' : 'solicitudes'}
+            </p>
+          )}
+          <button
+            type="button"
+            className="boton boton-secundario"
+            disabled={exportando || !lista}
+            onClick={() => void exportar()}
+          >
+            {exportando ? 'Exportando…' : 'Exportar a Excel (CSV)'}
+          </button>
+        </div>
       </div>
 
       <form className="filtros" role="search" aria-label="Filtrar solicitudes" onSubmit={consultar}>
@@ -217,6 +251,39 @@ export function ConsultarSolicitudes() {
         </p>
       )}
       {!lista && !error && <p role="status">Consultando…</p>}
+
+      {tiempos && (
+        <section className="indicadores" aria-labelledby="titulo-indicadores">
+          <h2 id="titulo-indicadores">Tiempos de respuesta</h2>
+          <dl className="cifras">
+            <div className="cifra">
+              <dt>Respuesta de RRHH</dt>
+              <dd>{formatoHoras(tiempos.respuestaHoras)}</dd>
+              <p className="cifra-nota">del envío a la decisión</p>
+            </div>
+            <div className="cifra">
+              <dt>Hasta el pago</dt>
+              <dd>{formatoHoras(tiempos.totalHoras)}</dd>
+              <p className="cifra-nota">del envío al pago registrado</p>
+            </div>
+            <div className="cifra">
+              <dt>Atendidas en menos de 48 h</dt>
+              <dd>{porcentaje48h === null ? '—' : `${porcentaje48h} %`}</dd>
+              <p className="cifra-nota">
+                {tiempos.decididasEn48h} de {tiempos.decididas} decididas
+              </p>
+            </div>
+            <div className={`cifra${tiempos.pendientesMasDe48h > 0 ? ' cifra-alerta' : ''}`}>
+              <dt>Pendientes con más de 48 h</dt>
+              <dd>{tiempos.pendientesMasDe48h}</dd>
+              <p className="cifra-nota">de {tiempos.pendientes} en revisión</p>
+            </div>
+          </dl>
+          <p className="indicadores-contexto">
+            Antes de ALFA, el trámite en papel y por correo tardaba más de dos semanas.
+          </p>
+        </section>
+      )}
 
       {totales && (
         <div className="dashboard-bloques">
