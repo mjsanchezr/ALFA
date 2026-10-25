@@ -291,6 +291,22 @@ ventanas A a D.
    hay que escribir el nombre de la empresa (no lo confirmes en la demo).
 6. **Baja de un empleado con aviso (ventana B).** En **Empleados**, **Desactivar** a alguien con una
    solicitud en revisión: la confirmación avisa cuántas tiene en curso. **Cancelar**.
+7. **Los números que venden ALFA (ventana D, Finanzas).** En **Consultar solicitudes**, arriba de
+   las tablas: **Tiempos de respuesta** (respuesta de RRHH, hasta el pago, atendidas en menos de
+   48 h, pendientes con más de 48 h).
+   > "Antes, más de dos semanas en papel. Esto lo mide la propia aplicación."
+   > Luego **Exportar a Excel (CSV)**: se descarga la lista filtrada, lista para contabilidad.
+8. **El comprobante del trabajador (ventana A).** Abre la solicitud pagada de la escena 5: el
+   **Recorrido** muestra cada paso con su fecha y cuánto tardó. **Descargar constancia (PDF)**:
+   ábrela y muéstrala.
+   > "El trabajador se queda con su constancia y la empresa con el respaldo del descuento en la
+   > liquidación, con el artículo 144 citado."
+9. **Pagos pendientes de un solo golpe (ventana C, Tesorería).** En **Pagos por confirmar**,
+   **Exportar a Excel (CSV)**: todos los pagos instruidos del día, con monto, canal y cédula.
+
+Si al entrar y salir muchas veces aparece «Demasiados intentos», es el límite de 10 inicios de
+sesión por correo cada 15 minutos (#62). Para la demo, en Render conviene subir
+`LIMITE_LOGIN_MAX` a 50 (issue #75).
 
 ---
 

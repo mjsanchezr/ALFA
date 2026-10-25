@@ -39,8 +39,8 @@ que no se entregó en el MVP lleva la etiqueta `sprint: arrastre` y pasa a este 
 
 | Issue  | Historia                                       | Responsable | Estado                                                                                                                                     |
 | ------ | ---------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| #63    | Pagar solicitud                                | Mario       | ✅ Cerrada: prueba de punta a punta en producción el 17/10 (hecha en el MVP, #23)                                                          |
-| #64    | Consultar solicitudes                          | Mario       | PR #81: totales con filtros y pantalla «Consultar solicitudes»                                                                             |
+| #63    | Pagar solicitud                                | Mario       | ✅ Cerrada el 17/10 (hecha en el MVP, #23). PR #85 suma la constancia en PDF, el recorrido con fechas y la exportación de pagos pendientes |
+| #64    | Consultar solicitudes                          | Mario       | PR #81: totales con filtros y pantalla «Consultar solicitudes». PR #85: tiempos de respuesta y exportación a Excel                         |
 | #65    | Crear notificación (arrastre)                  | José        | PR #80                                                                                                                                     |
 | #66    | Consultar notificación (arrastre)              | José        | PR #80                                                                                                                                     |
 | #67    | Modificar notificación                         | José        | PR #80                                                                                                                                     |
@@ -55,9 +55,12 @@ que no se entregó en el MVP lleva la etiqueta `sprint: arrastre` y pasa a este 
 | #76    | Alinear la documentación con el Brief v1.1     | Mario       | Este PR de documentación                                                                                                                   |
 | #77    | Revisión del Sprint 2 y demo                   | Todos       | 03/11                                                                                                                                      |
 | #7, #8 | Verificaciones legales del Sprint 0            | Mario       | #7: RN-02 y RN-06 verificadas, RN-01 con dos puntos por confirmar ([verificación](../verificacion-lottt.md)); #8: pregunta para la empresa |
+| #83    | Pruebas de punta a punta con un navegador real | Mario       | PR #84 (borrador): suite Playwright y job «Punta a punta» en el CI; 10 de 10 en local con todo el sprint junto                             |
 
-**Orden para fusionar:** #78 y #79 (independientes), luego #80 y después #81, que va encima de
-#80. Al final, este PR de documentación y la entrega `develop` → `main` (#75).
+**Orden para fusionar:** #78 y #79 (independientes), luego #80, #81 y #85 (los dos últimos
+sobre la misma rama base), después este PR de documentación y por último #84 (sus pruebas
+recorren todo lo anterior). Al final, la entrega `develop` → `main` (#75). Los cinco primeros y
+#85 se probaron juntos en local: 921 pruebas de backend, 209 de frontend y 10 de punta a punta.
 
 ## Fechas
 

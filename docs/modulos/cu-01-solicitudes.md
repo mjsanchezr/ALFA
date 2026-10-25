@@ -227,5 +227,16 @@ Para la demo con Docker, después de `docker compose up --build`:
   con los mismos filtros de `GET /solicitudes` (estado, tipo, empleado, desde y hasta). Lo usan
   RRHH, Tesorería y Finanzas. La pantalla «Consultar solicitudes» (`/consultas`) junta los filtros,
   los totales y la lista; reemplaza al «Dashboard» en el menú (la ruta `/reportes` sigue).
-- Pruebas: `backend/tests/integracion/cu01-consultas.test.ts` y
-  `frontend/src/pages/solicitudes/consultar.test.tsx`.
+- **Tiempos del recorrido** (PR #85): `GET /solicitudes/totales` trae `tiempos`: promedio de horas
+  del envío a la decisión, de la decisión al pago y del envío al pago, decididas en menos de 48 h
+  y pendientes con más de 48 h. Salen de `fecha_envio`, `fecha_decision` y `fecha_pago`
+  (migración 004), que `actualizarEstado` fija en cada transición.
+- **Exportar a Excel** (PR #85): `GET /solicitudes/exportar` devuelve la lista filtrada como CSV
+  (`;`, decimales con coma, BOM; hasta 5000 filas) y audita `EXPORTACION_SOLICITUDES`.
+- **Constancia del anticipo pagado** (PR #85): `GET /solicitudes/{id}/constancia`, PDF generado con
+  `constancia.ts`; 409 si no está pagada; la descargan el dueño, RRHH, Tesorería y Finanzas y se
+  audita `DESCARGA_CONSTANCIA`.
+- **Recorrido** en el detalle: cada paso con fecha y cuánto tardó.
+- Pruebas: `backend/tests/integracion/cu01-consultas.test.ts`, `backend/tests/unit/cu01-csv.test.ts`,
+  `frontend/src/pages/solicitudes/consultar.test.tsx` y `solicitudes.test.tsx`; de punta a punta,
+  `e2e/anticipo.spec.ts`.
