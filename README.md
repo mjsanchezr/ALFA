@@ -70,12 +70,12 @@ El [Brief v1.1](docs/brief-agil/elaboracion-del-brief.md) ordena el producto en 
 dos historias cortas por épica en cada sprint. El plan, los issues y el tablero de Trello están en
 el [Sprint 2](docs/sprints/sprint-2.md).
 
-| Épica                     | Qué agrega el Sprint 2                                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Gestión de solicitudes    | «Consultar solicitudes»: totales por estado y tipo con filtros (reemplaza al dashboard de reportes)           |
-| Gestión de notificaciones | Notificaciones de RRHH para todo el personal: crear, consultar (cuántos la leyeron), modificar y eliminar     |
-| Gestión de empleados      | Aviso de solicitudes en curso antes de desactivar a un empleado                                               |
-| Gestión de empresas       | RRHH solo consulta su empresa; el administrador de la plataforma la modifica y confirma la baja con su nombre |
+| Épica                     | Qué agrega el Sprint 2                                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gestión de solicitudes    | «Consultar solicitudes»: totales por estado y tipo con filtros y **tiempos de respuesta**; exportación a Excel; constancia del anticipo pagado en PDF; recorrido de cada solicitud |
+| Gestión de notificaciones | Notificaciones de RRHH para todo el personal: crear, consultar (cuántos la leyeron), modificar y eliminar                                                                          |
+| Gestión de empleados      | Aviso de solicitudes en curso antes de desactivar a un empleado                                                                                                                    |
+| Gestión de empresas       | RRHH solo consulta su empresa; el administrador de la plataforma la modifica y confirma la baja con su nombre                                                                      |
 
 ## Equipo
 
@@ -220,6 +220,7 @@ ALFA/
 
 **Para entender el proyecto**
 
+- [Propuesta de valor y contexto 2026](docs/propuesta-de-valor.md): qué gana cada quien con ALFA, los números que lo venden y qué pasa con la reforma laboral.
 - [Guía del proyecto](docs/proyecto-alfa.md): el Brief, la Especificación de Requisitos y el Documento de Arquitectura en un solo lugar.
 - [Elaboración del Brief y guía de estudio](docs/brief-agil/elaboracion-del-brief.md): cómo se hizo cada sección y cómo defenderla.
 - [Modelo de datos y máquina de estados](docs/modelo-de-datos.md).
