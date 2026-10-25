@@ -27,6 +27,8 @@ x-backend-env: &backend-env
   SOPORTES_CLAVE: ${SOPORTES_CLAVE:-6b1f0d7a3c2e4f5a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a}
   SMTP_HOST: mailpit
   SMTP_PORT: 1025
+  # Límite de intentos de inicio de sesión; las pruebas de punta a punta lo apagan (LIMITE_AUTH=false)
+  LIMITE_AUTH: ${LIMITE_AUTH:-true}
 
 services:
   db:
