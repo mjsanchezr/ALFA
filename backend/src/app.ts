@@ -69,8 +69,9 @@ export function crearApp(
   };
   app.disable('x-powered-by');
   // Detrás de un proxy (nginx en docker-compose, Render): req.ip es la IP real del cliente,
-  // necesaria para el límite de intentos de las rutas públicas de autenticación.
-  app.set('trust proxy', 1);
+  // necesaria para el límite de intentos de las rutas públicas de autenticación. El número de
+  // saltos de confianza se ajusta con TRUST_PROXY (por defecto 1) sin tocar el código.
+  app.set('trust proxy', env.TRUST_PROXY);
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGEN }));
   app.use(express.json({ limit: '1mb' }));
