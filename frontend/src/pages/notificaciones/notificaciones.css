@@ -75,3 +75,22 @@
     margin-left: 0;
   }
 }
+
+/* Notificaciones de RRHH al personal (Brief v1.1), separadas de los avisos de las solicitudes. */
+.comunicados {
+  margin-bottom: 1.5rem;
+}
+
+.comunicados h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.comunicados .avisos {
+  margin-top: 0.75rem;
+}
+
+.aviso textarea {
+  width: 100%;
+  font: inherit;
+}

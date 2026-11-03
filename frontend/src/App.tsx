@@ -13,6 +13,7 @@ import { useSesion } from './pages/empresas/useSesion';
 import { NoEncontrado } from './pages/NoEncontrado';
 import { DashboardReportes } from './pages/notificaciones/DashboardReportes';
 import { Notificaciones } from './pages/notificaciones/Notificaciones';
+import { NotificacionesRrhh } from './pages/notificaciones/NotificacionesRrhh';
 import { DetalleSolicitud } from './pages/solicitudes/DetalleSolicitud';
 import { NuevaSolicitud } from './pages/solicitudes/NuevaSolicitud';
 import { Solicitudes } from './pages/solicitudes/Solicitudes';
@@ -60,6 +61,7 @@ export function App() {
         <Route path="empleados" element={<Empleados />} />
         <Route path="notificaciones" element={<Notificaciones />} />
         <Route path="reportes" element={<DashboardReportes />} />
+        <Route path="comunicados" element={<NotificacionesRrhh />} />
       </Route>
       <Route element={<LayoutAcceso />}>
         <Route path="*" element={<NoEncontrado />} />
