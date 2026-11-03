@@ -279,12 +279,11 @@ describirConBd('CU-02 empresas (PostgreSQL)', () => {
       expect(res403.status).toBe(403);
     });
 
-    it('RRHH activa jornada extendida con tope y luego la desactiva al omitirla', async () => {
+    it('el administrador de la plataforma activa jornada extendida con tope y luego la desactiva al omitirla', async () => {
       const { res } = await registrar();
       const { app } = appCu02(bd.pool);
-      const rrhh = await insertarUsuario(bd.pool, 'ADMIN_RRHH', res.body.id);
       const ruta = `/api/empresas/${res.body.id}/tipos-anticipo`;
-      const auth = `Bearer ${tokenDe(rrhh)}`;
+      const auth = `Bearer ${tokenDe(plataforma)}`;
 
       const activar = await request(app)
         .put(ruta)
@@ -315,10 +314,29 @@ describirConBd('CU-02 empresas (PostgreSQL)', () => {
       ]);
 
       const audit = await bd.pool.query(
-        `SELECT count(*)::int AS n FROM registro_auditoria WHERE accion = 'CAMBIO_CONFIG' AND usuario_id = $1`,
-        [rrhh.id],
+        `SELECT count(*)::int AS n FROM registro_auditoria
+          WHERE accion = 'CAMBIO_CONFIG' AND usuario_id = $1 AND empresa_id = $2`,
+        [plataforma.id, res.body.id],
       );
       expect(audit.rows[0].n).toBe(2);
+    });
+
+    it('RRHH solo consulta los tipos de su empresa: no puede cambiarlos (Brief v1.1)', async () => {
+      const { res } = await registrar();
+      const { app } = appCu02(bd.pool);
+      const rrhh = await insertarUsuario(bd.pool, 'ADMIN_RRHH', res.body.id);
+      const ruta = `/api/empresas/${res.body.id}/tipos-anticipo`;
+      const auth = `Bearer ${tokenDe(rrhh)}`;
+
+      const consulta = await request(app).get(ruta).set('Authorization', auth);
+      expect(consulta.status).toBe(200);
+      expect(consulta.body).toEqual([expect.objectContaining({ codigo: 'PRESTACIONES' })]);
+
+      const cambio = await request(app)
+        .put(ruta)
+        .set('Authorization', auth)
+        .send([{ codigo: 'PRESTACIONES', activo: true }]);
+      expect(cambio.status).toBe(403);
     });
 
     it.each([
@@ -353,11 +371,10 @@ describirConBd('CU-02 empresas (PostgreSQL)', () => {
       ],
     ])('rechaza %s (400)', async (_caso, cuerpo, codigo) => {
       const empresa = await insertarEmpresa(bd.pool);
-      const rrhh = await insertarUsuario(bd.pool, 'ADMIN_RRHH', empresa);
       const { app } = appCu02(bd.pool);
       const res = await request(app)
         .put(`/api/empresas/${empresa}/tipos-anticipo`)
-        .set('Authorization', `Bearer ${tokenDe(rrhh)}`)
+        .set('Authorization', `Bearer ${tokenDe(plataforma)}`)
         .send(cuerpo);
       expect(res.status).toBe(400);
       expect(res.body.codigo).toBe(codigo);

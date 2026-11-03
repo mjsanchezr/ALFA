@@ -27,7 +27,11 @@ import {
   crearRutasSolicitudes,
   type AlmacenSoportes,
 } from './modules/solicitudes';
-import { crearRutasNotificaciones, crearRutasReportes } from './modules/notificaciones';
+import {
+  crearRutasComunicados,
+  crearRutasNotificaciones,
+  crearRutasReportes,
+} from './modules/notificaciones';
 
 export const RUTA_OPENAPI = path.resolve(__dirname, '../../docs/api/openapi.yaml');
 
@@ -69,8 +73,9 @@ export function crearApp(
   };
   app.disable('x-powered-by');
   // Detrás de un proxy (nginx en docker-compose, Render): req.ip es la IP real del cliente,
-  // necesaria para el límite de intentos de las rutas públicas de autenticación.
-  app.set('trust proxy', 1);
+  // necesaria para el límite de intentos de las rutas públicas de autenticación. El número de
+  // saltos de confianza se ajusta con TRUST_PROXY (por defecto 1) sin tocar el código.
+  app.set('trust proxy', env.TRUST_PROXY);
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGEN }));
   app.use(express.json({ limit: '1mb' }));
@@ -111,6 +116,8 @@ export function crearApp(
   api.use('/solicitudes', crearRutasSolicitudes(cu01));
   api.use('/notificaciones', crearRutasNotificaciones({ db: cu02.db, deps }));
   api.use('/reportes', crearRutasReportes(deps));
+  // Épica Gestión de notificaciones (Brief v1.1): notificaciones de RRHH para todo el personal.
+  api.use('/comunicados', crearRutasComunicados({ db: cu02.db, deps, correo: cu02.correo }));
 
   app.use('/api', api);
 

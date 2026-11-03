@@ -92,3 +92,44 @@ describe('límite de intentos en las rutas públicas de autenticación', () => {
     expect(cargarEnv({ ...process.env, LIMITE_AUTH: 'false' }).LIMITE_AUTH).toBe(false);
   });
 });
+
+describe('saltos de proxy de confianza (TRUST_PROXY)', () => {
+  // Detrás de Cloudflare y del balanceador de Render, el último valor de X-Forwarded-For es la IP
+  // del proxy y la del usuario es la anterior. Con un solo salto de confianza, todos los usuarios
+  // compartirían la IP del proxy y el límite por IP los bloquearía a la vez.
+  const intentos = async (trustProxy?: string) => {
+    const app = crearApp(
+      cargarEnv({
+        ...process.env,
+        LIMITE_AUTH: 'true',
+        LIMITE_LOGIN_MAX: '1', // por correo: 1; por IP: 5 veces más
+        ...(trustProxy === undefined ? {} : { TRUST_PROXY: trustProxy }),
+      }),
+    );
+    const estados: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const r = await request(app)
+        .post('/api/auth/login')
+        .set('X-Forwarded-For', `10.0.0.${i + 1}, 172.16.0.1`) // usuario distinto, mismo proxy
+        .send(loginInvalido(`u${i}@demo.com`));
+      estados.push(r.status);
+    }
+    return estados;
+  };
+
+  it('por defecto confía en un salto: la IP es la del último proxy', async () => {
+    expect(cargarEnv({ ...process.env }).TRUST_PROXY).toBe(1);
+    expect(await intentos()).toEqual([400, 400, 400, 400, 400, 429]);
+  });
+
+  it('con TRUST_PROXY=2 el límite distingue a cada usuario detrás de dos proxies', async () => {
+    expect(await intentos('2')).toEqual([400, 400, 400, 400, 400, 400]);
+  });
+
+  it('valida el número de saltos', () => {
+    expect(cargarEnv({ ...process.env, TRUST_PROXY: '0' }).TRUST_PROXY).toBe(0);
+    for (const invalido of ['-1', '6', '1.5', 'dos']) {
+      expect(() => cargarEnv({ ...process.env, TRUST_PROXY: invalido })).toThrow(/TRUST_PROXY/);
+    }
+  });
+});
