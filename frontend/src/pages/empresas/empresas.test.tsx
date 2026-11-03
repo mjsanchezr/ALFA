@@ -114,12 +114,36 @@ describe('CU-02 pantalla de empresas', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe una empresa con ese RIF');
   });
 
-  it('RRHH ve su empresa y activa la jornada extendida con tope', async () => {
+  it('RRHH consulta su empresa y sus tipos de anticipo, sin poder cambiarlos (Brief v1.1)', async () => {
     iniciarComo({ rol: 'ADMIN_RRHH', empresaId: 'e1' });
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
       if (url === '/api/empresas/e1') return json(EMPRESA);
       if (url.startsWith('/api/empresas/e1/usuarios')) {
         return json({ datos: [], pagina: 1, tamanoPagina: 50, total: 0 });
+      }
+      if (url === '/api/empresas/e1/tipos-anticipo') return json([PRESTACIONES]);
+      return json({ estado: 'ok' });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderizar('/empresas');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Industrias Demo C.A.' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('75.00% de la garantía')).toBeInTheDocument();
+    expect(screen.getByText(/los configura el administrador de la plataforma/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar configuración' })).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+  });
+
+  it('el administrador de la plataforma modifica una empresa y activa la jornada extendida', async () => {
+    iniciarComo({ rol: 'ADMIN_PLATAFORMA', empresaId: null });
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/empresas?')) {
+        return json({ datos: [EMPRESA], pagina: 1, tamanoPagina: 20, total: 1 });
+      }
+      if (url === '/api/empresas/e1' && init?.method === 'PUT') {
+        return json({ ...EMPRESA, ...JSON.parse(init.body as string) });
       }
       if (url === '/api/empresas/e1/tipos-anticipo' && init?.method === 'PUT') {
         return json([
@@ -141,21 +165,70 @@ describe('CU-02 pantalla de empresas', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderizar('/empresas');
 
-    expect(
-      await screen.findByRole('heading', { name: 'Industrias Demo C.A.' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText('75.00% de la garantía')).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ver y modificar Industrias Demo C.A.' }),
+    );
+    const nombre = screen.getByLabelText('Nombre de la empresa');
+    await userEvent.clear(nombre);
+    await userEvent.type(nombre, 'Industrias Demo 2 C.A.');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar datos' }));
+    expect(await screen.findByText('Datos de la empresa guardados')).toBeInTheDocument();
+    const putEmpresa = fetchMock.mock.calls.find(
+      ([url, init]) => url === '/api/empresas/e1' && init?.method === 'PUT',
+    )!;
+    expect(JSON.parse(putEmpresa[1]!.body as string)).toEqual({
+      nombre: 'Industrias Demo 2 C.A.',
+      perfil: 'GRANDE',
+      moneda: 'VES',
+    });
 
+    expect(await screen.findByText('75.00% de la garantía')).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText(/jornada extendida/));
     await userEvent.type(screen.getByLabelText(/Tope por reembolso/), '150.00');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar configuración' }));
 
     await waitFor(() => expect(screen.getByText('Configuración guardada')).toBeInTheDocument());
-    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')!;
-    expect(JSON.parse(put[1]!.body as string)).toEqual([
+    const putTipos = fetchMock.mock.calls.find(
+      ([url, init]) => url === '/api/empresas/e1/tipos-anticipo' && init?.method === 'PUT',
+    )!;
+    expect(JSON.parse(putTipos[1]!.body as string)).toEqual([
       { codigo: 'PRESTACIONES', activo: true },
       { codigo: 'JORNADA_EXTENDIDA', activo: true, topeMonto: '150.00' },
     ]);
+  });
+
+  it('para dar de baja una empresa hay que escribir su nombre', async () => {
+    iniciarComo({ rol: 'ADMIN_PLATAFORMA', empresaId: null });
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/empresas?')) {
+        return json({ datos: [EMPRESA], pagina: 1, tamanoPagina: 20, total: 1 });
+      }
+      if (url === '/api/empresas/e1' && init?.method === 'DELETE') return json(null, 204);
+      return json({ estado: 'ok' });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderizar('/empresas');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Desactivar' }));
+    const confirmar = screen.getByRole('button', { name: 'Sí, dar de baja' });
+    expect(confirmar).toBeDisabled();
+    await userEvent.type(
+      screen.getByLabelText('Escribe el nombre de la empresa para confirmar'),
+      'Industrias Demo',
+    );
+    expect(confirmar).toBeDisabled();
+    await userEvent.type(
+      screen.getByLabelText('Escribe el nombre de la empresa para confirmar'),
+      ' C.A.',
+    );
+    await userEvent.click(confirmar);
+
+    expect(await screen.findByText('Industrias Demo C.A. quedó dada de baja.')).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => url === '/api/empresas/e1' && init?.method === 'DELETE',
+      ),
+    ).toBe(true);
   });
 
   it('otros roles no administran empresas', () => {

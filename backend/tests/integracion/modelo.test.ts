@@ -80,12 +80,22 @@ describirConBd('modelo de datos (PostgreSQL)', () => {
     expect(await migrar(urlPrueba, () => undefined)).toEqual([]);
   });
 
-  it('crea las 12 tablas del diagrama ER (más el contenido de los soportes de la migración 002)', async () => {
+  it('crea las 12 tablas del diagrama ER (más las de las migraciones 002 y 003)', async () => {
     const { rows } = await bd.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables
-        WHERE table_schema = 'public' AND table_name NOT IN ('schema_migraciones', 'soporte_contenido')`,
+        WHERE table_schema = 'public'
+          AND table_name NOT IN ('schema_migraciones', 'soporte_contenido', 'comunicado', 'comunicado_lectura')`,
     );
     expect(rows).toHaveLength(12);
+  });
+
+  it('la migración 003 crea las tablas de las notificaciones de RRHH (Brief v1.1)', async () => {
+    const { rows } = await bd.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name IN ('comunicado', 'comunicado_lectura')
+        ORDER BY table_name`,
+    );
+    expect(rows.map((r) => r.table_name)).toEqual(['comunicado', 'comunicado_lectura']);
   });
 
   describe('auditoría inmutable (RNF-09)', () => {

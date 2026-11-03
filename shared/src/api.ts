@@ -162,3 +162,28 @@ export interface Notificacion {
   leida: boolean;
   fechaCreacion: FechaIso;
 }
+
+/**
+ * Notificación que RRHH envía a todo el personal de su empresa (épica Gestión de
+ * notificaciones, Brief v1.1). No es un aviso de solicitud: esos son `Notificacion`.
+ */
+export interface Comunicado {
+  id: Uuid;
+  titulo: string;
+  mensaje: string;
+  fechaCreacion: FechaIso;
+  /** Fecha de la última corrección; null si nunca se modificó. */
+  fechaEdicion: FechaIso | null;
+}
+
+/** Lo que ve RRHH de una notificación que envió: a cuántos les llegó y cuántos la leyeron. */
+export interface ComunicadoEnviado extends Comunicado {
+  autorId: Uuid;
+  destinatarios: number;
+  lecturas: number;
+}
+
+/** Lo que ve cada persona de la empresa en su bandeja. */
+export interface ComunicadoRecibido extends Comunicado {
+  leido: boolean;
+}
