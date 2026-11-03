@@ -18,3 +18,15 @@
 .acceso-contenido .modulo li::marker {
   color: var(--acento);
 }
+
+/* RRHH consulta los tipos de anticipo: quién los configura (Brief v1.1). */
+.nota-consulta {
+  margin-top: 0.75rem;
+  color: var(--tinta-2);
+  font-size: 0.95rem;
+}
+
+/* Ficha y confirmación de baja de una empresa, sobre la tabla de «Empresas cliente». */
+.panel .formulario + h2 {
+  margin-top: 1.5rem;
+}

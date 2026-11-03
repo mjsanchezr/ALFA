@@ -285,7 +285,9 @@ paths:
     put:
       tags: [CU-02 Empresas]
       summary: Configurar tipos de anticipo (RF-EMR-02)
-      description: Reemplaza la configuración. Las causales de PRESTACIONES son fijas (RN-06).
+      description: >-
+        Reemplaza la configuración. Las causales de PRESTACIONES son fijas (RN-06).
+        Solo el administrador de la plataforma; RRHH consulta, pero no modifica (Brief v1.1).
       operationId: configurarTiposAnticipo
       requestBody:
         required: true

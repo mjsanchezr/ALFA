@@ -22,6 +22,16 @@ export const registrarEmpresa = (datos: EmpresaNueva) =>
 
 export const desactivarEmpresa = (id: string) => api<void>(`/empresas/${id}`, { method: 'DELETE' });
 
+/** Historia «Modificar empresa»: solo el administrador de la plataforma. */
+export interface CambiosEmpresa {
+  nombre?: string;
+  perfil?: PerfilEmpresa;
+  moneda?: string;
+}
+
+export const modificarEmpresa = (id: string, cambios: CambiosEmpresa) =>
+  api<Empresa>(`/empresas/${id}`, { method: 'PUT', body: JSON.stringify(cambios) });
+
 export const listarTipos = (empresaId: string) =>
   api<TipoDeAnticipo[]>(`/empresas/${empresaId}/tipos-anticipo`);
 
