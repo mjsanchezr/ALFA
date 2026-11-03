@@ -27,7 +27,11 @@ import {
   crearRutasSolicitudes,
   type AlmacenSoportes,
 } from './modules/solicitudes';
-import { crearRutasNotificaciones, crearRutasReportes } from './modules/notificaciones';
+import {
+  crearRutasComunicados,
+  crearRutasNotificaciones,
+  crearRutasReportes,
+} from './modules/notificaciones';
 
 export const RUTA_OPENAPI = path.resolve(__dirname, '../../docs/api/openapi.yaml');
 
@@ -111,6 +115,8 @@ export function crearApp(
   api.use('/solicitudes', crearRutasSolicitudes(cu01));
   api.use('/notificaciones', crearRutasNotificaciones({ db: cu02.db, deps }));
   api.use('/reportes', crearRutasReportes(deps));
+  // Épica Gestión de notificaciones (Brief v1.1): notificaciones de RRHH para todo el personal.
+  api.use('/comunicados', crearRutasComunicados({ db: cu02.db, deps, correo: cu02.correo }));
 
   app.use('/api', api);
 

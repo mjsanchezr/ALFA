@@ -39,6 +39,8 @@ tags:
     description: 'Responsable: José Berroterán'
   - name: CU-04 Reportes
     description: 'Responsable: José Berroterán'
+  - name: Gestión de notificaciones
+    description: 'Notificaciones de RRHH al personal (Brief v1.1). Responsable: José Berroterán'
 security:
   - bearerAuth: []
 
@@ -871,6 +873,125 @@ paths:
         '403': { $ref: '#/components/responses/AccesoDenegado' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
+  /comunicados:
+    get:
+      tags: [Gestión de notificaciones]
+      summary: Notificaciones que envió RRHH, con cuántos la leyeron (Consultar notificación)
+      operationId: listarComunicadosEnviados
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+      responses:
+        '200':
+          description: Página de notificaciones enviadas por la empresa
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginado'
+                  - type: object
+                    properties:
+                      datos:
+                        type: array
+                        items: { $ref: '#/components/schemas/ComunicadoEnviado' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+    post:
+      tags: [Gestión de notificaciones]
+      summary: RRHH crea una notificación para todo el personal (Crear notificación)
+      description: >-
+        Llega a la bandeja de cada persona activa de la empresa y, si el correo está activo,
+        también por correo. Queda en la auditoría.
+      operationId: crearComunicado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ComunicadoNuevo' }
+      responses:
+        '201':
+          description: Notificación creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComunicadoEnviado' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+
+  /comunicados/recibidos:
+    get:
+      tags: [Gestión de notificaciones]
+      summary: Notificaciones de RRHH en la bandeja del usuario autenticado
+      operationId: listarComunicadosRecibidos
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+      responses:
+        '200':
+          description: Página de notificaciones y total de no leídas
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginado'
+                  - type: object
+                    required: [noLeidos]
+                    properties:
+                      noLeidos: { type: integer, example: 1 }
+                      datos:
+                        type: array
+                        items: { $ref: '#/components/schemas/ComunicadoRecibido' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /comunicados/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Gestión de notificaciones]
+      summary: RRHH corrige el título o el mensaje (Modificar notificación)
+      operationId: modificarComunicado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                titulo: { type: string, minLength: 1, maxLength: 200 }
+                mensaje: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        '200':
+          description: Notificación modificada, marcada como editada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComunicadoEnviado' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    delete:
+      tags: [Gestión de notificaciones]
+      summary: RRHH elimina la notificación de las bandejas (Eliminar notificación)
+      operationId: eliminarComunicado
+      responses:
+        '204': { description: Eliminada; no se borra de la base y queda en la auditoría }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /comunicados/{id}/leido:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Gestión de notificaciones]
+      summary: Marcar una notificación de RRHH como leída
+      operationId: marcarComunicadoLeido
+      responses:
+        '200':
+          description: Notificación marcada como leída
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComunicadoRecibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
   /reportes/dashboard:
     get:
       tags: [CU-04 Reportes]
@@ -1377,6 +1498,44 @@ components:
         fechaPago: { type: string, format: date, description: Obligatoria si resultado es PAGADO }
         incidencia: { type: string, description: Obligatoria si resultado es INCIDENCIA }
 
+    ComunicadoNuevo:
+      type: object
+      required: [titulo, mensaje]
+      additionalProperties: false
+      properties:
+        titulo: { type: string, minLength: 1, maxLength: 200, example: Pago de utilidades }
+        mensaje:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 2000,
+            example: El 15 de diciembre se pagan las utilidades.,
+          }
+    Comunicado:
+      type: object
+      required: [id, titulo, mensaje, fechaCreacion, fechaEdicion]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        titulo: { type: string }
+        mensaje: { type: string }
+        fechaCreacion: { type: string, format: date-time }
+        fechaEdicion: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+    ComunicadoEnviado:
+      allOf:
+        - $ref: '#/components/schemas/Comunicado'
+        - type: object
+          required: [autorId, destinatarios, lecturas]
+          properties:
+            autorId: { $ref: '#/components/schemas/Uuid' }
+            destinatarios: { type: integer, example: 48 }
+            lecturas: { type: integer, example: 30 }
+    ComunicadoRecibido:
+      allOf:
+        - $ref: '#/components/schemas/Comunicado'
+        - type: object
+          required: [leido]
+          properties:
+            leido: { type: boolean }
     Notificacion:
       type: object
       required:

@@ -12,6 +12,7 @@ import '../empresas/empresas.css';
 import '../solicitudes/solicitudes.css';
 import './notificaciones.css';
 import { useLatido } from '../../hooks/useLatido';
+import { ComunicadosRecibidos } from './ComunicadosRecibidos';
 
 const TAMANO_PAGINA = 10;
 
@@ -155,6 +156,8 @@ export function Notificaciones() {
           </p>
         )}
       </div>
+
+      <ComunicadosRecibidos />
 
       {puedeVerDashboard(usuario.rol) && (
         <p className="enlace-dashboard">
