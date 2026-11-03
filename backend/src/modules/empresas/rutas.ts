@@ -201,7 +201,9 @@ export function crearRutasEmpresas(ctx: ContextoEmpresas): Router {
     res.json(await empresas.listarTipos(empresaDeRuta(req)));
   });
 
-  r.put('/:id/tipos-anticipo', rrhh, async (req, res) => {
+  // Brief v1.1 (restricción «Acceso por rol»): RRHH solo consulta su empresa; los tipos de
+  // anticipo los configura el administrador de la plataforma desde «Empresas cliente».
+  r.put('/:id/tipos-anticipo', plataforma, async (req, res) => {
     const id = empresaDeRuta(req);
     const config = esquemaTiposConfig.parse(req.body);
     res.json(await empresas.configurarTipos(id, config, req.usuario!));

@@ -161,6 +161,16 @@ describirConBd('Gestión de notificaciones: notificaciones de RRHH al personal',
         .expect(404);
     });
 
+    it('quien la escribe no la recibe en su propia bandeja', async () => {
+      const { app, res } = await crear(rrhhA, { titulo: 'De RRHH', mensaje: 'Para todos' });
+      const propia = await request(app)
+        .get('/api/comunicados/recibidos')
+        .set('Authorization', auth(rrhhA));
+      expect(propia.body.datos.map((c: { id: string }) => c.id)).not.toContain(res.body.id);
+      expect(propia.body.total).toBe(propia.body.datos.length);
+      expect(propia.body.noLeidos).toBe(0);
+    });
+
     it('solo RRHH consulta las enviadas (403 para el empleado)', async () => {
       const { app } = appCu02(bd.pool);
       await request(app).get('/api/comunicados').set('Authorization', auth(empleadoA)).expect(403);

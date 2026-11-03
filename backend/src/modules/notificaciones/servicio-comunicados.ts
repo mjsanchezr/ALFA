@@ -137,6 +137,7 @@ export class ServicioComunicados {
     p: Paginacion & { offset: number },
   ): Promise<PaginaDeComunicados> {
     // El administrador de la plataforma no pertenece a ninguna empresa: no recibe notificaciones.
+    // Quien escribió la notificación no la recibe: la ve en «Notificaciones», no en su bandeja.
     if (!usuario.empresaId) return { ...paginar([], 0, p), noLeidos: 0 };
     const empresaId = usuario.empresaId;
     const [pagina, total, sinLeer] = await Promise.all([
@@ -145,15 +146,15 @@ export class ServicioComunicados {
                 EXISTS (SELECT 1 FROM comunicado_lectura l
                          WHERE l.comunicado_id = c.id AND l.usuario_id = $2) AS leido
            FROM comunicado c
-          WHERE c.empresa_id = $1 AND c.fecha_eliminacion IS NULL
+          WHERE c.empresa_id = $1 AND c.fecha_eliminacion IS NULL AND c.autor_id <> $2
           ORDER BY c.fecha_creacion DESC, c.id DESC
           LIMIT $3 OFFSET $4`,
         [empresaId, usuario.id, p.tamanoPagina, p.offset],
       ),
-      this.contar(empresaId),
+      this.contar(empresaId, usuario.id),
       this.db.query<{ total: number }>(
         `SELECT count(*)::int AS total FROM comunicado c
-          WHERE c.empresa_id = $1 AND c.fecha_eliminacion IS NULL
+          WHERE c.empresa_id = $1 AND c.fecha_eliminacion IS NULL AND c.autor_id <> $2
             AND NOT EXISTS (SELECT 1 FROM comunicado_lectura l
                              WHERE l.comunicado_id = c.id AND l.usuario_id = $2)`,
         [empresaId, usuario.id],
@@ -252,10 +253,13 @@ export class ServicioComunicados {
     return rows[0];
   }
 
-  private async contar(empresaId: string): Promise<number> {
+  /** Notificaciones vigentes de la empresa; con `sinAutor`, sin las que escribió esa persona. */
+  private async contar(empresaId: string, sinAutor?: string): Promise<number> {
     const { rows } = await this.db.query<{ total: number }>(
-      `SELECT count(*)::int AS total FROM comunicado WHERE empresa_id = $1 AND fecha_eliminacion IS NULL`,
-      [empresaId],
+      `SELECT count(*)::int AS total FROM comunicado
+        WHERE empresa_id = $1 AND fecha_eliminacion IS NULL
+          AND ($2::uuid IS NULL OR autor_id <> $2::uuid)`,
+      [empresaId, sinAutor ?? null],
     );
     return rows[0].total;
   }
