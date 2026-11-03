@@ -105,10 +105,12 @@ superarlo, la API responde **429** con `Retry-After`. Se configura con variables
 | `LIMITE_LOGIN_MAX`       | 10                  | Intentos de login por correo cada 15 minutos (por IP, 5 veces más)  |
 | `LIMITE_RECUPERAR_MAX`   | 5                   | Pedidos de recuperar la clave por correo cada hora (por IP, 5×)     |
 | `LIMITE_RESTABLECER_MAX` | 10                  | Restablecimientos de clave por IP cada 15 minutos                   |
+| `TRUST_PROXY`            | 1                   | Saltos de proxy de confianza para leer la IP real (0 a 5)           |
 
-El límite por IP usa la IP real del cliente porque la API confía en un proxy (`trust proxy = 1`:
-nginx en docker-compose y el balanceador de Render). Si muchas personas de una empresa salen por la
-misma IP y se quedan cortas, sube `LIMITE_LOGIN_MAX`.
+El límite por IP usa la IP real del cliente porque la API confía en los proxies que tiene delante
+(`trust proxy = TRUST_PROXY`: nginx en docker-compose y el balanceador de Render). En Render, si el
+límite por IP bloquea a todos a la vez, prueba `TRUST_PROXY=2`. Si muchas personas de una empresa
+salen por la misma IP y se quedan cortas, sube `LIMITE_LOGIN_MAX`.
 
 ## Base de datos
 
