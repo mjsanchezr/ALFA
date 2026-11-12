@@ -219,3 +219,24 @@ Para la demo con Docker, después de `docker compose up --build`:
 | CU01-5 | Cifrado en la aplicación (AES-256-GCM) y no solo en el almacén                 | Funciona igual en S3, MinIO o disco, y el almacén nunca ve el contenido          |
 | CU01-6 | Recursos de otra empresa o de otro empleado → 404                              | No revela que la solicitud existe                                                |
 | CU01-7 | Endpoint agregado al contrato: `DELETE /solicitudes/{id}/soportes/{soporteId}` | Poder corregir un soporte equivocado antes de enviar                             |
+
+## 11. Sprint 2: Consultar solicitudes (Brief v1.1)
+
+- **Pagar solicitud** ya está hecha desde el MVP (confirmación de pago, sección 2).
+- **Consultar solicitudes:** `GET /solicitudes/totales` da cantidades y montos por estado y por tipo
+  con los mismos filtros de `GET /solicitudes` (estado, tipo, empleado, desde y hasta). Lo usan
+  RRHH, Tesorería y Finanzas. La pantalla «Consultar solicitudes» (`/consultas`) junta los filtros,
+  los totales y la lista; reemplaza al «Dashboard» en el menú (la ruta `/reportes` sigue).
+- **Tiempos del recorrido** (PR #85): `GET /solicitudes/totales` trae `tiempos`: promedio de horas
+  del envío a la decisión, de la decisión al pago y del envío al pago, decididas en menos de 48 h
+  y pendientes con más de 48 h. Salen de `fecha_envio`, `fecha_decision` y `fecha_pago`
+  (migración 004), que `actualizarEstado` fija en cada transición.
+- **Exportar a Excel** (PR #85): `GET /solicitudes/exportar` devuelve la lista filtrada como CSV
+  (`;`, decimales con coma, BOM; hasta 5000 filas) y audita `EXPORTACION_SOLICITUDES`.
+- **Constancia del anticipo pagado** (PR #85): `GET /solicitudes/{id}/constancia`, PDF generado con
+  `constancia.ts`; 409 si no está pagada; la descargan el dueño, RRHH, Tesorería y Finanzas y se
+  audita `DESCARGA_CONSTANCIA`.
+- **Recorrido** en el detalle: cada paso con fecha y cuánto tardó.
+- Pruebas: `backend/tests/integracion/cu01-consultas.test.ts`, `backend/tests/unit/cu01-csv.test.ts`,
+  `frontend/src/pages/solicitudes/consultar.test.tsx` y `solicitudes.test.tsx`; de punta a punta,
+  `e2e/anticipo.spec.ts`.

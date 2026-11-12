@@ -17,12 +17,12 @@ usuario aparece solo en la pantalla de los demás**, sin recargar.
 Hacen falta **4 ventanas del navegador a la vista al mismo tiempo**, una por rol. Un usuario
 distinto en cada ventana permite ver el tiempo real.
 
-| Ventana | Usuario                                        | Rol                   | Abre en                       | Para qué                                 |
-| ------- | ---------------------------------------------- | --------------------- | ----------------------------- | ---------------------------------------- |
-| **A**   | `amalia.valdivia.arriaga@industrias-demo.demo` | Empleado              | Mis solicitudes               | Pide el anticipo y ve cómo avanza        |
-| **B**   | `rrhh@industrias-demo.demo`                    | Administrador de RRHH | Bandeja de RRHH (Por revisar) | Recibe, revisa y decide                  |
-| **C**   | `tesoreria@industrias-demo.demo`               | Tesorería             | Pagos por confirmar           | Recibe la instrucción y confirma el pago |
-| **D**   | `finanzas@industrias-demo.demo`                | Finanzas              | Dashboard                     | Ve los totales cambiar en vivo           |
+| Ventana | Usuario                                          | Rol                   | Abre en                       | Para qué                                 |
+| ------- | ------------------------------------------------ | --------------------- | ----------------------------- | ---------------------------------------- |
+| **A**   | `leticia.rosales.benavides@industrias-demo.demo` | Empleado              | Mis solicitudes               | Pide el anticipo y ve cómo avanza        |
+| **B**   | `rrhh@industrias-demo.demo`                      | Administrador de RRHH | Bandeja de RRHH (Por revisar) | Recibe, revisa y decide                  |
+| **C**   | `tesoreria@industrias-demo.demo`                 | Tesorería             | Pagos por confirmar           | Recibe la instrucción y confirma el pago |
+| **D**   | `finanzas@industrias-demo.demo`                  | Finanzas              | Dashboard                     | Ve los totales cambiar en vivo           |
 
 Para escenas cortas, al final, se reutiliza una ventana (cerrando sesión y entrando con otro usuario):
 
@@ -88,14 +88,14 @@ proyector**: deben verse los cambios llegar.
    - **B:** "Bandeja de RRHH" en la pestaña **Por revisar**.
    - **C:** "Pagos por confirmar" en la pestaña **Pago instruido**.
    - **D:** "Dashboard de solicitudes" con el **Total**.
-4. En **A**, ve a **Mi información** y **anota el disponible** de Amalia (alrededor de
-   Bs. 13.600). Para mostrar el ajuste automático, en la escena 3 se pide un monto **mayor** que ese.
+4. En **A**, ve a **Mi información** y **anota el disponible** de Leticia (alrededor de
+   Bs. 39.900). Para mostrar el ajuste automático, en la escena 3 se pide un monto **mayor** que ese.
 5. En **D**, **anota los números** de _En revisión_, _Pago instruido_ y _Pagada_, para que el
    público vea cómo suben.
 6. Silencia las notificaciones del computador y cierra lo que no se use.
 
-> Si un compañero ensayó antes con Amalia, su disponible será menor y tendrá solicitudes en la
-> lista. No pasa nada: el guion funciona igual. Si prefieres empezar en limpio, usa otro empleado
+> Si un compañero ensayó antes con Leticia, su disponible será menor y tendrá solicitudes en la
+> lista (Amalia, la del guion anterior, ya usó todo su tope en los ensayos). No pasa nada: el guion funciona igual. Si prefieres empezar en limpio, usa otro empleado
 > sin solicitudes: RRHH los ve en **Empleados**.
 
 ---
@@ -154,7 +154,7 @@ Señala la cuadrícula: Empleado, RRHH, Tesorería y Finanzas, cada uno con su p
 
 | Ventana | Qué aparece                                                        |
 | ------- | ------------------------------------------------------------------ |
-| **B**   | La solicitud de Amalia en **Por revisar**, arriba de la lista      |
+| **B**   | La solicitud de Leticia en **Por revisar**, arriba de la lista     |
 | **B**   | En **Avisos**: "Nueva solicitud lista para revisión" (+1 sin leer) |
 | **D**   | En el dashboard, **En revisión +1** y el total +1                  |
 
@@ -162,7 +162,7 @@ Señala la cuadrícula: Empleado, RRHH, Tesorería y Finanzas, cada uno con su p
 
 ### Escena 4 — RRHH revisa y aprueba (2 min) · ventana B → mirar A, C y D
 
-1. En **B**, abre la solicitud de Amalia (clic en la fecha).
+1. En **B**, abre la solicitud de Leticia (clic en la fecha).
 2. En **Soportes**, pulsa **Descargar** en el presupuesto y en la planilla generada por ALFA.
 
    > "Los documentos se guardan cifrados. Solo los ven el empleado y RRHH, y cada descarga queda
@@ -266,8 +266,47 @@ Muestra la aplicación en un celular, o en Chrome con **DevTools → modo dispos
 > "Vimos el anticipo de prestaciones de punta a punta con cuatro roles a la vez, y cada cambio
 > llegó solo a quien le tocaba. Debajo hay más de mil pruebas automáticas, integración continua en
 > GitHub y despliegue automático: cada cambio en `main` se publica solo. La segunda entrega, el 3
-> de noviembre, suma el reembolso por jornada extendida, la carga de empleados por CSV, los
-> reportes exportables y las reglas de avisos por empresa."
+> de noviembre, suma las notificaciones de RRHH a todo el personal, la consulta de solicitudes con
+> filtros y la gestión completa de empleados y empresas."
+
+## 7. Escenas de la segunda entrega (Sprint 2, 3 de noviembre)
+
+Para cuando el Sprint 2 esté en `main` (issue #75). Desde ese momento, la ventana **D** (Finanzas)
+abre en **Consultar solicitudes**, que reemplaza al «Dashboard» de las escenas de arriba. Mismas
+ventanas A a D.
+
+1. **RRHH avisa a todos (ventana B → mirar A y C).** En **Notificaciones**, escribe «Pago de
+   utilidades» y **Enviar a todo el personal**. En unos 5 s aparece en **Avisos** de A y de C, en
+   la sección «Notificaciones de RRHH». En A, **Marcar como leída**: en B pasa a «Leída por 1 de …».
+   > "RRHH ya no manda correos sueltos: avisa a toda la empresa desde ALFA y sabe quién lo leyó."
+2. **RRHH corrige y elimina (ventana B → mirar A).** **Modificar**, cambia el mensaje y guarda: en A
+   se ve la versión nueva con «(editada)». Luego **Eliminar** y confirma: desaparece en A.
+3. **Finanzas consulta (ventana D).** En **Consultar solicitudes**, filtra por estado «Pago
+   instruido» y por fechas: los totales y la lista cambian juntos.
+   > "No hay reportes aparte: cada área consulta lo que necesita."
+4. **RRHH solo consulta su empresa (ventana B).** En **Mi empresa**, los tipos de anticipo se ven,
+   pero no hay botón para cambiarlos.
+5. **La plataforma modifica la empresa (ventana D, como `admin@alfa.demo`).** En **Empresas
+   cliente**, **Ver y modificar**: cambia el tope de la jornada extendida y guarda. Para dar de baja
+   hay que escribir el nombre de la empresa (no lo confirmes en la demo).
+6. **Baja de un empleado con aviso (ventana B).** En **Empleados**, **Desactivar** a alguien con una
+   solicitud en revisión: la confirmación avisa cuántas tiene en curso. **Cancelar**.
+7. **Los números que venden ALFA (ventana D, Finanzas).** En **Consultar solicitudes**, arriba de
+   las tablas: **Tiempos de respuesta** (respuesta de RRHH, hasta el pago, atendidas en menos de
+   48 h, pendientes con más de 48 h).
+   > "Antes, más de dos semanas en papel. Esto lo mide la propia aplicación."
+   > Luego **Exportar a Excel (CSV)**: se descarga la lista filtrada, lista para contabilidad.
+8. **El comprobante del trabajador (ventana A).** Abre la solicitud pagada de la escena 5: el
+   **Recorrido** muestra cada paso con su fecha y cuánto tardó. **Descargar constancia (PDF)**:
+   ábrela y muéstrala.
+   > "El trabajador se queda con su constancia y la empresa con el respaldo del descuento en la
+   > liquidación, con el artículo 144 citado."
+9. **Pagos pendientes de un solo golpe (ventana C, Tesorería).** En **Pagos por confirmar**,
+   **Exportar a Excel (CSV)**: todos los pagos instruidos del día, con monto, canal y cédula.
+
+Si al entrar y salir muchas veces aparece «Demasiados intentos», es el límite de 10 inicios de
+sesión por correo cada 15 minutos (#62). Para la demo, en Render conviene subir
+`LIMITE_LOGIN_MAX` a 50 (issue #75).
 
 ---
 

@@ -4,6 +4,11 @@ Esta guía explica, paso a paso y sin suponer nada, **qué es lo que entregamos*
 **cómo entrar con cada rol** y **cómo está conectado todo**: GitHub, Render y la base de datos.
 Si solo tienes 5 minutos, lee las secciones 1 y 2 y sigue el recorrido de la sección 4.
 
+> **Después del MVP.** Esta guía describe la v1.0. En el Sprint 2 (Brief v1.1) las épicas pasaron a
+> llamarse Gestión de solicitudes, de notificaciones, de empleados y de empresas; el «Dashboard»
+> es ahora «Consultar solicitudes»; RRHH envía notificaciones a todo el personal; y RRHH solo
+> consulta su empresa. El plan y el estado están en el [Sprint 2](sprints/sprint-2.md).
+
 ---
 
 ## 1. Lo esencial en una tabla
@@ -41,7 +46,7 @@ tiene sesión, la copia entra con el mismo usuario.
 | Finanzas                   | `finanzas@industrias-demo.demo`                   | Dashboard, solicitudes de la empresa (solo consulta) y avisos              |
 | Empleado (con historial)   | `marisol.briones.altamirano@industrias-demo.demo` | Sus datos y saldo, sus solicitudes y avisos                                |
 | Empleado (con historial)   | `carmen.espinosa.ochoa@industrias-demo.demo`      | Igual que el anterior                                                      |
-| Empleado (sin solicitudes) | `amalia.valdivia.arriaga@industrias-demo.demo`    | Ideal para crear la **primera** solicitud en la demo                       |
+| Empleado (sin solicitudes) | `leticia.rosales.benavides@industrias-demo.demo`  | Ideal para crear la **primera** solicitud en la demo                       |
 
 ### Empresa pequeña (pyme): _Comercial Pyme Demo C.A._
 
