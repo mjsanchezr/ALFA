@@ -15,6 +15,9 @@ export class ErrorDeApi extends Error {
 }
 
 const CLAVE_TOKEN = 'alfa.token';
+export const CLAVE_USUARIO = 'alfa.usuario';
+/** Evento que avisa a la interfaz que la sesión cambió (ingreso o salida). */
+export const EVENTO_SESION = 'alfa:sesion';
 
 export const sesion = {
   obtenerToken: (): string | null => {
@@ -40,6 +43,16 @@ export const sesion = {
   },
 };
 
+function sesionVencida() {
+  sesion.cerrar();
+  try {
+    sessionStorage.removeItem(CLAVE_USUARIO);
+  } catch {
+    /* almacenamiento no disponible */
+  }
+  window.dispatchEvent(new Event(EVENTO_SESION));
+}
+
 /**
  * Cliente HTTP de la API. Todas las rutas son relativas a /api; en desarrollo,
  * Vite las redirige al backend o al mock (ver vite.config.ts).
@@ -54,6 +67,10 @@ export async function api<T>(ruta: string, opciones: RequestInit = {}): Promise<
 
   const respuesta = await fetch(`/api${ruta}`, { ...opciones, headers: encabezados });
   if (respuesta.status === 204) return undefined as T;
+
+  // Token vencido o revocado: se cierra la sesión y RutaProtegida lleva a /ingresar.
+  // En /auth/login un 401 son credenciales incorrectas, no una sesión vencida.
+  if (respuesta.status === 401 && token && ruta !== '/auth/login') sesionVencida();
 
   const cuerpo: unknown = await respuesta.json().catch(() => null);
   if (!respuesta.ok) {

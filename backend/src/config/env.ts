@@ -36,6 +36,20 @@ const esquema = z.object({
     .transform((v) => v === 'true'),
   // …y la API sirve también la web ya compilada (frontend/dist) desde esta carpeta.
   WEB_DIR: z.string().optional(),
+  // Saltos de proxy de confianza para leer la IP real del cliente (req.ip). nginx en docker-compose: 1.
+  // En Render el tráfico puede pasar por Cloudflare y por el balanceador: si el límite por IP deja
+  // de distinguir a los usuarios, probar con 2. Un valor mayor al real permite falsear la IP con
+  // el encabezado X-Forwarded-For; 0 no confía en ningún proxy.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
+  // Límite de intentos en las rutas públicas de autenticación (por correo; por IP, 5 veces más).
+  // Sin LIMITE_AUTH queda activo salvo en las pruebas (NODE_ENV=test).
+  LIMITE_AUTH: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
+  LIMITE_LOGIN_MAX: z.coerce.number().int().positive().default(10), // por 15 minutos
+  LIMITE_RECUPERAR_MAX: z.coerce.number().int().positive().default(5), // por hora
+  LIMITE_RESTABLECER_MAX: z.coerce.number().int().positive().default(10), // por 15 minutos, por IP
 });
 
 export type Env = z.infer<typeof esquema>;

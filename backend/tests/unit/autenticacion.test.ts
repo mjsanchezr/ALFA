@@ -107,6 +107,48 @@ describe('autenticación y control por rol', () => {
   });
 });
 
+describe('revocación del token (usuario o empresa desactivados)', () => {
+  const appCon = (verificarActivo: (id: string) => Promise<boolean>) => {
+    const mini = express();
+    mini.get('/yo', autenticar(env.JWT_SECRET, verificarActivo), (req, res) => {
+      res.json(req.usuario);
+    });
+    mini.use(manejadorDeErrores);
+    return mini;
+  };
+  const conToken = (app: express.Express) =>
+    request(app)
+      .get('/yo')
+      .set('Authorization', `Bearer ${tokenPara('ADMIN_RRHH')}`);
+
+  it('acepta el token si el usuario sigue activo', async () => {
+    const verificar = jest.fn().mockResolvedValue(true);
+    const res = await conToken(appCon(verificar));
+    expect(res.status).toBe(200);
+    expect(verificar).toHaveBeenCalledWith(IDS.usuarioRrhhGrande);
+  });
+
+  it('rechaza con 401 el token de un usuario o empresa desactivados', async () => {
+    const res = await conToken(appCon(async () => false));
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ codigo: 'NO_AUTENTICADO', mensaje: 'Token inválido o expirado' });
+  });
+
+  it('no consulta si la firma es inválida', async () => {
+    const verificar = jest.fn().mockResolvedValue(true);
+    const res = await request(appCon(verificar))
+      .get('/yo')
+      .set('Authorization', 'Bearer esto.no.es.un.token');
+    expect(res.status).toBe(401);
+    expect(verificar).not.toHaveBeenCalled();
+  });
+
+  it('un fallo de la consulta responde 500 sin dejar pasar la petición', async () => {
+    const res = await conToken(appCon(async () => Promise.reject(new Error('bd caída'))));
+    expect(res.status).toBe(500);
+  });
+});
+
 describe('aislamiento por empresa (RN-13, RNF-02)', () => {
   const rrhhA: UsuarioAutenticado = {
     id: 'u1',

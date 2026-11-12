@@ -417,6 +417,34 @@ describirConBd('CU-01 Gestión de solicitudes de anticipo', () => {
       );
       expect((await ana.post(`/solicitudes/${r.body.id}/cancelar`)).status).toBe(409);
     });
+
+    it('la auditoría va en la misma transacción: si falla, el cambio se revierte (RF-EMR-06)', async () => {
+      const ana = ctx.como(await nuevoEmpleado(pool, grande.id));
+      const { body: borrador } = await ana.post('/solicitudes', {
+        tipoId: grande.tipoId,
+        causal: 'SALUD',
+        montoSolicitado: '100.00',
+      });
+      const espia = jest
+        .spyOn(ctx.deps.empresas, 'registrarAuditoria')
+        .mockRejectedValueOnce(new Error('auditoría no disponible'));
+      try {
+        const r = await ana.post(`/solicitudes/${borrador.id}/cancelar`);
+        expect(r.status).toBe(500);
+        // Se escribió con el cliente de la transacción, no con el pool.
+        expect(espia.mock.calls[0][1]).toBeDefined();
+      } finally {
+        espia.mockRestore();
+      }
+      expect(await estadoEnBd(borrador.id)).toBe('BORRADOR');
+      expect(eventos()).not.toContain(`solicitud_cancelada:${borrador.id}`);
+
+      // Sin el fallo, el cambio y su registro quedan juntos.
+      expect((await ana.post(`/solicitudes/${borrador.id}/cancelar`)).body.estado).toBe(
+        'CANCELADA',
+      );
+      expect((await auditoria(borrador.id)).map((a) => a.detalle.accion)).toEqual(['CANCELAR']);
+    });
   });
 
   // ---------------------------------------------------------------------------

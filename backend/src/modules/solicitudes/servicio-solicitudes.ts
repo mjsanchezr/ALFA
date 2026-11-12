@@ -103,7 +103,7 @@ const transicionInvalida = (estado: EstadoSolicitud, accion: string) =>
     `No se puede ${accion} una solicitud en estado ${estado}`,
   );
 
-/** Lo que pasó en una operación y debe comunicarse después de confirmar la transacción. */
+/** Lo que pasó en una operación: la auditoría va en la transacción; el resto, después del COMMIT. */
 interface Efectos {
   auditoria: { accion: string; detalle: Record<string, unknown> }[];
   evento?: { tipo: EventoDominio; motivo?: string };
@@ -360,7 +360,7 @@ export class ServicioGestionSolicitudes {
     const clavesGuardadas: string[] = [];
 
     try {
-      const { fila, efectos } = await enTransaccion(this.ctx.db, async (c) => {
+      const { fila, efectos } = await this.enTransaccionAuditada(usuario, async (c) => {
         const solicitud = await this.cargar(c, usuario, id, true);
         if (solicitud.estado !== 'BORRADOR') throw transicionInvalida(solicitud.estado, 'enviar');
 
@@ -443,7 +443,7 @@ export class ServicioGestionSolicitudes {
         return { fila, efectos };
       });
 
-      await this.aplicarEfectos(usuario, fila, efectos);
+      await this.aplicarEfectos(fila, efectos);
       return this.detalle(this.ctx.db, fila);
     } catch (err) {
       // Si la transacción se revirtió, la planilla guardada queda huérfana: se borra.
@@ -456,7 +456,7 @@ export class ServicioGestionSolicitudes {
 
   /** El empleado cancela en BORRADOR o EN_REVISION (RF-SOL-05). */
   async cancelar(usuario: UsuarioAutenticado, id: string): Promise<DetalleSolicitud> {
-    const { fila, efectos } = await enTransaccion(this.ctx.db, async (c) => {
+    const { fila, efectos } = await this.enTransaccionAuditada(usuario, async (c) => {
       const solicitud = await this.cargar(c, usuario, id, true);
       const t = this.transicion(solicitud.estado, 'CANCELAR', 'cancelar');
       const fila = await this.actualizarEstado(c, solicitud, t.destino);
@@ -467,7 +467,7 @@ export class ServicioGestionSolicitudes {
       };
       return { fila, efectos };
     });
-    await this.aplicarEfectos(usuario, fila, efectos);
+    await this.aplicarEfectos(fila, efectos);
     return this.detalle(this.ctx.db, fila);
   }
 
@@ -486,7 +486,7 @@ export class ServicioGestionSolicitudes {
         ? await this.saldoBase(empresaId, inicial.empleado_id, inicial.tipo_id)
         : null;
 
-    const { fila, efectos } = await enTransaccion(this.ctx.db, async (c) => {
+    const { fila, efectos } = await this.enTransaccionAuditada(usuario, async (c) => {
       const solicitud = await this.cargar(c, usuario, id, true);
 
       if (d.decision === 'RECHAZAR') {
@@ -565,7 +565,7 @@ export class ServicioGestionSolicitudes {
       };
     });
 
-    await this.aplicarEfectos(usuario, fila, efectos);
+    await this.aplicarEfectos(fila, efectos);
     return this.detalle(this.ctx.db, fila);
   }
 
@@ -578,7 +578,7 @@ export class ServicioGestionSolicitudes {
     id: string,
     datos: ConfirmacionPago,
   ): Promise<DetalleSolicitud> {
-    const { fila, efectos } = await enTransaccion(this.ctx.db, async (c) => {
+    const { fila, efectos } = await this.enTransaccionAuditada(usuario, async (c) => {
       const solicitud = await this.cargar(c, usuario, id, true);
       if (solicitud.estado !== 'PAGO_INSTRUIDO') {
         throw transicionInvalida(solicitud.estado, 'confirmar el pago de');
@@ -638,7 +638,7 @@ export class ServicioGestionSolicitudes {
         } satisfies Efectos,
       };
     });
-    await this.aplicarEfectos(usuario, fila, efectos);
+    await this.aplicarEfectos(fila, efectos);
     return this.detalle(this.ctx.db, fila);
   }
 
@@ -839,25 +839,38 @@ export class ServicioGestionSolicitudes {
   }
 
   /**
-   * Lo que ocurre después de confirmar la transacción: auditoría (RF-EMR-06), evento para
-   * CU-04 y recálculo del saldo en CU-03. Un fallo en el aviso o en el recálculo no deshace
-   * la operación del usuario (RNF-10); la auditoría sí se exige.
+   * Transacción de un cambio de estado. La auditoría (RF-EMR-06) se escribe con el mismo
+   * cliente antes del COMMIT: no hay cambio sin su registro ni registro sin su cambio.
    */
-  private async aplicarEfectos(
+  private enTransaccionAuditada<T extends { fila: FilaSolicitud; efectos: Efectos }>(
     usuario: UsuarioAutenticado,
-    fila: FilaSolicitud,
-    efectos: Efectos,
-  ): Promise<void> {
-    for (const a of efectos.auditoria) {
-      await this.ctx.deps.empresas.registrarAuditoria({
-        empresaId: fila.empresa_id,
-        usuarioId: usuario.id,
-        accion: a.accion,
-        entidad: 'solicitud_anticipo',
-        entidadId: fila.id,
-        detalle: a.detalle,
-      });
-    }
+    fn: (c: PoolClient) => Promise<T>,
+  ): Promise<T> {
+    return enTransaccion(this.ctx.db, async (c) => {
+      const resultado = await fn(c);
+      for (const a of resultado.efectos.auditoria) {
+        await this.ctx.deps.empresas.registrarAuditoria(
+          {
+            empresaId: resultado.fila.empresa_id,
+            usuarioId: usuario.id,
+            accion: a.accion,
+            entidad: 'solicitud_anticipo',
+            entidadId: resultado.fila.id,
+            detalle: a.detalle,
+          },
+          c,
+        );
+      }
+      return resultado;
+    });
+  }
+
+  /**
+   * Lo que ocurre después de confirmar la transacción: evento para CU-04 y recálculo del
+   * saldo en CU-03. Un fallo en el aviso o en el recálculo no deshace la operación del
+   * usuario (RNF-10). La auditoría ya se escribió dentro de la transacción.
+   */
+  private async aplicarEfectos(fila: FilaSolicitud, efectos: Efectos): Promise<void> {
     if (efectos.evento) {
       await this.ctx.deps.bus
         .publicar({

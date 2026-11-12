@@ -17,6 +17,7 @@ import {
   crearRutasAuthPublicas,
   crearRutasEmpresas,
   crearEnviadorSmtp,
+  usuarioHabilitado,
   type EnviadorCorreo,
 } from './modules/empresas';
 import { crearRutasEmpleados } from './modules/empleados';
@@ -26,7 +27,11 @@ import {
   crearRutasSolicitudes,
   type AlmacenSoportes,
 } from './modules/solicitudes';
-import { crearRutasNotificaciones, crearRutasReportes } from './modules/notificaciones';
+import {
+  crearRutasComunicados,
+  crearRutasNotificaciones,
+  crearRutasReportes,
+} from './modules/notificaciones';
 
 export const RUTA_OPENAPI = path.resolve(__dirname, '../../docs/api/openapi.yaml');
 
@@ -67,6 +72,10 @@ export function crearApp(
     cifrador: Cifrador.desdeEntorno(env.SOPORTES_CLAVE, env.JWT_SECRET),
   };
   app.disable('x-powered-by');
+  // Detrás de un proxy (nginx en docker-compose, Render): req.ip es la IP real del cliente,
+  // necesaria para el límite de intentos de las rutas públicas de autenticación. El número de
+  // saltos de confianza se ajusta con TRUST_PROXY (por defecto 1) sin tocar el código.
+  app.set('trust proxy', env.TRUST_PROXY);
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGEN }));
   app.use(express.json({ limit: '1mb' }));
@@ -93,8 +102,13 @@ export function crearApp(
   // Rutas públicas
   api.use('/auth', crearRutasAuthPublicas(cu02));
 
-  // A partir de aquí todo requiere JWT (RNF-01)
-  api.use(autenticar(env.JWT_SECRET));
+  // A partir de aquí todo requiere JWT (RNF-01). Cada petición comprueba además que el
+  // usuario y su empresa sigan activos; las pruebas unitarias, sin base de datos, solo la firma.
+  const verificarActivo =
+    infra.db || env.NODE_ENV !== 'test'
+      ? (id: string) => usuarioHabilitado(cu02.db, id)
+      : undefined;
+  api.use(autenticar(env.JWT_SECRET, verificarActivo));
   api.use('/auth', crearRutasAuthPrivadas(cu02));
   api.use('/empresas', crearRutasEmpresas(cu02));
   api.use('/auditoria', crearRutasAuditoria(cu02));
@@ -102,6 +116,8 @@ export function crearApp(
   api.use('/solicitudes', crearRutasSolicitudes(cu01));
   api.use('/notificaciones', crearRutasNotificaciones({ db: cu02.db, deps }));
   api.use('/reportes', crearRutasReportes(deps));
+  // Épica Gestión de notificaciones (Brief v1.1): notificaciones de RRHH para todo el personal.
+  api.use('/comunicados', crearRutasComunicados({ db: cu02.db, deps, correo: cu02.correo }));
 
   app.use('/api', api);
 

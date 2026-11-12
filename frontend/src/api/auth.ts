@@ -1,5 +1,7 @@
 import type { Usuario } from '@alfa/shared';
-import { api, sesion } from './cliente';
+import { api, CLAVE_USUARIO, EVENTO_SESION, sesion } from './cliente';
+
+export { EVENTO_SESION };
 
 /** Autenticación (CU-02, RF-EMR-04). Responsable: Marcel Garavito. */
 export interface RespuestaLogin {
@@ -7,10 +9,6 @@ export interface RespuestaLogin {
   expiraEn: number;
   usuario: Usuario;
 }
-
-const CLAVE_USUARIO = 'alfa.usuario';
-/** Evento que avisa a la interfaz que la sesión cambió (ingreso o salida). */
-export const EVENTO_SESION = 'alfa:sesion';
 
 function avisarCambio() {
   window.dispatchEvent(new Event(EVENTO_SESION));

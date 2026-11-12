@@ -6,6 +6,7 @@ import type {
   TipoDeAnticipo,
   Usuario,
 } from '@alfa/shared';
+import type { Consultor } from '../../shared/db/transaccion';
 
 /** Entrada del registro de auditoría inmutable (RF-EMR-06). */
 export interface EntradaAuditoria {
@@ -33,5 +34,9 @@ export interface ServicioEmpresas {
   /** Usuario vinculado a un empleado, si tiene cuenta. */
   obtenerUsuarioDeEmpleado(empresaId: string, empleadoId: string): Promise<Usuario | null>;
   tieneConsentimiento(usuarioId: string): Promise<boolean>;
-  registrarAuditoria(entrada: EntradaAuditoria): Promise<void>;
+  /**
+   * Con `consultor` (el cliente de una transacción), la entrada se escribe dentro de esa
+   * transacción: si el cambio se revierte, la auditoría también, y viceversa.
+   */
+  registrarAuditoria(entrada: EntradaAuditoria, consultor?: Consultor): Promise<void>;
 }

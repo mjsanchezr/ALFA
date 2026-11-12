@@ -1,9 +1,11 @@
-import { Router, type Request } from 'express';
+import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { CODIGOS_TIPO_ANTICIPO, PERFILES_EMPRESA, ROLES, TIPOS_SOPORTE } from '@alfa/shared';
+import type { Env } from '../../config/env';
 import { noEncontrado, noImplementado } from '../../shared/http/errores';
 import { leerPaginacion } from '../../shared/http/paginacion';
 import { requerirRol, verificarMismaEmpresa } from '../../shared/middleware/autenticacion';
+import { limitarSolicitudes, porCorreo, porIp } from '../../shared/middleware/limite-solicitudes';
 import { esquemaClave } from './claves';
 import type { ContextoEmpresas } from './contexto';
 import { ServicioAutenticacion } from './servicio-autenticacion';
@@ -82,6 +84,29 @@ const esquemaTiposConfig = z
   )
   .max(CODIGOS_TIPO_ANTICIPO.length);
 
+const MINUTO = 60_000;
+
+/**
+ * Límites de intentos de las rutas públicas (fuerza bruta y envío masivo de correos).
+ * Login y recuperación se cuentan por correo y por IP (5 veces más); restablecer, por IP.
+ */
+function crearLimitesAuth(env: Env) {
+  const activo = env.LIMITE_AUTH ?? env.NODE_ENV !== 'test';
+  const limites = (maximo: number, ventanaMs: number, conCorreo: boolean): RequestHandler[] => {
+    if (!activo) return [];
+    if (!conCorreo) return [limitarSolicitudes({ maximo, ventanaMs, clave: porIp })];
+    return [
+      limitarSolicitudes({ maximo, ventanaMs, clave: porCorreo }),
+      limitarSolicitudes({ maximo: maximo * 5, ventanaMs, clave: porIp }),
+    ];
+  };
+  return {
+    limiteLogin: limites(env.LIMITE_LOGIN_MAX, 15 * MINUTO, true),
+    limiteRecuperar: limites(env.LIMITE_RECUPERAR_MAX, 60 * MINUTO, true),
+    limiteRestablecer: limites(env.LIMITE_RESTABLECER_MAX, 15 * MINUTO, false),
+  };
+}
+
 /**
  * Rutas públicas de autenticación (RF-EMR-04, RF-EMR-05).
  * Se montan ANTES del middleware `autenticar`, salvo /yo y /consentimiento.
@@ -89,21 +114,22 @@ const esquemaTiposConfig = z
 export function crearRutasAuthPublicas(ctx: ContextoEmpresas): Router {
   const r = Router();
   const auth = new ServicioAutenticacion(ctx);
+  const { limiteLogin, limiteRecuperar, limiteRestablecer } = crearLimitesAuth(ctx.env);
 
-  r.post('/login', async (req, res) => {
+  r.post('/login', ...limiteLogin, async (req, res) => {
     const { email, clave } = z
       .object({ email: esquemaEmail, clave: z.string().min(1).max(200) })
       .parse(req.body);
     res.json(await auth.iniciarSesion(email, clave));
   });
 
-  r.post('/recuperar-clave', async (req, res) => {
+  r.post('/recuperar-clave', ...limiteRecuperar, async (req, res) => {
     const { email } = z.object({ email: esquemaEmail }).parse(req.body);
     await auth.recuperarClave(email);
     res.status(202).end();
   });
 
-  r.post('/restablecer-clave', async (req, res) => {
+  r.post('/restablecer-clave', ...limiteRestablecer, async (req, res) => {
     const { token, clave } = z
       .object({ token: z.string().min(1).max(2000), clave: esquemaClave })
       .parse(req.body);
@@ -175,7 +201,9 @@ export function crearRutasEmpresas(ctx: ContextoEmpresas): Router {
     res.json(await empresas.listarTipos(empresaDeRuta(req)));
   });
 
-  r.put('/:id/tipos-anticipo', rrhh, async (req, res) => {
+  // Brief v1.1 (restricción «Acceso por rol»): RRHH solo consulta su empresa; los tipos de
+  // anticipo los configura el administrador de la plataforma desde «Empresas cliente».
+  r.put('/:id/tipos-anticipo', plataforma, async (req, res) => {
     const id = empresaDeRuta(req);
     const config = esquemaTiposConfig.parse(req.body);
     res.json(await empresas.configurarTipos(id, config, req.usuario!));
