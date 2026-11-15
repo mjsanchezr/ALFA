@@ -9,7 +9,7 @@ import type {
 
 /** Columnas de solicitud_anticipo. */
 export const COLUMNAS_SOLICITUD =
-  's.id, s.empresa_id, s.empleado_id, s.tipo_id, s.causal, s.monto_solicitado, s.monto_aprobable, s.estado, s.motivo_rechazo, s.fecha_creacion, s.fecha_actualizacion';
+  's.id, s.empresa_id, s.empleado_id, s.tipo_id, s.causal, s.monto_solicitado, s.monto_aprobable, s.estado, s.motivo_rechazo, s.fecha_creacion, s.fecha_actualizacion, s.fecha_envio, s.fecha_decision, s.fecha_pago';
 
 export interface FilaSolicitud {
   id: string;
@@ -23,7 +23,12 @@ export interface FilaSolicitud {
   motivo_rechazo: string | null;
   fecha_creacion: Date;
   fecha_actualizacion: Date;
+  fecha_envio: Date | null;
+  fecha_decision: Date | null;
+  fecha_pago: Date | null;
 }
+
+const iso = (fecha: Date | null) => (fecha ? fecha.toISOString() : null);
 
 export const aSolicitud = (f: FilaSolicitud): SolicitudDeAnticipo => ({
   id: f.id,
@@ -37,6 +42,9 @@ export const aSolicitud = (f: FilaSolicitud): SolicitudDeAnticipo => ({
   motivoRechazo: f.motivo_rechazo,
   fechaCreacion: f.fecha_creacion.toISOString(),
   fechaActualizacion: f.fecha_actualizacion.toISOString(),
+  fechaEnvio: iso(f.fecha_envio),
+  fechaDecision: iso(f.fecha_decision),
+  fechaPago: iso(f.fecha_pago),
 });
 
 export const COLUMNAS_SOPORTE =

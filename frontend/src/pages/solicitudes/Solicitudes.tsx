@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { EstadoSolicitud, Paginado, Rol, SolicitudDeAnticipo } from '@alfa/shared';
 import { ErrorDeApi } from '../../api/cliente';
-import { listarSolicitudes } from '../../api/solicitudes';
+import { exportarSolicitudes, guardarArchivo, listarSolicitudes } from '../../api/solicitudes';
 import { useSesion } from '../empresas/useSesion';
 import { ListaSolicitudes } from './ListaSolicitudes';
 import '../empresas/empresas.css';
@@ -54,8 +54,23 @@ export function Solicitudes() {
   const [pagina, setPagina] = useState(1);
   const [datos, setDatos] = useState<Paginado<SolicitudDeAnticipo> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [exportando, setExportando] = useState(false);
   const estado = vista?.pestanas[pestana]?.estado;
   const latido = useLatido();
+
+  /** Lo que hay en la pestaña, completo, como CSV para Excel (por ejemplo, los pagos pendientes). */
+  async function exportar() {
+    setExportando(true);
+    setError(null);
+    try {
+      const { blob, nombre } = await exportarSolicitudes({ estado });
+      guardarArchivo(blob, nombre);
+    } catch (err) {
+      setError(err instanceof ErrorDeApi ? err.message : 'No se pudo exportar');
+    } finally {
+      setExportando(false);
+    }
+  }
 
   useEffect(() => {
     if (!vista) return;
@@ -104,10 +119,19 @@ export function Solicitudes() {
           <span className="etiqueta">CU-01</span>
           <h1>{vista.titulo}</h1>
         </div>
-        {usuario.rol === 'EMPLEADO' && (
+        {usuario.rol === 'EMPLEADO' ? (
           <Link className="boton" to="/solicitudes/nueva">
             Nueva solicitud
           </Link>
+        ) : (
+          <button
+            type="button"
+            className="boton boton-secundario"
+            disabled={exportando || !datos}
+            onClick={() => void exportar()}
+          >
+            {exportando ? 'Exportando…' : 'Exportar a Excel (CSV)'}
+          </button>
         )}
       </div>
 

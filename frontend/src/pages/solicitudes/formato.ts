@@ -38,6 +38,14 @@ export function formatoTamano(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** Horas como las diría una persona: «45 min», «6,5 h», «2,1 días»; «—» si no hay dato. */
+export function formatoHoras(horas: number | null | undefined): string {
+  if (horas === null || horas === undefined || Number.isNaN(horas)) return '—';
+  if (horas < 1) return `${Math.max(1, Math.round(horas * 60))} min`;
+  if (horas < 48) return `${horas.toLocaleString('es-VE', { maximumFractionDigits: 1 })} h`;
+  return `${(horas / 24).toLocaleString('es-VE', { maximumFractionDigits: 1 })} días`;
+}
+
 export function hoy(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Caracas' });
 }

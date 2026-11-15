@@ -14,6 +14,7 @@ import { NoEncontrado } from './pages/NoEncontrado';
 import { DashboardReportes } from './pages/notificaciones/DashboardReportes';
 import { Notificaciones } from './pages/notificaciones/Notificaciones';
 import { NotificacionesRrhh } from './pages/notificaciones/NotificacionesRrhh';
+import { ConsultarSolicitudes } from './pages/solicitudes/ConsultarSolicitudes';
 import { DetalleSolicitud } from './pages/solicitudes/DetalleSolicitud';
 import { NuevaSolicitud } from './pages/solicitudes/NuevaSolicitud';
 import { Solicitudes } from './pages/solicitudes/Solicitudes';
@@ -57,6 +58,7 @@ export function App() {
         <Route path="solicitudes" element={<Solicitudes />} />
         <Route path="solicitudes/nueva" element={<NuevaSolicitud />} />
         <Route path="solicitudes/:id" element={<DetalleSolicitud />} />
+        <Route path="consultas" element={<ConsultarSolicitudes />} />
         <Route path="empresas" element={<Empresas />} />
         <Route path="empleados" element={<Empleados />} />
         <Route path="notificaciones" element={<Notificaciones />} />
