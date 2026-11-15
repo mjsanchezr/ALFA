@@ -1,5 +1,6 @@
 import type {
   CanalPago,
+  CodigoTipoAnticipo,
   EstadoSolicitud,
   InstruccionDePago,
   Paginado,
@@ -22,6 +23,11 @@ export interface FiltrosSolicitudes {
   estado?: EstadoSolicitud;
   pagina?: number;
   tamanoPagina?: number;
+  /** Filtros que la API ya acepta (RRHH, Tesorería y Finanzas): tipo, empleado y fechas. */
+  tipoId?: string;
+  empleadoId?: string;
+  desde?: string;
+  hasta?: string;
 }
 
 export function listarSolicitudes(f: FiltrosSolicitudes = {}) {
@@ -30,6 +36,10 @@ export function listarSolicitudes(f: FiltrosSolicitudes = {}) {
     tamanoPagina: String(f.tamanoPagina ?? 20),
   });
   if (f.estado) q.set('estado', f.estado);
+  if (f.tipoId) q.set('tipoId', f.tipoId);
+  if (f.empleadoId) q.set('empleadoId', f.empleadoId);
+  if (f.desde) q.set('desde', f.desde);
+  if (f.hasta) q.set('hasta', f.hasta);
   return api<Paginado<SolicitudDeAnticipo>>(`/solicitudes?${q}`);
 }
 
@@ -97,3 +107,23 @@ export const confirmarPago = (id: string, datos: ConfirmacionPago) =>
     method: 'POST',
     body: JSON.stringify(datos),
   });
+
+/**
+ * Historia «Consultar solicitudes» (Brief v1.1): totales por estado y por tipo con los mismos
+ * filtros de la lista. Reemplaza al dashboard de reportes.
+ */
+export interface TotalesSolicitudes {
+  porEstado: { estado: EstadoSolicitud; cantidad: number; monto: string }[];
+  porTipo: { codigo: CodigoTipoAnticipo; cantidad: number; monto: string }[];
+}
+
+export function obtenerTotales(f: Omit<FiltrosSolicitudes, 'pagina' | 'tamanoPagina'> = {}) {
+  const q = new URLSearchParams();
+  if (f.estado) q.set('estado', f.estado);
+  if (f.tipoId) q.set('tipoId', f.tipoId);
+  if (f.empleadoId) q.set('empleadoId', f.empleadoId);
+  if (f.desde) q.set('desde', f.desde);
+  if (f.hasta) q.set('hasta', f.hasta);
+  const consulta = q.toString();
+  return api<TotalesSolicitudes>(`/solicitudes/totales${consulta ? `?${consulta}` : ''}`);
+}
