@@ -2,7 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { Env } from '../../config/env';
 import type { Dependencias } from '../../dependencias';
 import { ErrorHttp } from '../../shared/http/errores';
-import type { EnviadorCorreo } from './correo';
+import type { EnviadorCorreo } from './servicios/correo';
 
 /** Lo que necesitan las rutas y servicios de CU-02 para funcionar. */
 export interface ContextoEmpresas {
