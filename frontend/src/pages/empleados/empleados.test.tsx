@@ -621,6 +621,39 @@ describe('CU-03 RRHH: desactivación', () => {
     expect(llamadas.some((l) => l.metodo === 'DELETE')).toBe(false);
   });
 
+  it('avisa si el empleado tiene solicitudes en curso antes de desactivarlo', async () => {
+    const { llamadas, confirmacion } = await pedirDesactivar({
+      'GET /solicitudes': (_cuerpo, consulta) => ({
+        cuerpo: {
+          datos: [],
+          pagina: 1,
+          tamanoPagina: 1,
+          total: consulta.get('estado') === 'EN_REVISION' ? 2 : 1,
+        },
+      }),
+    });
+    expect(
+      await confirmacion.findByText(
+        /Tiene 3 solicitudes en curso \(en revisión o con el pago instruido\)/,
+      ),
+    ).toBeInTheDocument();
+    const consultas = llamadas.filter((l) => l.clave === 'GET /solicitudes');
+    expect(consultas.map((l) => l.consulta.get('empleadoId'))).toEqual([EMPLEADO, EMPLEADO]);
+    expect(consultas.map((l) => l.consulta.get('estado')).sort()).toEqual([
+      'EN_REVISION',
+      'PAGO_INSTRUIDO',
+    ]);
+    expect(llamadas.some((l) => l.metodo === 'DELETE')).toBe(false);
+  });
+
+  it('sin solicitudes en curso no muestra el aviso', async () => {
+    const { confirmacion } = await pedirDesactivar({
+      'GET /solicitudes': { cuerpo: { datos: [], pagina: 1, tamanoPagina: 1, total: 0 } },
+    });
+    await waitFor(() => expect(confirmacion.queryByText(/en curso/)).not.toBeInTheDocument());
+    expect(confirmacion.getByRole('button', { name: 'Sí, desactivar' })).toBeEnabled();
+  });
+
   it('cancelar no desactiva a nadie', async () => {
     const { llamadas, confirmacion } = await pedirDesactivar();
     fireEvent.click(confirmacion.getByRole('button', { name: 'Cancelar' }));
