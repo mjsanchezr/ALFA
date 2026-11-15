@@ -2,7 +2,8 @@ import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { CODIGOS_TIPO_ANTICIPO, PERFILES_EMPRESA, ROLES, TIPOS_SOPORTE } from '@alfa/shared';
 import type { Env } from '../../../config/env';
-import { noEncontrado, noImplementado } from '../../../shared/http/errores';
+import { noImplementado } from '../../../shared/http/errores';
+import { esUuid, idDeRuta } from '../../../shared/http/ids';
 import { leerPaginacion } from '../../../shared/http/paginacion';
 import { requerirRol, verificarMismaEmpresa } from '../../../shared/middleware/autenticacion';
 import {
@@ -25,15 +26,6 @@ const esquemaMonto = z
   .string()
   .regex(/^\d{1,12}\.\d{2}$/, 'Monto con dos decimales, p. ej. "150.00"');
 const esquemaMoneda = z.string().regex(/^[A-Z]{3}$/, 'Código de moneda de 3 letras (ISO 4217)');
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Id de la URL. Un id mal formado se trata como inexistente (404). */
-export function idDeRuta(req: Request, nombre = 'id'): string {
-  const id = String(req.params[nombre]);
-  if (!UUID.test(id)) throw noEncontrado();
-  return id;
-}
-
 /** Id de empresa de la URL, verificando que el usuario pertenezca a ella (RN-13). */
 function empresaDeRuta(req: Request): string {
   const id = idDeRuta(req);
@@ -68,7 +60,7 @@ const esquemaRolDeEmpresa = z.enum(['EMPLEADO', 'ADMIN_RRHH', 'TESORERIA', 'FINA
 const esquemaUsuarioNuevo = z.object({
   email: esquemaEmail,
   rol: esquemaRolDeEmpresa,
-  empleadoId: z.string().regex(UUID, 'Id de empleado inválido').optional(),
+  empleadoId: z.string().refine(esUuid, 'Id de empleado inválido').optional(),
 });
 
 const esquemaUsuarioCambios = z

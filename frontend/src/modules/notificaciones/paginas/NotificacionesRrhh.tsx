@@ -7,7 +7,7 @@ import {
   eliminarComunicado,
   listarComunicadosEnviados,
   modificarComunicado,
-} from '../api-comunicados';
+} from '../api';
 import { useLatido } from '../../../shared/hooks/useLatido';
 import { useSesion } from '../../empresas/useSesion';
 import { formatoFechaHora } from '../formatoFechaHora';

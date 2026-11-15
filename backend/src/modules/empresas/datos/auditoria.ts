@@ -1,5 +1,5 @@
 import type { EntradaAuditoria } from '../contrato';
-import type { Consultor } from '../contexto';
+import type { Consultor } from '../../../shared/db/transaccion';
 
 /**
  * Escribe un evento sensible en `registro_auditoria` (RF-EMR-06). La tabla solo

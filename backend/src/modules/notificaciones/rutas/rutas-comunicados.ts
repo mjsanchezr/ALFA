@@ -1,18 +1,10 @@
 import { Router } from 'express';
-import type { Pool } from 'pg';
 import { z } from 'zod';
-import type { Dependencias } from '../../../dependencias';
 import { idDeRuta } from '../../../shared/http/ids';
 import { leerPaginacion } from '../../../shared/http/paginacion';
 import { requerirRol } from '../../../shared/middleware/autenticacion';
-import { ServicioComunicados, type EnviadorDeCorreo } from '../servicios/servicio-comunicados';
-
-/** Lo que necesitan las rutas de las notificaciones de RRHH. */
-export interface ContextoComunicados {
-  db: Pool;
-  deps: Dependencias;
-  correo?: EnviadorDeCorreo;
-}
+import type { ContextoComunicados } from '../contexto';
+import { ServicioComunicados } from '../servicios/servicio-comunicados';
 
 const titulo = z.string().trim().min(1, 'Escribe un título').max(200, 'Máximo 200 caracteres');
 const mensaje = z.string().trim().min(1, 'Escribe el mensaje').max(2000, 'Máximo 2000 caracteres');

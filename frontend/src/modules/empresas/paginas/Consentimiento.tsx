@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { VERSION_POLITICA_DATOS } from '@alfa/shared';
-import { aceptarConsentimiento } from '../api-autenticacion';
+import { aceptarConsentimiento } from '../api';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import { useSesion } from '../useSesion';
 import '../empresas.css';

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, vi } from 'vitest';
 import { App } from '../../../App';
-import { cerrarSesion, usuarioEnSesion } from '../api-autenticacion';
+import { cerrarSesion, usuarioEnSesion } from '../api';
 
 const USUARIO = {
   id: 'u1',

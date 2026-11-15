@@ -7,11 +7,9 @@ import { idDeRuta } from '../../../shared/http/ids';
 import { leerPaginacion } from '../../../shared/http/paginacion';
 import { requerirRol } from '../../../shared/middleware/autenticacion';
 import { esMontoValido } from '../dominio/montos';
-import {
-  hoyEnCaracas,
-  ServicioGestionSolicitudes,
-  type ContextoSolicitudes,
-} from '../servicios/servicio-gestion-solicitudes';
+import { hoyEnCaracas } from '../../../shared/fechas/zona-caracas';
+import type { ContextoSolicitudes } from '../contexto';
+import { ServicioGestionSolicitudes } from '../servicios/servicio-gestion-solicitudes';
 
 const esquemaUuid = z.uuid('Id inválido');
 const esquemaFecha = z.iso.date('Fecha con formato AAAA-MM-DD');

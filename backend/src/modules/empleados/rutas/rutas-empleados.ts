@@ -3,7 +3,6 @@ import { noImplementado } from '../../../shared/http/errores';
 import { idDeRuta } from '../../../shared/http/ids';
 import { leerPaginacion } from '../../../shared/http/paginacion';
 import { empresaDelUsuario, requerirRol } from '../../../shared/middleware/autenticacion';
-import { cargarEmpleadoAutorizado } from '../servicios/acceso';
 import type { ContextoEmpleados } from '../contexto';
 import {
   esquemaEmpleadoCambios,
@@ -50,7 +49,7 @@ export function crearRutasEmpleados(ctx: ContextoEmpleados): Router {
   // RF-EML-03: saldo por tipo de anticipo, recalculado con lo pagado y comprometido de CU-01.
   r.get('/:id/saldos', rrhhOEmpleado, async (req, res) => {
     const usuario = req.usuario!;
-    const empleado = await cargarEmpleadoAutorizado(ctx.db, usuario, String(req.params.id));
+    const empleado = await gestion.cargarEmpleadoAutorizado(usuario, String(req.params.id));
     res.json(await servicio.listarSaldos(empresaDelUsuario(usuario), empleado.id));
   });
   return r;

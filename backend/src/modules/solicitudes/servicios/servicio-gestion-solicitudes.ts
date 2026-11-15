@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Pool, PoolClient } from 'pg';
+import type { PoolClient } from 'pg';
 import {
   SOPORTES_GENERADOS,
   buscarTransicion,
@@ -16,15 +16,13 @@ import {
   type TipoDeAnticipo,
   type TipoSoporte,
 } from '@alfa/shared';
-import type { Env } from '../../../config/env';
-import type { Dependencias } from '../../../dependencias';
 import { enTransaccion, type Consultor } from '../../../shared/db/transaccion';
+import { hoyEnCaracas, ZONA_CARACAS } from '../../../shared/fechas/zona-caracas';
 import { accesoDenegado, ErrorHttp, noEncontrado } from '../../../shared/http/errores';
 import { paginar, type Paginacion } from '../../../shared/http/paginacion';
 import type { UsuarioAutenticado } from '../../../shared/middleware/autenticacion';
-import type { AlmacenSoportes } from '../datos/almacen';
 import { detectarMime, nombreSeguro } from '../dominio/archivos';
-import { sha256, type Cifrador } from '../dominio/cifrado';
+import { sha256 } from '../dominio/cifrado';
 import { bloquearSaldo, montosDeEmpleado } from '../datos/consultas';
 import {
   aInstruccion,
@@ -40,15 +38,7 @@ import {
 } from '../datos/filas';
 import { aCentimos, aMonto, calcularAprobable } from '../dominio/montos';
 import { generarPlanilla } from '../dominio/planilla';
-
-/** Lo que necesitan las rutas y el servicio de CU-01. */
-export interface ContextoSolicitudes {
-  db: Pool;
-  env: Env;
-  deps: Dependencias;
-  almacen: AlmacenSoportes;
-  cifrador: Cifrador;
-}
+import type { ContextoSolicitudes } from '../contexto';
 
 export interface FiltrosSolicitudes {
   estado?: EstadoSolicitud;
@@ -893,13 +883,6 @@ export class ServicioGestionSolicitudes {
 
 const saldoCero = () =>
   reglaDeNegocio('SALDO_CERO', 'No tienes saldo disponible para este tipo de anticipo (RN-05)');
-
-const ZONA_CARACAS = 'America/Caracas';
-
-/** Fecha de hoy (o de `ahora`) en Venezuela (YYYY-MM-DD). */
-export function hoyEnCaracas(ahora = new Date()): string {
-  return ahora.toLocaleDateString('en-CA', { timeZone: ZONA_CARACAS });
-}
 
 function registrarFallo(que: string) {
   return (err: unknown) => {

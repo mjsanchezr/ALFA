@@ -10,7 +10,8 @@ import {
 import type { Pool } from 'pg';
 import { registrarAuditoria } from '../datos/auditoria';
 import type { EntradaAuditoria, ServicioEmpresas } from '../contrato';
-import type { Consultor } from '../contexto';
+import type { Consultor } from '../../../shared/db/transaccion';
+import { esUuid } from '../../../shared/http/ids';
 import {
   aEmpresa,
   aRegla,
@@ -25,9 +26,8 @@ import {
   type FilaUsuario,
 } from '../datos/filas';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Un id mal formado no existe: se responde vacío en vez de dejar que PostgreSQL falle. */
-const sonUuids = (...ids: string[]) => ids.every((id) => UUID.test(id));
+const sonUuids = (...ids: string[]) => ids.every(esUuid);
 
 /**
  * Implementación real del contrato de CU-02 sobre PostgreSQL.

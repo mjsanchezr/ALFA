@@ -167,10 +167,5 @@ export function calcularSaldo(entrada: EntradaSaldo): ResultadoSaldo {
   };
 }
 
-/**
- * Fecha de hoy (`AAAA-MM-DD`) en America/Caracas: la empresa y sus empleados viven en
- * esa zona, no en la del servidor. El reloj se inyecta para poder probarla.
- */
-export function hoyEnCaracas(ahora: Date = new Date()): string {
-  return ahora.toLocaleDateString('en-CA', { timeZone: 'America/Caracas' });
-}
+/** En el MVP solo el anticipo de prestaciones tiene saldo (RN-01 a RN-03). */
+export const tieneSaldo = (tipo: { codigo: string }) => tipo.codigo === 'PRESTACIONES';

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { restablecerClave } from '../api-autenticacion';
+import { restablecerClave } from '../api';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import '../empresas.css';
 

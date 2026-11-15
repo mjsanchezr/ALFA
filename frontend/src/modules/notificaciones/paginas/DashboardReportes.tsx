@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ESTADOS_SOLICITUD, type CodigoTipoAnticipo } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
-import { obtenerDashboard, puedeVerDashboard, type Dashboard } from '../api-reportes';
+import { obtenerDashboard, puedeVerDashboard, type Dashboard } from '../api';
 import { useSesion } from '../../empresas/useSesion';
 import { etiquetaEstado, formatoMonto } from '../../solicitudes/formato';
 import '../../empresas/empresas.css';

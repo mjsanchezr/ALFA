@@ -11,7 +11,8 @@ import {
   usuarioDelToken,
   verificarClave,
 } from '../dominio/claves';
-import { enTransaccion, type Consultor, type ContextoEmpresas } from '../contexto';
+import { enTransaccion, type Consultor } from '../../../shared/db/transaccion';
+import type { ContextoEmpresas } from '../contexto';
 import { enviarEnSegundoPlano } from './correo';
 import { aUsuario, COLUMNAS_USUARIO, type FilaUsuario } from '../datos/filas';
 

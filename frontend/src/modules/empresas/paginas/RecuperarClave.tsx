@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { recuperarClave } from '../api-autenticacion';
+import { recuperarClave } from '../api';
 import '../empresas.css';
 
 /** Solicitar el enlace para cambiar la contraseña (RF-EMR-04). */

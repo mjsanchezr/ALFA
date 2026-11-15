@@ -17,12 +17,9 @@ import { paginar, type Paginacion } from '../../../shared/http/paginacion';
 import type { UsuarioAutenticado } from '../../../shared/middleware/autenticacion';
 import { registrarAuditoria } from '../datos/auditoria';
 import { hashInutilizable } from '../dominio/claves';
-import {
-  enTransaccion,
-  traducirDuplicado,
-  type Consultor,
-  type ContextoEmpresas,
-} from '../contexto';
+import { enTransaccion, type Consultor } from '../../../shared/db/transaccion';
+import type { ContextoEmpresas } from '../contexto';
+import { traducirDuplicado } from '../datos/duplicados';
 import {
   aEmpresa,
   aRegla,

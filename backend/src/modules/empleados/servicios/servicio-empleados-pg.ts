@@ -1,9 +1,8 @@
 import type { Pool } from 'pg';
 import type { Empleado, SaldoDisponible, TipoDeAnticipo } from '@alfa/shared';
 import { type Dependencias } from '../../../dependencias';
-import { type Consultor } from '../../../shared/db/transaccion';
+import { hoyEnCaracas } from '../../../shared/fechas/zona-caracas';
 import { esUuid } from '../../../shared/http/ids';
-import { calcularSaldo, hoyEnCaracas } from '../dominio/calculo';
 import type { ServicioEmpleados } from '../contrato';
 import {
   aEmpleado,
@@ -13,62 +12,8 @@ import {
   type FilaEmpleado,
   type FilaSaldo,
 } from '../datos/filas';
-
-/** Datos para calcular y guardar el saldo de un empleado en un tipo de anticipo. */
-export interface DatosSaldo {
-  empresaId: string;
-  empleado: Pick<Empleado, 'id' | 'salarioIntegral' | 'fechaIngreso'>;
-  tipoId: string;
-  /** `tipo.topePorcentaje`; `null` usa el 75% (RN-02). */
-  topePorcentaje: string | null;
-  /** Suma de solicitudes pagadas. Por defecto `"0.00"` (empleado recién registrado). */
-  pagado?: string;
-  /** Suma de solicitudes que comprometen saldo (RN-03). Por defecto `"0.00"`. */
-  comprometido?: string;
-  /** Fecha de cálculo `AAAA-MM-DD`. */
-  hoy: string;
-}
-
-/**
- * Calcula el saldo (RN-01 a RN-03) y lo guarda en `saldo_disponible`: crea la fila o actualiza
- * la que ya existe para ese empleado y tipo. Recibe un `Consultor` para poder usarse dentro
- * de la transacción de quien llama (p. ej., el registro de un empleado).
- */
-export async function guardarSaldo(c: Consultor, datos: DatosSaldo): Promise<SaldoDisponible> {
-  const r = calcularSaldo({
-    salarioIntegral: datos.empleado.salarioIntegral,
-    fechaIngreso: datos.empleado.fechaIngreso,
-    hoy: datos.hoy,
-    topePorcentaje: datos.topePorcentaje,
-    pagado: datos.pagado ?? '0.00',
-    comprometido: datos.comprometido ?? '0.00',
-  });
-  const { rows } = await c.query<FilaSaldo>(
-    `INSERT INTO saldo_disponible
-       (empresa_id, empleado_id, tipo_id, garantia_acumulada, tope, monto_anticipado,
-        monto_comprometido, monto_disponible, fecha_calculo)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
-     ON CONFLICT (empleado_id, tipo_id) DO UPDATE SET
-       garantia_acumulada = EXCLUDED.garantia_acumulada,
-       tope = EXCLUDED.tope,
-       monto_anticipado = EXCLUDED.monto_anticipado,
-       monto_comprometido = EXCLUDED.monto_comprometido,
-       monto_disponible = EXCLUDED.monto_disponible,
-       fecha_calculo = now()
-     RETURNING ${COLUMNAS_SALDO}`,
-    [
-      datos.empresaId,
-      datos.empleado.id,
-      datos.tipoId,
-      r.garantiaAcumulada,
-      r.tope,
-      r.montoAnticipado,
-      r.montoComprometido,
-      r.montoDisponible,
-    ],
-  );
-  return aSaldo(rows[0]);
-}
+import { guardarSaldo } from '../datos/saldos';
+import { tieneSaldo } from '../dominio/calculo';
 
 /**
  * Cálculos en curso por empleado y tipo (ver `enTurno`). Es de módulo y no de instancia a
@@ -76,9 +21,6 @@ export async function guardarSaldo(c: Consultor, datos: DatosSaldo): Promise<Sal
  * rutas) y todas deben turnarse en la misma cola.
  */
 const turnos = new Map<string, Promise<void>>();
-
-/** En el MVP solo el anticipo de prestaciones tiene saldo (RN-01 a RN-03). */
-export const tieneSaldo = (tipo: TipoDeAnticipo) => tipo.codigo === 'PRESTACIONES';
 
 /**
  * Implementación real del contrato de CU-03 sobre PostgreSQL.

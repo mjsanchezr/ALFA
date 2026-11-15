@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ComunicadoRecibido } from '@alfa/shared';
-import { listarComunicadosRecibidos, marcarComunicadoLeido } from '../api-comunicados';
+import { listarComunicadosRecibidos, marcarComunicadoLeido } from '../api';
 import { useLatido } from '../../../shared/hooks/useLatido';
 import { formatoFechaHora } from '../formatoFechaHora';
 

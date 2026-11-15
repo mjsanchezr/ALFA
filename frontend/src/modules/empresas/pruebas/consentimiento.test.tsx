@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, vi } from 'vitest';
 import { VERSION_POLITICA_DATOS } from '@alfa/shared';
 import { App } from '../../../App';
-import { cerrarSesion } from '../api-autenticacion';
+import { cerrarSesion } from '../api';
 
 const EMPLEADO = {
   id: 'u9',

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { hoyEnCaracas } from './calculo';
+import { hoyEnCaracas } from '../../../shared/fechas/zona-caracas';
 
 /**
  * Esquemas de entrada de CU-03 (zod). Un `ZodError` lo convierte en `400 VALIDACION` el

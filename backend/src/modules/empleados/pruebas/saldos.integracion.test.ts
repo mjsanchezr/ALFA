@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import request from 'supertest';
 import { ServicioEmpleadosPg } from '..';
-import { guardarSaldo } from '../servicios/servicio-empleados-pg';
+import { guardarSaldo } from '../datos/saldos';
 import { ServicioEmpresasPg } from '../../empresas';
 import { ServicioSolicitudesPg } from '../../solicitudes';
 import { enTransaccion } from '../../../shared/db/transaccion';

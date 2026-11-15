@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Usuario } from '@alfa/shared';
-import { EVENTO_SESION, usuarioEnSesion } from './api-autenticacion';
+import { EVENTO_SESION, usuarioEnSesion } from './api';
 
 function suscribir(aviso: () => void) {
   window.addEventListener(EVENTO_SESION, aviso);

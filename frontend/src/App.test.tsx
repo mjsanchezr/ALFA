@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, vi } from 'vitest';
 import type { Rol, Usuario } from '@alfa/shared';
 import { App } from './App';
-import { cerrarSesion, usuarioEnSesion } from './modules/empresas/api-autenticacion';
+import { cerrarSesion, usuarioEnSesion } from './modules/empresas/api';
 import { MENU_POR_ROL, inicioDeRol } from './shared/componentes/navegacion';
 
 function renderizar(ruta = '/') {

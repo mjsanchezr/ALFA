@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { LogOut, Menu, X } from 'lucide-react';
 import { ETIQUETA_ROL } from '@alfa/shared';
-import { cerrarSesion } from '../../modules/empresas/api-autenticacion';
+import { cerrarSesion } from '../../modules/empresas/api';
 import { useSesion } from '../../modules/empresas/useSesion';
 import { Logo } from './Logo';
 import { MENU_POR_ROL, type ItemMenu } from './navegacion';

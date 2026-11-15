@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, vi } from 'vitest';
 import type { ComunicadoEnviado, ComunicadoRecibido, Rol, Usuario } from '@alfa/shared';
 import { App } from '../../../App';
-import { cerrarSesion } from '../../empresas/api-autenticacion';
+import { cerrarSesion } from '../../empresas/api';
 
 const EMPRESA = '11111111-1111-4111-8111-111111111111';
 const ID = 'cccccccc-0000-4000-8000-000000000001';

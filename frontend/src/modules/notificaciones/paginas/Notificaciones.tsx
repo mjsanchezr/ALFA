@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorDeApi } from '../../../shared/api/cliente';
-import { listarNotificaciones, marcarNotificacionLeida, type PaginaDeAvisos } from '../api';
-import { puedeVerDashboard } from '../api-reportes';
+import {
+  listarNotificaciones,
+  marcarNotificacionLeida,
+  type PaginaDeAvisos,
+  puedeVerDashboard,
+} from '../api';
 import { useSesion } from '../../empresas/useSesion';
 import '../../empresas/empresas.css';
 import '../../solicitudes/solicitudes.css';

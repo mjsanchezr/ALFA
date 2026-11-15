@@ -2,7 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import type { Pool } from 'pg';
 import { SOPORTE_MAX_BYTES } from '@alfa/shared';
 import { ServicioSolicitudesPg } from '..';
-import { hoyEnCaracas } from '../servicios/servicio-gestion-solicitudes';
+import { hoyEnCaracas } from '../../../shared/fechas/zona-caracas';
 import {
   appCu01,
   ARCHIVOS,

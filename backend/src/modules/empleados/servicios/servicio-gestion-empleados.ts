@@ -1,17 +1,18 @@
 import type { Empleado, Paginado, TipoDeAnticipo } from '@alfa/shared';
 import { enTransaccion } from '../../../shared/db/transaccion';
-import { ErrorHttp, noEncontrado } from '../../../shared/http/errores';
+import { accesoDenegado, ErrorHttp, noEncontrado } from '../../../shared/http/errores';
+import { esUuid } from '../../../shared/http/ids';
 import { paginar, type Paginacion } from '../../../shared/http/paginacion';
 import {
   empresaDelUsuario,
   type UsuarioAutenticado,
 } from '../../../shared/middleware/autenticacion';
-import { cargarEmpleadoAutorizado } from './acceso';
-import { aCentimos, hoyEnCaracas } from '../dominio/calculo';
+import { hoyEnCaracas } from '../../../shared/fechas/zona-caracas';
+import { aCentimos, tieneSaldo } from '../dominio/calculo';
 import type { ContextoEmpleados } from '../contexto';
 import { escaparComodines } from '../dominio/esquemas';
 import { aEmpleado, COLUMNAS_EMPLEADO, type FilaEmpleado } from '../datos/filas';
-import { guardarSaldo, tieneSaldo } from './servicio-empleados-pg';
+import { guardarSaldo } from '../datos/saldos';
 
 /** Datos para registrar a un empleado (ya validados por `esquemas.ts`). */
 export interface EmpleadoNuevo {
@@ -85,6 +86,12 @@ function camposModificados(actual: Empleado, cambios: EmpleadoCambios): CampoEdi
   });
 }
 
+/** Lo mínimo que las rutas necesitan saber de un empleado ya autorizado. */
+export interface EmpleadoAutorizado {
+  id: string;
+  empresa_id: string;
+}
+
 /**
  * Registro, modificación, desactivación y consulta de empleados (UC-03.1, RF-EML-01 a RF-EML-04).
  * Cada operación recibe al usuario autenticado: la empresa sale siempre de su token
@@ -137,9 +144,34 @@ export class ServicioGestionEmpleados {
     return paginar(pagina.rows.map(aEmpleado), Number(total.rows[0].total), p);
   }
 
+  /**
+   * Carga el empleado de la URL y comprueba que el usuario pueda verlo:
+   * - id mal formado o empleado inexistente → 404;
+   * - empleado de otra empresa → 403 (RN-13, caso "Aislamiento" de la sección 9.1);
+   * - un EMPLEADO que pide a otro distinto de sí mismo → 403 (RF-EML-04).
+   * La empresa se toma siempre del token del usuario, nunca de la URL.
+   */
+  async cargarEmpleadoAutorizado(
+    usuario: UsuarioAutenticado,
+    empleadoId: string,
+  ): Promise<EmpleadoAutorizado> {
+    if (!esUuid(empleadoId)) throw noEncontrado('Empleado no encontrado');
+    const { rows } = await this.ctx.db.query<EmpleadoAutorizado>(
+      'SELECT id, empresa_id FROM empleado WHERE id = $1',
+      [empleadoId],
+    );
+    const empleado = rows[0];
+    if (!empleado) throw noEncontrado('Empleado no encontrado');
+    if (empleado.empresa_id !== empresaDelUsuario(usuario)) throw accesoDenegado();
+    if (usuario.rol === 'EMPLEADO' && usuario.empleadoId !== empleado.id) {
+      throw accesoDenegado('Solo puedes consultar tus propios datos');
+    }
+    return empleado;
+  }
+
   /** RRHH consulta a cualquiera de su empresa; el empleado, solo a sí mismo (RF-EML-04). */
   async obtener(usuario: UsuarioAutenticado, empleadoId: string): Promise<Empleado> {
-    const empleado = await cargarEmpleadoAutorizado(this.ctx.db, usuario, empleadoId);
+    const empleado = await this.cargarEmpleadoAutorizado(usuario, empleadoId);
     const { rows } = await this.ctx.db.query<FilaEmpleado>(
       `SELECT ${COLUMNAS_EMPLEADO} FROM empleado WHERE id = $1 AND empresa_id = $2`,
       [empleado.id, empresaDelUsuario(usuario)],
@@ -213,7 +245,7 @@ export class ServicioGestionEmpleados {
     cambios: EmpleadoCambios,
   ): Promise<Empleado> {
     const empresaId = empresaDelUsuario(usuario);
-    const autorizado = await cargarEmpleadoAutorizado(this.ctx.db, usuario, empleadoId);
+    const autorizado = await this.cargarEmpleadoAutorizado(usuario, empleadoId);
     // Lo que piden otros módulos (tipos de CU-02, montos de CU-01) se consulta antes de abrir la
     // transacción, igual que en el alta.
     const tocaElSaldo = cambios.salarioIntegral !== undefined || cambios.fechaIngreso !== undefined;
@@ -297,7 +329,7 @@ export class ServicioGestionEmpleados {
    */
   async desactivar(usuario: UsuarioAutenticado, empleadoId: string): Promise<void> {
     const empresaId = empresaDelUsuario(usuario);
-    const empleado = await cargarEmpleadoAutorizado(this.ctx.db, usuario, empleadoId);
+    const empleado = await this.cargarEmpleadoAutorizado(usuario, empleadoId);
 
     await enTransaccion(this.ctx.db, async (c) => {
       const { rowCount } = await c.query(

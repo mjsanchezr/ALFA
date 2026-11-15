@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, Mail } from 'lucide-react';
-import { iniciarSesion, obtenerUsuarioActual } from '../api-autenticacion';
+import { iniciarSesion, obtenerUsuarioActual } from '../api';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import '../empresas.css';
 
