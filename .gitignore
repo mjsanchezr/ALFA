@@ -40,3 +40,8 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 *.swp
+
+# --- Pruebas de punta a punta (Playwright) ---
+test-results/
+playwright-report/
+blob-report/

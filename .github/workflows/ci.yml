@@ -124,3 +124,41 @@ jobs:
       - name: Apagar
         if: always()
         run: docker compose down -v
+
+  # Un navegador real recorre la aplicación con cada rol sobre el entorno de docker compose,
+  # con los datos simulados de demostración (e2e/).
+  punta-a-punta:
+    name: Punta a punta
+    runs-on: ubuntu-latest
+    env:
+      LIMITE_AUTH: 'false'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Navegador
+        run: npx playwright install --with-deps chromium
+      - name: Levantar el entorno con datos de demostración
+        run: |
+          docker compose up -d --build --wait --wait-timeout 240 db api worker web
+          docker compose run --rm api node dist/scripts/generar-datos.js --perfil demo
+      - name: Pruebas de punta a punta
+        run: E2E_BASE_URL=http://localhost:8080 npm run e2e
+      - name: Informe si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: punta-a-punta
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14
+      - name: Registros si falla
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Apagar
+        if: always()
+        run: docker compose down -v

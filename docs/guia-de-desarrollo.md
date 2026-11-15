@@ -146,6 +146,29 @@ solo en solicitudes aprobadas.
 
 Las pruebas de integración crean una base temporal propia y la eliminan al terminar.
 
+### Pruebas de punta a punta (navegador real)
+
+En `e2e/` hay una suite de Playwright que recorre la aplicación como una persona, con cada rol y
+con los datos simulados de demostración: el trabajador pide el anticipo con su presupuesto, RRHH
+lo aprueba, Tesorería lo paga, el trabajador descarga la constancia y Finanzas consulta y exporta;
+además, lo que cada rol puede y no puede hacer (notificaciones de RRHH, acceso por rol, bajas con
+aviso, aislamiento entre empresas).
+
+En local, con PostgreSQL y datos de demostración (`npm run db:migrate && npm run datos:demo`):
+
+```bash
+# 1) la API sin el límite de intentos de inicio de sesión (las pruebas entran muchas veces)
+LIMITE_AUTH=false npm run dev:api
+# 2) la web
+npm run dev:web
+# 3) las pruebas (o `npm run e2e:ui` para verlas en el navegador)
+npm run e2e
+```
+
+Contra otro entorno: `E2E_BASE_URL=http://localhost:8080 npm run e2e`. En el CI corre el job
+**Punta a punta** sobre docker compose. Las pruebas buscan por la API un empleado con saldo y sin
+solicitudes, así que se pueden repetir sin regenerar los datos.
+
 ## Antes de pedir revisión
 
 Los errores que más se repitieron en las revisiones del sprint 1:
