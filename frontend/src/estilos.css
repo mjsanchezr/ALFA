@@ -5,52 +5,60 @@
  * - Responsive desde 360 px (RNF-07): barra lateral fija desde 1024 px; debajo, menú deslizable.
  */
 :root {
-  /* Marca */
-  --marca-50: #eef1ff;
-  --marca-100: #e0e6ff;
-  --marca-200: #c7d0ff;
-  --marca-500: #4a63f5;
-  --marca-600: #3347d6;
-  --marca-700: #2737b0;
-  --marca-900: #16247a;
-  --acento: #1fbfa6;
-  --acento-suave: #ddf7f2;
+  /* Marca: verde esmeralda (liquidez, confianza) y ámbar solo como acento */
+  --marca-50: #ebf8f3;
+  --marca-100: #d3f0e4;
+  --marca-200: #a9e0ca;
+  --marca-500: #129a72;
+  --marca-600: #0a7d5d;
+  --marca-700: #08654b;
+  --marca-900: #063d2f;
+  --acento: #f4b740;
+  --acento-suave: #fdf3dd;
+  --logo-fondo: var(--marca-600);
+  --logo-acento: var(--acento);
 
-  /* Neutros */
-  --tinta: #0f172a;
-  --tinta-2: #334155;
-  --tinta-suave: #64748b;
-  --linea: #e5e9f0;
-  --linea-fuerte: #cbd3df;
-  --fondo: #f4f6fb;
+  /* Neutros con un leve tinte verde para que todo combine */
+  --tinta: #0f1a17;
+  --tinta-2: #34423e;
+  --tinta-suave: #62716c;
+  --linea: #e3e9e6;
+  --linea-fuerte: #c9d3cf;
+  --fondo: #f3f6f4;
   --superficie: #ffffff;
-  --superficie-2: #f8fafc;
+  --superficie-2: #f8faf9;
+  --fila-hover: #f2f8f5;
 
-  /* Estados */
-  --ok: #0f8a5f;
-  --ok-suave: #e3f6ee;
-  --error: #c2362b;
-  --error-suave: #fdecea;
-  --alerta: #b26b00;
-  --alerta-suave: #fff3dc;
-  --info: var(--marca-600);
-  --info-suave: var(--marca-50);
+  /* Estados: cada uno con su color, distinto del de la marca */
+  --ok: #157f3c;
+  --ok-suave: #e5f5ea;
+  --error: #c0362c;
+  --error-suave: #fcebe9;
+  --alerta: #a35f00;
+  --alerta-suave: #fff2d9;
+  --info: #2459c7;
+  --info-suave: #eaf0fd;
 
   /* Barra lateral */
-  --lateral-fondo: #0d1633;
-  --lateral-fondo-2: #131f45;
-  --lateral-texto: #aab4d4;
+  --lateral-fondo: #0b1613;
+  --lateral-fondo-2: #10201b;
+  --lateral-texto: #9fb2ab;
   --lateral-activo: #ffffff;
 
   /* Forma */
   --radio-s: 8px;
   --radio: 12px;
-  --radio-l: 18px;
-  --sombra-s: 0 1px 2px rgb(15 23 42 / 6%);
-  --sombra: 0 1px 3px rgb(15 23 42 / 6%), 0 8px 24px -12px rgb(15 23 42 / 14%);
-  --sombra-l: 0 24px 60px -24px rgb(22 36 122 / 35%);
-  --anillo: 0 0 0 4px rgb(74 99 245 / 22%);
-  --transicion: 160ms cubic-bezier(0.2, 0, 0, 1);
+  --radio-l: 16px;
+  --sombra-s: 0 1px 2px rgb(15 26 23 / 6%);
+  --sombra: 0 1px 2px rgb(15 26 23 / 5%), 0 6px 20px -10px rgb(15 26 23 / 12%);
+  --sombra-l: 0 24px 60px -24px rgb(6 61 47 / 32%);
+  --anillo: 0 0 0 4px rgb(18 154 114 / 22%);
+
+  /* Movimiento: curvas con fuerza; nada de ease-in en la interfaz */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-cajon: cubic-bezier(0.32, 0.72, 0, 1);
+  --transicion: 160ms var(--ease-out);
   --ancho-lateral: 248px;
 
   /* Compatibilidad con los estilos de cada módulo */
@@ -101,17 +109,24 @@ svg {
   max-width: 100%;
 }
 
+.tabla td,
+.ficha dd,
+.monto,
+.cifra {
+  font-variant-numeric: tabular-nums;
+}
+
 h1,
 h2,
 h3 {
   color: var(--tinta);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
 h1 {
-  font-size: clamp(1.4rem, 2.6vw, 1.75rem);
-  font-weight: 700;
+  font-size: clamp(1.4rem, 2.6vw, 1.7rem);
+  font-weight: 720;
   margin: 0 0 0.25rem;
 }
 
@@ -134,6 +149,11 @@ a {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: color var(--transicion);
+}
+
+::selection {
+  background: var(--marca-100);
+  color: var(--marca-900);
 }
 
 a:hover {
@@ -180,7 +200,8 @@ code {
 
 .logo svg {
   flex: none;
-  filter: drop-shadow(0 6px 14px rgb(51 71 214 / 35%));
+  border-radius: 24%;
+  box-shadow: 0 1px 2px rgb(6 61 47 / 25%);
 }
 
 .logo-texto {
@@ -189,9 +210,9 @@ code {
 }
 
 .logo-nombre {
-  font-size: 1.3rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: 1.22rem;
+  font-weight: 780;
+  letter-spacing: 0.08em;
 }
 
 .logo-lema {
@@ -206,7 +227,7 @@ code {
 }
 
 .logo-claro .logo-lema {
-  color: #93a0c8;
+  color: #8fa59d;
 }
 
 .enlace-logo {
@@ -229,7 +250,7 @@ code {
   width: var(--ancho-lateral);
   padding: 1.25rem 0.9rem 1rem;
   background:
-    radial-gradient(120% 60% at 0% 0%, rgb(84 112 255 / 22%), transparent 60%),
+    radial-gradient(120% 40% at 0% 0%, rgb(18 154 114 / 16%), transparent 70%),
     linear-gradient(180deg, var(--lateral-fondo-2), var(--lateral-fondo));
   color: var(--lateral-texto);
   border-right: 1px solid rgb(255 255 255 / 4%);
@@ -267,14 +288,16 @@ code {
   font-weight: 500;
   text-decoration: none;
   transition:
-    background var(--transicion),
+    background-color var(--transicion),
     color var(--transicion),
     transform var(--transicion);
 }
 
-.menu-lateral a:hover {
-  background: rgb(255 255 255 / 6%);
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .menu-lateral a:hover {
+    background: rgb(255 255 255 / 6%);
+    color: #fff;
+  }
 }
 
 .menu-lateral a:active {
@@ -282,9 +305,9 @@ code {
 }
 
 .menu-lateral a.active {
-  background: linear-gradient(90deg, rgb(84 112 255 / 32%), rgb(84 112 255 / 12%));
+  background: rgb(18 154 114 / 18%);
   color: var(--lateral-activo);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 5%);
 }
 
 .menu-lateral a.active::before {
@@ -320,7 +343,8 @@ code {
   width: 2.4rem;
   height: 2.4rem;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--marca-500), var(--acento));
+  background: var(--marca-600);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 12%);
   color: #fff;
   font-weight: 700;
   font-size: 0.85rem;
@@ -355,21 +379,28 @@ code {
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: 10px;
   background: transparent;
-  color: #dbe1f5;
+  color: #d6e2dd;
   font: inherit;
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
   transition:
-    background var(--transicion),
+    background-color var(--transicion),
     border-color var(--transicion),
-    color var(--transicion);
+    color var(--transicion),
+    transform var(--transicion);
 }
 
-.boton-salir:hover {
-  background: rgb(239 68 68 / 14%);
-  border-color: rgb(239 68 68 / 40%);
-  color: #fff;
+.boton-salir:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton-salir:hover {
+    background: rgb(239 68 68 / 14%);
+    border-color: rgb(239 68 68 / 40%);
+    color: #fff;
+  }
 }
 
 .contenido {
@@ -377,7 +408,7 @@ code {
   margin-left: var(--ancho-lateral);
   padding: 1.75rem clamp(1rem, 2.2vw, 2.25rem) 3rem;
   max-width: calc(1180px + var(--ancho-lateral));
-  animation: aparecer 220ms ease-out;
+  animation: aparecer 180ms var(--ease-out);
 }
 
 .boton-icono {
@@ -391,16 +422,18 @@ code {
   color: var(--tinta);
   cursor: pointer;
   transition:
-    background var(--transicion),
+    background-color var(--transicion),
     transform var(--transicion);
 }
 
-.boton-icono:hover {
-  background: var(--marca-50);
+@media (hover: hover) and (pointer: fine) {
+  .boton-icono:hover {
+    background: var(--marca-50);
+  }
 }
 
 .boton-icono:active {
-  transform: scale(0.94);
+  transform: scale(0.95);
 }
 
 .barra-movil,
@@ -426,7 +459,7 @@ code {
   .barra-lateral {
     width: min(84vw, 300px);
     transform: translateX(-102%);
-    transition: transform 240ms cubic-bezier(0.2, 0, 0, 1);
+    transition: transform 280ms var(--ease-cajon);
     box-shadow: var(--sombra-l);
   }
 
@@ -450,10 +483,10 @@ code {
     inset: 0;
     z-index: 35;
     display: block;
-    background: rgb(13 22 51 / 45%);
+    background: rgb(11 22 19 / 45%);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 200ms ease;
+    transition: opacity 200ms var(--ease-out);
   }
 
   .app-menu-abierto .velo {
@@ -470,7 +503,7 @@ code {
 @keyframes aparecer {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -544,25 +577,29 @@ code {
   gap: 2rem;
   padding: clamp(2rem, 5vw, 3.5rem);
   overflow: hidden;
-  color: #e3e8ff;
+  color: #dde8e4;
   background:
-    radial-gradient(70% 55% at 85% 15%, rgb(31 191 166 / 28%), transparent 65%),
-    radial-gradient(80% 70% at 10% 90%, rgb(84 112 255 / 45%), transparent 60%),
-    linear-gradient(160deg, #1a2a78 0%, #0d1633 70%);
+    radial-gradient(55% 45% at 100% 0%, rgb(46 196 148 / 16%), transparent 70%),
+    radial-gradient(80% 70% at 0% 100%, rgb(18 154 114 / 38%), transparent 65%),
+    linear-gradient(165deg, #0f2a22 0%, #0b1613 75%);
 }
 
+/* Cuadrícula muy tenue que se desvanece hacia abajo: textura sin distraer. */
 .acceso-marca::after {
   content: '';
   position: absolute;
-  inset: auto -20% -35% auto;
-  width: 520px;
-  height: 520px;
-  border-radius: 50%;
-  border: 1px solid rgb(255 255 255 / 8%);
-  box-shadow:
-    0 0 0 70px rgb(255 255 255 / 2%),
-    0 0 0 140px rgb(255 255 255 / 2%);
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 80%);
   pointer-events: none;
+}
+
+.acceso-marca > * {
+  position: relative;
+  z-index: 1;
 }
 
 .acceso-mensaje h2 {
@@ -588,7 +625,7 @@ code {
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
-  color: #c7cff0;
+  color: #bfd0c9;
 }
 
 .acceso-mensaje li svg {
@@ -598,14 +635,15 @@ code {
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 9px;
-  background: rgb(255 255 255 / 8%);
+  background: rgb(255 255 255 / 7%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
   color: var(--acento);
 }
 
 .acceso-pie {
   margin: 0;
   font-size: 0.8rem;
-  color: #8e9ac4;
+  color: #7f948c;
 }
 
 .acceso-contenido {
@@ -625,7 +663,7 @@ code {
   width: 100%;
   max-width: 27rem;
   padding: clamp(1.5rem, 4vw, 2.25rem);
-  animation: aparecer 260ms ease-out;
+  animation: aparecer 240ms var(--ease-out);
 }
 
 .tarjeta-acceso h1 {
@@ -642,10 +680,7 @@ code {
   font-size: 3rem;
   font-weight: 800;
   line-height: 1;
-  background: linear-gradient(135deg, var(--marca-500), var(--acento));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--marca-600);
 }
 
 .fila-enlace {
@@ -668,7 +703,7 @@ code {
   .acceso {
     grid-template-columns: 1fr;
     background:
-      radial-gradient(90% 40% at 50% 0%, rgb(84 112 255 / 14%), transparent 70%), var(--fondo);
+      radial-gradient(90% 40% at 50% 0%, rgb(18 154 114 / 12%), transparent 70%), var(--fondo);
   }
 
   .acceso-marca {
@@ -696,10 +731,10 @@ a.boton {
   padding: 0.6rem 1.1rem;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: linear-gradient(180deg, var(--marca-500), var(--marca-600));
+  background: var(--marca-600);
   box-shadow:
-    0 1px 2px rgb(22 36 122 / 25%),
-    inset 0 1px 0 rgb(255 255 255 / 18%);
+    0 1px 2px rgb(6 61 47 / 24%),
+    inset 0 1px 0 rgb(255 255 255 / 14%);
   color: #fff;
   font: inherit;
   font-size: 0.93rem;
@@ -709,24 +744,22 @@ a.boton {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    transform var(--transicion),
+    transform 160ms var(--ease-out),
     box-shadow var(--transicion),
-    background var(--transicion),
-    filter var(--transicion);
+    background-color var(--transicion),
+    border-color var(--transicion),
+    color var(--transicion);
 }
 
-.boton:hover {
-  color: #fff;
-  filter: brightness(1.06);
-  box-shadow:
-    0 6px 16px -6px rgb(51 71 214 / 60%),
-    inset 0 1px 0 rgb(255 255 255 / 18%);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover {
+    color: #fff;
+    background: var(--marca-700);
+  }
 }
 
 .boton:active {
-  transform: translateY(0) scale(0.98);
-  filter: brightness(0.97);
+  transform: scale(0.97);
 }
 
 .boton:focus-visible {
@@ -763,19 +796,24 @@ a.boton-secundario {
   color: var(--tinta);
 }
 
-.boton-secundario:hover {
-  background: var(--superficie-2);
-  border-color: var(--marca-200);
-  color: var(--marca-700);
-  box-shadow: 0 4px 12px -6px rgb(15 23 42 / 25%);
+@media (hover: hover) and (pointer: fine) {
+  .boton-secundario:hover {
+    background: var(--superficie-2);
+    border-color: var(--marca-200);
+    color: var(--marca-700);
+  }
+
+  .boton-peligro:hover {
+    background: #a52c23;
+  }
 }
 
 .boton-peligro {
-  background: linear-gradient(180deg, #e0483c, var(--error));
+  background: var(--error);
 }
 
 .girando {
-  animation: girar 0.9s linear infinite;
+  animation: girar 0.7s linear infinite;
 }
 
 @keyframes girar {
@@ -823,14 +861,14 @@ a.boton-secundario {
 
 .formulario input::placeholder,
 .formulario textarea::placeholder {
-  color: #9aa6b8;
+  color: #97a5a0;
 }
 
 .formulario input:hover,
 .formulario select:hover,
 .formulario textarea:hover,
 .filtros input:hover {
-  border-color: #aeb9cb;
+  border-color: #aebbb6;
 }
 
 .formulario input:focus,
@@ -870,7 +908,7 @@ a.boton-secundario {
   left: 0.85rem;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: #8c9b96;
   pointer-events: none;
 }
 
@@ -893,12 +931,14 @@ a.boton-secundario {
   background: transparent;
   color: var(--tinta-suave);
   cursor: pointer;
-  transition: background var(--transicion);
+  transition: background-color var(--transicion);
 }
 
-.boton-ver-clave:hover {
-  background: var(--marca-50);
-  color: var(--marca-600);
+@media (hover: hover) and (pointer: fine) {
+  .boton-ver-clave:hover {
+    background: var(--marca-50);
+    color: var(--marca-600);
+  }
 }
 
 .mensaje-error,
@@ -974,11 +1014,13 @@ a.boton-secundario {
 }
 
 .tabla tbody tr {
-  transition: background var(--transicion);
+  transition: background-color var(--transicion);
 }
 
-.tabla tbody tr:hover {
-  background: #f6f8ff;
+@media (hover: hover) and (pointer: fine) {
+  .tabla tbody tr:hover {
+    background: var(--fila-hover);
+  }
 }
 
 .tabla tbody tr:last-child td,
@@ -1109,7 +1151,17 @@ a.boton-secundario {
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    animation-name: desvanecer !important;
+    transition-property: opacity, color, background-color, border-color !important;
+  }
+
+  .girando {
+    animation: girar 1.4s linear infinite !important;
+  }
+}
+
+@keyframes desvanecer {
+  from {
+    opacity: 0;
   }
 }

@@ -1,13 +1,10 @@
-import { useId } from 'react';
-
 /**
- * Marca de ALFA: una "A" cuyo travesaño es una flecha que sube (el adelanto que llega antes),
- * sobre un cuadrado índigo. El mismo dibujo está en public/favicon.svg.
+ * Marca de ALFA: la letra griega alfa (α) en un solo trazo, con una moneda que sube a su
+ * derecha: el anticipo que llega antes. Colores planos, sin degradados, para que se lea bien
+ * desde 16 px (el favicon) hasta el tamaño de la pantalla de acceso.
+ * El mismo dibujo está en public/favicon.svg.
  */
 export function LogoMarca({ tamano = 40, className }: { tamano?: number; className?: string }) {
-  const id = useId().replace(/:/g, '');
-  const fondo = `alfa-fondo-${id}`;
-  const flecha = `alfa-flecha-${id}`;
   return (
     <svg
       viewBox="0 0 64 64"
@@ -17,40 +14,16 @@ export function LogoMarca({ tamano = 40, className }: { tamano?: number; classNa
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <linearGradient id={fondo} x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#5470FF" />
-          <stop offset="0.5" stopColor="#3347D6" />
-          <stop offset="1" stopColor="#16247A" />
-        </linearGradient>
-        <linearGradient id={flecha} x1="18" y1="42" x2="50" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#7AF0DC" />
-          <stop offset="1" stopColor="#22C9B0" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill={`url(#${fondo})`} />
+      <rect width="64" height="64" rx="15" fill="var(--logo-fondo, #0a7d5d)" />
       <path
-        d="M15 51 29.3 15.9a2.9 2.9 0 0 1 5.4 0L49 51"
+        d="M41.5 22c-2.6 9.4-5.6 21.5-14.2 21.5-6 0-9.8-4.6-9.8-10.6 0-6.4 4.4-11.4 10.4-11.4 7.7 0 10.6 8.6 12.8 15.2 1.5 4.4 3 6.8 6.6 6.8"
         fill="none"
         stroke="#fff"
-        strokeWidth="7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M20.5 40.5 40.5 32.7"
-        fill="none"
-        stroke={`url(#${flecha})`}
         strokeWidth="5.6"
         strokeLinecap="round"
-      />
-      <path
-        d="M38.2 28 47.5 29.9 42 37.7Z"
-        fill={`url(#${flecha})`}
-        stroke={`url(#${flecha})`}
-        strokeWidth="2.2"
         strokeLinejoin="round"
       />
+      <circle cx="49.5" cy="16.5" r="4.6" fill="var(--logo-acento, #f4b740)" />
     </svg>
   );
 }
