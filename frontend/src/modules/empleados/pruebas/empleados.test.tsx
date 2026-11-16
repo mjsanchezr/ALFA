@@ -346,6 +346,12 @@ describe('CU-03 RRHH: alta', () => {
     fecha: '2023-01-16',
   };
 
+  /** Guarda y confirma el resumen: el alta no llega a la API sin la confirmación de RRHH. */
+  const guardarYConfirmar = async (formulario: ReturnType<typeof within>) => {
+    fireEvent.click(formulario.getByRole('button', { name: 'Guardar empleado' }));
+    fireEvent.click(await formulario.findByRole('button', { name: 'Sí, registrar' }));
+  };
+
   it('abre el formulario con el foco en la cédula', async () => {
     const { formulario } = await abrirFormulario();
     expect(formulario.getByLabelText('Cédula')).toHaveFocus();
@@ -359,7 +365,7 @@ describe('CU-03 RRHH: alta', () => {
       'POST /empleados': { estado: 201, cuerpo: creado },
     });
     llenar(formulario, completos);
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar empleado' }));
+    await guardarYConfirmar(formulario);
 
     expect(await screen.findByText('Empleado registrado: Luisa Rojas.')).toBeInTheDocument();
     const envio = llamadas.find((l) => l.clave === 'POST /empleados')!;
@@ -386,7 +392,7 @@ describe('CU-03 RRHH: alta', () => {
       },
     });
     llenar(formulario, completos);
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar empleado' }));
+    await guardarYConfirmar(formulario);
 
     const cedula = formulario.getByLabelText('Cédula');
     await waitFor(() => expect(cedula).toHaveAttribute('aria-invalid', 'true'));
@@ -417,7 +423,7 @@ describe('CU-03 RRHH: alta', () => {
       },
     });
     llenar(formulario, completos);
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar empleado' }));
+    await guardarYConfirmar(formulario);
 
     await waitFor(() =>
       expect(formulario.getByLabelText('Fecha de ingreso')).toHaveAttribute('aria-invalid', 'true'),
@@ -442,7 +448,7 @@ describe('CU-03 RRHH: alta', () => {
       },
     });
     llenar(formulario, completos);
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar empleado' }));
+    await guardarYConfirmar(formulario);
     expect(await screen.findByRole('alert')).toHaveTextContent('Error interno del servidor');
     expect(formulario.getByRole('button', { name: 'Guardar empleado' })).toBeEnabled();
   });
@@ -491,6 +497,52 @@ describe('CU-03 RRHH: alta', () => {
     const { llamadas, formulario } = await abrirFormulario();
     llenar(formulario, completos);
     fireEvent.click(formulario.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('region', { name: 'Registrar empleado' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar empleado' })).toBeInTheDocument();
+    expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+  });
+
+  it('pide confirmar con un resumen y no llama a la API hasta que RRHH confirma', async () => {
+    const { llamadas, formulario } = await abrirFormulario({
+      'POST /empleados': { estado: 201, cuerpo: ana({ id: OTRO, nombre: 'Luisa Rojas' }) },
+    });
+    llenar(formulario, completos);
+    fireEvent.click(formulario.getByRole('button', { name: 'Guardar empleado' }));
+
+    const confirmacion = within(
+      await screen.findByRole('alertdialog', { name: '¿Registrar a Luisa Rojas?' }),
+    );
+    // El resumen muestra los datos ya normalizados.
+    expect(confirmacion.getByText('V-12345678')).toBeInTheDocument();
+    expect(confirmacion.getByText('Bs. 1.500,50')).toBeInTheDocument();
+    expect(confirmacion.getByRole('button', { name: 'Sí, registrar' })).toHaveFocus();
+    expect(formulario.queryByRole('button', { name: 'Guardar empleado' })).not.toBeInTheDocument();
+    expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+
+    fireEvent.click(confirmacion.getByRole('button', { name: 'Sí, registrar' }));
+    expect(await screen.findByText('Empleado registrado: Luisa Rojas.')).toBeInTheDocument();
+    expect(llamadas.filter((l) => l.metodo === 'POST')).toHaveLength(1);
+  });
+
+  it('«Corregir datos» vuelve al formulario con lo escrito, sin guardar', async () => {
+    const { llamadas, formulario } = await abrirFormulario();
+    llenar(formulario, completos);
+    fireEvent.click(formulario.getByRole('button', { name: 'Guardar empleado' }));
+    fireEvent.click(await formulario.findByRole('button', { name: 'Corregir datos' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(formulario.getByLabelText('Cédula')).toHaveFocus();
+    expect(formulario.getByLabelText('Cédula')).toHaveValue('v-12345678');
+    expect(formulario.getByLabelText('Nombre completo')).toHaveValue(' Luisa Rojas ');
+    expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+  });
+
+  it('«Cancelar» en la confirmación cierra el formulario sin guardar', async () => {
+    const { llamadas, formulario } = await abrirFormulario();
+    llenar(formulario, completos);
+    fireEvent.click(formulario.getByRole('button', { name: 'Guardar empleado' }));
+    fireEvent.click(await formulario.findByRole('button', { name: 'Cancelar' }));
+
     expect(screen.queryByRole('region', { name: 'Registrar empleado' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Registrar empleado' })).toBeInTheDocument();
     expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
