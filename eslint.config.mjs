@@ -41,7 +41,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              regex: String.raw`^\.\./(solicitudes|empresas|empleados|notificaciones)/(?!index$|contrato$)`,
+              regex: String.raw`^(\.\./)+(solicitudes|empresas|empleados|notificaciones)/(?!index$|contrato$)`,
               message:
                 'Importa otro módulo solo desde su index.ts o contrato.ts. Si necesitas algo que no expone, pídelo por PR a su responsable.',
             },

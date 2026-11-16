@@ -1,8 +1,8 @@
 export * from './contrato';
 export { ServicioNotificacionesMock } from './mock';
-export { ServicioNotificacionesPg } from './servicio';
-export { EncoladorPgBoss, type EncoladorCorreos } from './encolador';
-export { type ContextoNotificaciones } from './contexto';
-export * from './rutas';
-export { crearRutasComunicados, type ContextoComunicados } from './rutas-comunicados';
-export { ServicioComunicados } from './servicio-comunicados';
+export { ServicioNotificacionesPg } from './servicios/servicio-notificaciones-pg';
+export { EncoladorPgBoss, type EncoladorCorreos } from './servicios/encolador-correos';
+export { type ContextoComunicados, type ContextoNotificaciones } from './contexto';
+export * from './rutas/rutas-notificaciones';
+export { crearRutasComunicados } from './rutas/rutas-comunicados';
+export { ServicioComunicados } from './servicios/servicio-comunicados';

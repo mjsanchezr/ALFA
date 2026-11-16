@@ -6,13 +6,13 @@
 
 # Módulos (sección 11.3 del Documento de Arquitectura): backend y pantallas
 /backend/src/modules/solicitudes/         @mjsanchezr
-/frontend/src/pages/solicitudes/          @mjsanchezr
+/frontend/src/modules/solicitudes/        @mjsanchezr
 /backend/src/modules/empresas/            @marcel54536
-/frontend/src/pages/empresas/             @marcel54536
+/frontend/src/modules/empresas/           @marcel54536
 /backend/src/modules/empleados/           @miguel200629
-/frontend/src/pages/empleados/            @miguel200629
+/frontend/src/modules/empleados/          @miguel200629
 /backend/src/modules/notificaciones/      @Joseebs1
-/frontend/src/pages/notificaciones/       @Joseebs1
+/frontend/src/modules/notificaciones/     @Joseebs1
 
 # Contratos entre módulos: cambian con revisión del PO (y de los módulos afectados)
 /docs/api/openapi.yaml                    @mjsanchezr

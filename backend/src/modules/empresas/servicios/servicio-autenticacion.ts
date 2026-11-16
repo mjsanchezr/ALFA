@@ -1,0 +1,195 @@
+import type { Usuario } from '@alfa/shared';
+import { ErrorHttp, noAutenticado } from '../../../shared/http/errores';
+import { firmarToken } from '../../../shared/middleware/autenticacion';
+import { registrarAuditoria } from '../datos/auditoria';
+import {
+  firmarTokenRestablecer,
+  hashearClave,
+  MINUTOS_ENLACE_CUENTA_NUEVA,
+  MINUTOS_ENLACE_RECUPERAR,
+  tokenRestablecerValido,
+  usuarioDelToken,
+  verificarClave,
+} from '../dominio/claves';
+import { enTransaccion, type Consultor } from '../../../shared/db/transaccion';
+import type { ContextoEmpresas } from '../contexto';
+import { enviarEnSegundoPlano } from './correo';
+import { aUsuario, COLUMNAS_USUARIO, type FilaUsuario } from '../datos/filas';
+
+export interface Sesion {
+  token: string;
+  /** Segundos de vigencia del token (RNF-01: 3600 o menos). */
+  expiraEn: number;
+  usuario: Usuario;
+}
+
+type FilaCredenciales = FilaUsuario & { hash_clave: string; empresa_activa: boolean | null };
+
+const CREDENCIALES_INVALIDAS = 'Correo o contraseña incorrectos';
+
+/** Autenticación y recuperación de clave (RF-EMR-04, RNF-01). */
+export class ServicioAutenticacion {
+  constructor(private readonly ctx: ContextoEmpresas) {}
+
+  private async buscarPorEmail(email: string): Promise<FilaCredenciales | null> {
+    const { rows } = await this.ctx.db.query<FilaCredenciales>(
+      `SELECT ${COLUMNAS_USUARIO}, u.hash_clave, e.activa AS empresa_activa
+         FROM usuario u LEFT JOIN empresa e ON e.id = u.empresa_id
+        WHERE lower(u.email) = lower($1)`,
+      [email],
+    );
+    return rows[0] ?? null;
+  }
+
+  /**
+   * Verifica correo y clave y emite el JWT. Ante cualquier fallo responde lo mismo
+   * (401 sin decir si el correo existe) y tarda lo mismo, porque siempre compara con bcrypt.
+   */
+  async iniciarSesion(email: string, clave: string): Promise<Sesion> {
+    const fila = await this.buscarPorEmail(email);
+    const claveCorrecta = await verificarClave(clave, fila?.hash_clave ?? null);
+    const habilitado = !!fila && fila.activo && fila.empresa_activa !== false;
+
+    if (!fila || !claveCorrecta || !habilitado) {
+      if (fila) {
+        await registrarAuditoria(this.ctx.db, {
+          empresaId: fila.empresa_id,
+          usuarioId: fila.id,
+          accion: 'LOGIN_FALLIDO',
+          entidad: 'usuario',
+          entidadId: fila.id,
+          detalle: { motivo: claveCorrecta ? 'CUENTA_INACTIVA' : 'CLAVE_INCORRECTA' },
+        });
+      }
+      throw noAutenticado(CREDENCIALES_INVALIDAS);
+    }
+
+    const usuario = aUsuario(fila);
+    const minutos = this.ctx.env.JWT_EXPIRA_MINUTOS;
+    const token = firmarToken(
+      {
+        id: usuario.id,
+        rol: usuario.rol,
+        empresaId: usuario.empresaId,
+        empleadoId: usuario.empleadoId,
+      },
+      this.ctx.env.JWT_SECRET,
+      minutos,
+    );
+    await registrarAuditoria(this.ctx.db, {
+      empresaId: usuario.empresaId,
+      usuarioId: usuario.id,
+      accion: 'LOGIN',
+      entidad: 'usuario',
+      entidadId: usuario.id,
+    });
+    return { token, expiraEn: minutos * 60, usuario };
+  }
+
+  /** Siempre termina bien: si el correo no existe o está inactivo, simplemente no se envía nada. */
+  async recuperarClave(email: string): Promise<void> {
+    const fila = await this.buscarPorEmail(email);
+    if (!fila || !fila.activo || fila.empresa_activa === false) return;
+
+    await registrarAuditoria(this.ctx.db, {
+      empresaId: fila.empresa_id,
+      usuarioId: fila.id,
+      accion: 'RECUPERAR_CLAVE',
+      entidad: 'usuario',
+      entidadId: fila.id,
+    });
+    const token = firmarTokenRestablecer(
+      fila.id,
+      fila.hash_clave,
+      this.ctx.env.JWT_SECRET,
+      MINUTOS_ENLACE_RECUPERAR,
+    );
+    enviarEnSegundoPlano(this.ctx.correo, {
+      para: fila.email,
+      asunto: 'ALFA — Recupera tu contraseña',
+      cuerpo: [
+        'Recibimos una solicitud para cambiar la contraseña de tu cuenta de ALFA.',
+        '',
+        `Para definir una nueva, entra en este enlace (vence en ${MINUTOS_ENLACE_RECUPERAR} minutos):`,
+        this.enlace(token),
+        '',
+        'Si no fuiste tú, ignora este correo: tu contraseña no cambia.',
+      ].join('\n'),
+    });
+  }
+
+  /** Envía a una cuenta recién creada el enlace para definir su clave. */
+  enviarEnlaceCuentaNueva(usuarioId: string, email: string, hashActual: string): void {
+    const token = firmarTokenRestablecer(
+      usuarioId,
+      hashActual,
+      this.ctx.env.JWT_SECRET,
+      MINUTOS_ENLACE_CUENTA_NUEVA,
+    );
+    enviarEnSegundoPlano(this.ctx.correo, {
+      para: email,
+      asunto: 'ALFA — Activa tu cuenta',
+      cuerpo: [
+        'Se creó una cuenta de ALFA para ti.',
+        '',
+        `Define tu contraseña en este enlace (vence en ${MINUTOS_ENLACE_CUENTA_NUEVA / 60} horas):`,
+        this.enlace(token),
+        '',
+        'Si pasado ese plazo no la definiste, usa "¿Olvidaste tu contraseña?" en la pantalla de ingreso.',
+      ].join('\n'),
+    });
+  }
+
+  /** Cambia la clave con el token del correo. El token deja de servir en cuanto se usa. */
+  async restablecerClave(token: string, clave: string): Promise<void> {
+    const invalido = new ErrorHttp(
+      400,
+      'TOKEN_INVALIDO',
+      'El enlace no es válido o ya venció. Solicita uno nuevo.',
+    );
+    const usuarioId = usuarioDelToken(token);
+    if (!usuarioId) throw invalido;
+
+    const nuevoHash = await hashearClave(clave);
+    await enTransaccion(this.ctx.db, async (c) => {
+      const { rows } = await c.query<{ hash_clave: string; empresa_id: string | null }>(
+        `SELECT hash_clave, empresa_id FROM usuario
+          WHERE id::text = $1 AND activo
+          FOR UPDATE`,
+        [usuarioId],
+      );
+      const fila = rows[0];
+      if (!fila || !tokenRestablecerValido(token, fila.hash_clave, this.ctx.env.JWT_SECRET)) {
+        throw invalido;
+      }
+      await c.query(`UPDATE usuario SET hash_clave = $2 WHERE id = $1`, [usuarioId, nuevoHash]);
+      await registrarAuditoria(c, {
+        empresaId: fila.empresa_id,
+        usuarioId,
+        accion: 'RESTABLECER_CLAVE',
+        entidad: 'usuario',
+        entidadId: usuarioId,
+      });
+    });
+  }
+
+  private enlace(token: string): string {
+    return `${this.ctx.env.CORS_ORIGEN}/restablecer-clave?token=${encodeURIComponent(token)}`;
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Revocación del JWT: el usuario del token sigue activo y su empresa también
+ * (ADMIN_PLATAFORMA no tiene empresa). Una consulta por clave primaria en cada petición.
+ */
+export async function usuarioHabilitado(db: Consultor, usuarioId: string): Promise<boolean> {
+  if (!UUID.test(usuarioId)) return false;
+  const { rowCount } = await db.query(
+    `SELECT 1 FROM usuario u LEFT JOIN empresa e ON e.id = u.empresa_id
+      WHERE u.id = $1 AND u.activo AND (u.empresa_id IS NULL OR e.activa)`,
+    [usuarioId],
+  );
+  return rowCount === 1;
+}

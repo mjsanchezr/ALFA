@@ -2,7 +2,7 @@ import { PgBoss } from 'pg-boss';
 import { MAX_REINTENTOS_CORREO } from '@alfa/shared';
 import type { Env } from './config/env';
 import { COLA_CORREOS, type TrabajoCorreo } from './modules/notificaciones/contrato';
-import { procesarCorreo } from './modules/notificaciones/procesador-correos';
+import { procesarCorreo } from './modules/notificaciones/servicios/procesador-correos';
 import { crearTransporteSmtp } from './shared/correo/transporte';
 import { obtenerPool } from './shared/db/pool';
 
