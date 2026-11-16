@@ -55,7 +55,7 @@
 
 .panel:focus-within {
   border-color: var(--marca-200);
-  box-shadow: 0 0 0 4px rgb(18 154 114 / 10%);
+  box-shadow: 0 0 0 4px rgb(74 99 245 / 8%);
 }
 
 .panel-confirmacion {
@@ -112,7 +112,7 @@
 }
 
 .formulario input[readonly] {
-  background: #edf2ef;
+  background: #eef1f5;
   color: var(--color-texto-suave);
   cursor: not-allowed;
 }
@@ -135,11 +135,11 @@
 .cifra-destacada {
   border-color: transparent;
   background: linear-gradient(135deg, var(--marca-600), var(--marca-900));
-  box-shadow: 0 10px 24px -12px rgb(6 61 47 / 55%);
+  box-shadow: 0 10px 24px -12px rgb(51 71 214 / 70%);
 }
 
 .cifra-destacada dt {
-  color: #b9e3d2;
+  color: #c7d0ff;
 }
 
 .cifra-destacada dd {

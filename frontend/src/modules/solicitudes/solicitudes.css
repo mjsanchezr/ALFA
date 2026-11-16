@@ -20,7 +20,7 @@
   margin: 1.25rem 0;
   padding: 0.3rem;
   border-radius: 12px;
-  background: #e8eeeb;
+  background: #eef1f7;
   list-style: none;
 }
 
@@ -36,25 +36,18 @@
   font-weight: 600;
   cursor: pointer;
   transition:
-    background-color var(--transicion),
+    background var(--transicion),
     color var(--transicion),
-    box-shadow var(--transicion),
-    transform var(--transicion);
+    box-shadow var(--transicion);
 }
 
-.pestanas button:active {
-  transform: scale(0.97);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pestanas button:hover {
-    color: var(--tinta);
-  }
+.pestanas button:hover {
+  color: var(--tinta);
 }
 
 .pestanas button[aria-pressed='true'] {
   background: var(--superficie);
-  box-shadow: 0 1px 3px rgb(15 26 23 / 12%);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
   color: var(--marca-700);
 }
 
@@ -94,7 +87,7 @@
 
 .estado-BORRADOR,
 .estado-INACTIVO {
-  background: #edf2ef;
+  background: #eef1f5;
   color: var(--tinta-suave);
 }
 
