@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type InputHTMLAttributes,
 } from 'react';
+import { flushSync } from 'react-dom';
 import type { Empleado } from '@alfa/shared';
 import {
   modificarEmpleado,
@@ -13,7 +14,7 @@ import {
   type EmpleadoCambios,
   type EmpleadoNuevo,
 } from '../api';
-import { formatoMonto, hoy } from '../../solicitudes/formato';
+import { formatoFecha, formatoMonto, hoy } from '../../solicitudes/formato';
 import {
   erroresDelServidor,
   FECHA_INGRESO_MINIMA,
@@ -58,9 +59,84 @@ function cambiosDe(empleado: Empleado, datos: EmpleadoNuevo): EmpleadoCambios {
 }
 
 /**
+ * Resumen del alta antes de guardar (historia Registrar empleado): nada se registra sin que RRHH
+ * lo confirme. El foco va a "Sí, registrar" para confirmar con Enter.
+ */
+function ConfirmarRegistro({
+  datos,
+  guardando,
+  onConfirmar,
+  onCorregir,
+  onCancelar,
+}: {
+  datos: EmpleadoNuevo;
+  guardando: boolean;
+  onConfirmar: () => void;
+  onCorregir: () => void;
+  onCancelar: () => void;
+}) {
+  const id = useId();
+  const confirmar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    confirmar.current?.focus();
+  }, []);
+  return (
+    <div role="alertdialog" aria-labelledby={`${id}-titulo`} aria-describedby={`${id}-texto`}>
+      <h3 id={`${id}-titulo`}>¿Registrar a {datos.nombre}?</h3>
+      <p id={`${id}-texto`}>
+        Revisa los datos. Al confirmar, ALFA calcula su tope y su saldo disponible con el salario y
+        la fecha de ingreso.
+      </p>
+      <dl className="ficha">
+        <dt>Cédula</dt>
+        <dd>{datos.cedula}</dd>
+        <dt>Nombre completo</dt>
+        <dd>{datos.nombre}</dd>
+        <dt>Área</dt>
+        <dd>{datos.area}</dd>
+        <dt>Cargo</dt>
+        <dd>{datos.cargo}</dd>
+        <dt>Salario integral mensual</dt>
+        <dd>{formatoMonto(datos.salarioIntegral)}</dd>
+        <dt>Fecha de ingreso</dt>
+        <dd>{formatoFecha(datos.fechaIngreso)}</dd>
+      </dl>
+      <div className="acciones">
+        <button
+          type="button"
+          className="boton"
+          ref={confirmar}
+          onClick={onConfirmar}
+          disabled={guardando}
+        >
+          {guardando ? 'Guardando…' : 'Sí, registrar'}
+        </button>
+        <button
+          type="button"
+          className="boton boton-secundario"
+          onClick={onCorregir}
+          disabled={guardando}
+        >
+          Corregir datos
+        </button>
+        <button
+          type="button"
+          className="boton boton-secundario"
+          onClick={onCancelar}
+          disabled={guardando}
+        >
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Alta y edición de un empleado (UC-03.1). En la edición la cédula se muestra pero no se puede
  * cambiar. Valida en el navegador con los mismos criterios de la API y muestra junto a cada campo
- * lo que la API rechace (cédula repetida, 400 por campo).
+ * lo que la API rechace (cédula repetida, 400 por campo). El alta pide confirmar antes de guardar;
+ * mientras tanto el formulario queda oculto, pero con lo escrito, por si hay que corregir.
  */
 export function FormularioEmpleado({
   empleado,
@@ -80,6 +156,8 @@ export function FormularioEmpleado({
   const [general, setGeneral] = useState<string | null>(null);
   const [sinCambios, setSinCambios] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  // Datos ya validados del alta que esperan la confirmación de RRHH.
+  const [porConfirmar, setPorConfirmar] = useState<EmpleadoNuevo | null>(null);
   const entradas = useRef<Partial<Record<CampoEmpleado, HTMLInputElement | null>>>({});
 
   // Al abrir el formulario, el foco va al primer dato que se puede escribir.
@@ -111,12 +189,20 @@ export function FormularioEmpleado({
       return;
     }
 
-    const cambios = empleado ? cambiosDe(empleado, datos) : null;
-    if (empleado && cambios && Object.keys(cambios).length === 0) {
+    if (!empleado) {
+      setPorConfirmar(datos);
+      return;
+    }
+    const cambios = cambiosDe(empleado, datos);
+    if (Object.keys(cambios).length === 0) {
       setSinCambios(true);
       return;
     }
+    await guardar(datos, cambios);
+  }
 
+  /** `cambios` solo en la edición; sin él se registra al empleado nuevo. */
+  async function guardar(datos: EmpleadoNuevo, cambios?: EmpleadoCambios) {
     setGuardando(true);
     try {
       const guardado =
@@ -127,12 +213,19 @@ export function FormularioEmpleado({
       onGuardado(guardado, recalculado);
     } catch (err) {
       const { campos, general: mensaje } = erroresDelServidor(err);
+      // Se vuelve al formulario ya visible para poder enfocar el campo con error.
+      flushSync(() => setPorConfirmar(null));
       setErrores(campos);
       setGeneral(mensaje);
       enfocarPrimerError(campos);
     } finally {
       setGuardando(false);
     }
+  }
+
+  function corregir() {
+    flushSync(() => setPorConfirmar(null));
+    entradas.current.cedula?.focus();
   }
 
   const campo = (
@@ -182,9 +275,26 @@ export function FormularioEmpleado({
   const hayErrores = Object.keys(errores).length > 0;
 
   return (
-    <section className="panel" aria-labelledby={`${id}-titulo`}>
+    <section
+      className={`panel${porConfirmar ? ' panel-confirmacion' : ''}`}
+      aria-labelledby={`${id}-titulo`}
+    >
       <h2 id={`${id}-titulo`}>{editando ? 'Editar empleado' : 'Registrar empleado'}</h2>
-      <form className="formulario formulario-empleado" onSubmit={enviar} noValidate>
+      {porConfirmar && (
+        <ConfirmarRegistro
+          datos={porConfirmar}
+          guardando={guardando}
+          onConfirmar={() => void guardar(porConfirmar)}
+          onCorregir={corregir}
+          onCancelar={onCancelar}
+        />
+      )}
+      <form
+        className="formulario formulario-empleado"
+        onSubmit={enviar}
+        noValidate
+        hidden={porConfirmar !== null}
+      >
         {campo(
           'cedula',
           'Cédula',

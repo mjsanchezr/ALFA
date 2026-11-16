@@ -220,7 +220,7 @@ RRHH le llega "Solicitud cancelada por el empleado".
 
 1. **Empleados** → **Registrar empleado**: _Cédula_ `V-31000001`, _Nombre completo_ "Empleado
    Demo", _Área_ Ventas, _Cargo_ Analista, _Salario integral mensual (Bs.)_ 1.500,00, _Fecha de ingreso_ hace
-   unos años → **Guardar empleado**.
+   unos años → **Guardar empleado**. ALFA muestra el resumen y pide confirmar → **Sí, registrar**.
 2. Aparece en la lista. Pulsa el ícono **Ver saldo**: ALFA **ya calculó** su garantía, su tope y su
    disponible.
 3. Pulsa **Editar**, sube el salario → **Guardar cambios** → el saldo se **recalcula** solo.
