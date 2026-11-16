@@ -4,7 +4,7 @@ import { formatoMonto, hoy as hoyEnCaracas, normalizarMonto } from '../solicitud
 
 /**
  * Validación del formulario de empleados en el navegador. Usa los mismos criterios y casi los
- * mismos mensajes que la API (backend/src/modules/empleados/esquemas.ts), para que quien se
+ * mismos mensajes que la API (backend/src/modules/empleados/dominio/esquemas.ts), para que quien se
  * equivoca lo sepa antes de enviar; la API vuelve a validar todo.
  */
 export const CAMPOS_EMPLEADO = [
