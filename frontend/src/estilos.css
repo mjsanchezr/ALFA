@@ -25,11 +25,26 @@
   --azul-600: #2563eb;
   --azul-700: #1d4ed8;
 
+  /* Marca de ALFA: índigo (el mismo del logo) y el turquesa de acento */
+  --marca-50: #eef1ff;
+  --marca-100: #e0e6ff;
+  --marca-200: #c7d0ff;
+  --marca-500: #4a63f5;
+  --marca-600: #3347d6;
+  --marca-700: #2737b0;
+  --marca-900: #16247a;
+  --acento: #1fbfa6;
+
+  /* Barra lateral (computadora): azul marino */
+  --lateral-fondo: #0d1633;
+  --lateral-fondo-2: #131f45;
+  --lateral-texto: #aab4d4;
+
   /* Roles */
-  --primario: var(--gris-900);
-  --primario-hover: var(--gris-700);
-  --enlace: var(--azul-700);
-  --foco: var(--azul-600);
+  --primario: var(--marca-600);
+  --primario-hover: var(--marca-700);
+  --enlace: var(--marca-700);
+  --foco: var(--marca-500);
 
   /* Texto, líneas y superficies */
   --tinta: var(--gris-900);
@@ -51,8 +66,8 @@
   --error-borde: #fecaca;
   --alerta: #b45309;
   --alerta-suave: #fffbeb;
-  --info: var(--azul-700);
-  --info-suave: var(--azul-50);
+  --info: var(--marca-600);
+  --info-suave: var(--marca-50);
 
   /* Forma */
   --radio-s: 6px;
@@ -61,14 +76,14 @@
   --sombra-s: 0 1px 2px rgb(24 24 27 / 6%);
   --sombra: 0 1px 3px rgb(24 24 27 / 8%), 0 8px 24px -16px rgb(24 24 27 / 16%);
   --sombra-l: 0 24px 48px -16px rgb(24 24 27 / 28%);
-  --anillo: 0 0 0 3px rgb(37 99 235 / 22%);
+  --anillo: 0 0 0 3px rgb(74 99 245 / 24%);
   --transicion: 150ms cubic-bezier(0.2, 0, 0, 1);
   --ancho-lateral: 240px;
   --ancho-contenido: 72rem;
 
   /* Nombres que usan los estilos de cada módulo */
   --color-primario: var(--primario);
-  --color-primario-suave: var(--superficie-3);
+  --color-primario-suave: var(--marca-50);
   --color-texto: var(--tinta);
   --color-texto-suave: var(--tinta-suave);
   --color-fondo: var(--fondo);
@@ -384,6 +399,81 @@ code {
   padding: 2rem clamp(1.25rem, 2.4vw, 2.5rem) 3.5rem;
 }
 
+/*
+ * Computadora (1024 px o más): la barra lateral lleva la identidad azul de ALFA, oscura y con el
+ * acento turquesa en la opción activa. En el teléfono el menú es la barra inferior clara (más abajo).
+ */
+@media (min-width: 1024px) {
+  .barra-lateral {
+    background:
+      radial-gradient(120% 60% at 0% 0%, rgb(84 112 255 / 22%), transparent 60%),
+      linear-gradient(180deg, var(--lateral-fondo-2), var(--lateral-fondo));
+    border-right-color: rgb(255 255 255 / 4%);
+    color: var(--lateral-texto);
+  }
+
+  .barra-lateral .logo {
+    color: #fff;
+  }
+
+  .barra-lateral .logo-lema {
+    color: #93a0c8;
+  }
+
+  .menu-lateral a,
+  .menu-lateral a svg {
+    color: var(--lateral-texto);
+  }
+
+  .menu-lateral a:hover {
+    background: rgb(255 255 255 / 6%);
+    color: #fff;
+  }
+
+  .menu-lateral a:hover svg {
+    color: #fff;
+  }
+
+  .menu-lateral a.active {
+    background: linear-gradient(90deg, rgb(84 112 255 / 32%), rgb(84 112 255 / 12%));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+    color: #fff;
+  }
+
+  .menu-lateral a.active svg {
+    color: var(--acento);
+  }
+
+  .tarjeta-usuario {
+    border-top-color: rgb(255 255 255 / 8%);
+  }
+
+  .avatar {
+    background: linear-gradient(135deg, var(--marca-500), var(--acento));
+    color: #fff;
+  }
+
+  .tarjeta-usuario-correo {
+    color: #fff;
+  }
+
+  .tarjeta-usuario-rol {
+    color: var(--lateral-texto);
+  }
+
+  .boton-salir {
+    border-color: rgb(255 255 255 / 12%);
+    background: transparent;
+    color: #dbe1f5;
+  }
+
+  .boton-salir:hover {
+    border-color: rgb(255 255 255 / 22%);
+    background: rgb(255 255 255 / 8%);
+    color: #fff;
+  }
+}
+
 /* La barra superior y los nombres cortos del menú solo existen en el teléfono. */
 .barra-movil,
 .menu-lateral .texto-corto {
@@ -466,8 +556,13 @@ code {
     font-weight: 700;
   }
 
+  .menu-lateral a.active {
+    color: var(--marca-700);
+  }
+
   .menu-lateral a.active svg {
-    background: var(--gris-200);
+    color: var(--marca-700);
+    background: var(--marca-100);
   }
 
   .menu-lateral a span {
@@ -619,20 +714,47 @@ code {
 }
 
 .acceso-marca {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 2rem;
   padding: clamp(2rem, 5vw, 3.5rem);
-  background: var(--superficie-2);
-  border-right: 1px solid var(--linea);
-  color: var(--tinta-2);
+  overflow: hidden;
+  color: #e3e8ff;
+  background:
+    radial-gradient(70% 55% at 85% 15%, rgb(31 191 166 / 28%), transparent 65%),
+    radial-gradient(80% 70% at 10% 90%, rgb(84 112 255 / 45%), transparent 60%),
+    linear-gradient(160deg, #1a2a78 0%, #0d1633 70%);
+}
+
+/* Anillos decorativos del panel azul. */
+.acceso-marca::after {
+  content: '';
+  position: absolute;
+  inset: auto -20% -35% auto;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 8%);
+  box-shadow:
+    0 0 0 70px rgb(255 255 255 / 2%),
+    0 0 0 140px rgb(255 255 255 / 2%);
+  pointer-events: none;
+}
+
+.acceso-marca .logo {
+  color: #fff;
+}
+
+.acceso-marca .logo-lema {
+  color: #93a0c8;
 }
 
 .acceso-mensaje h2 {
   max-width: 18ch;
   margin: 0 0 1.75rem;
-  color: var(--tinta);
+  color: #fff;
   font-size: clamp(1.7rem, 3vw, 2.4rem);
   font-weight: 750;
   line-height: 1.15;
@@ -652,7 +774,7 @@ code {
   display: flex;
   gap: 0.85rem;
   align-items: flex-start;
-  color: var(--tinta-2);
+  color: #c7cff0;
 }
 
 .acceso-mensaje li svg {
@@ -660,16 +782,16 @@ code {
   padding: 0.4rem;
   width: 2rem;
   height: 2rem;
-  border: 1px solid var(--linea);
+  border: 1px solid rgb(255 255 255 / 12%);
   border-radius: 8px;
-  background: var(--superficie);
-  color: var(--tinta);
+  background: rgb(255 255 255 / 8%);
+  color: var(--acento);
 }
 
 .acceso-pie {
   margin: 0;
   font-size: 0.82rem;
-  color: var(--tinta-suave);
+  color: #93a0c8;
 }
 
 .acceso-contenido {

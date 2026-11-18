@@ -467,7 +467,8 @@ export class ServicioGestionSolicitudes {
           );
           efectos.evento = { tipo: 'solicitud_rechazada', motivo };
         }
-        // Solo una solicitud EN_REVISION compromete saldo, por eso solo entonces se pide recalcular.
+        // Al enviar, solo si queda EN_REVISION pasa a comprometer saldo (RECHAZADA no compromete), por
+        // eso solo entonces se pide recalcular. También comprometen APROBADA y PAGO_INSTRUIDO.
         efectos.recalcularSaldo = causalPermitida;
         return { fila, efectos };
       });
