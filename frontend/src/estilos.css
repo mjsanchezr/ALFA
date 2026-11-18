@@ -1,61 +1,74 @@
 /*
- * Sistema de diseño de ALFA.
- * - Tipografía Inter (variable, autoalojada con @fontsource-variable/inter).
- * - Íconos lucide-react.
+ * Sistema de diseño de ALFA (paleta Grafito).
+ * - Superficies blancas y grises neutros. El negro marca la acción principal; el azul, los
+ *   enlaces, el foco y los estados informativos. El color de los estados significa algo.
+ * - Tipografía Inter (variable, autoalojada con @fontsource-variable/inter). Íconos lucide-react.
+ * - Controles de 44 px de alto como mínimo, para tocarlos sin errores.
  * - Responsive desde 360 px (RNF-07): barra lateral fija desde 1024 px; debajo, menú deslizable.
  */
 :root {
-  /* Marca */
-  --marca-50: #eef1ff;
-  --marca-100: #e0e6ff;
-  --marca-200: #c7d0ff;
-  --marca-500: #4a63f5;
-  --marca-600: #3347d6;
-  --marca-700: #2737b0;
-  --marca-900: #16247a;
-  --acento: #1fbfa6;
-  --acento-suave: #ddf7f2;
+  /* Grafito */
+  --gris-50: #fafafa;
+  --gris-100: #f4f4f5;
+  --gris-200: #e4e4e7;
+  --gris-300: #d4d4d8;
+  --gris-400: #a1a1aa;
+  --gris-500: #71717a;
+  --gris-600: #52525b;
+  --gris-700: #3f3f46;
+  --gris-800: #27272a;
+  --gris-900: #18181b;
 
-  /* Neutros */
-  --tinta: #0f172a;
-  --tinta-2: #334155;
-  --tinta-suave: #64748b;
-  --linea: #e5e9f0;
-  --linea-fuerte: #cbd3df;
-  --fondo: #f4f6fb;
-  --superficie: #ffffff;
-  --superficie-2: #f8fafc;
+  /* Azul: enlaces, foco y estados informativos */
+  --azul-50: #eff6ff;
+  --azul-100: #dbeafe;
+  --azul-600: #2563eb;
+  --azul-700: #1d4ed8;
+
+  /* Roles */
+  --primario: var(--gris-900);
+  --primario-hover: var(--gris-700);
+  --enlace: var(--azul-700);
+  --foco: var(--azul-600);
+
+  /* Texto, líneas y superficies */
+  --tinta: var(--gris-900);
+  --tinta-2: var(--gris-700);
+  --tinta-suave: var(--gris-500);
+  --linea: var(--gris-200);
+  --linea-fuerte: var(--gris-300);
+  --fondo: #fff;
+  --superficie: #fff;
+  --superficie-2: var(--gris-50);
+  --superficie-3: var(--gris-100);
 
   /* Estados */
-  --ok: #0f8a5f;
-  --ok-suave: #e3f6ee;
-  --error: #c2362b;
-  --error-suave: #fdecea;
-  --alerta: #b26b00;
-  --alerta-suave: #fff3dc;
-  --info: var(--marca-600);
-  --info-suave: var(--marca-50);
-
-  /* Barra lateral */
-  --lateral-fondo: #0d1633;
-  --lateral-fondo-2: #131f45;
-  --lateral-texto: #aab4d4;
-  --lateral-activo: #ffffff;
+  --ok: #15803d;
+  --ok-suave: #f0fdf4;
+  --ok-borde: #bbf7d0;
+  --error: #b91c1c;
+  --error-suave: #fef2f2;
+  --error-borde: #fecaca;
+  --alerta: #b45309;
+  --alerta-suave: #fffbeb;
+  --info: var(--azul-700);
+  --info-suave: var(--azul-50);
 
   /* Forma */
-  --radio-s: 8px;
-  --radio: 12px;
-  --radio-l: 18px;
-  --sombra-s: 0 1px 2px rgb(15 23 42 / 6%);
-  --sombra: 0 1px 3px rgb(15 23 42 / 6%), 0 8px 24px -12px rgb(15 23 42 / 14%);
-  --sombra-l: 0 24px 60px -24px rgb(22 36 122 / 35%);
-  --anillo: 0 0 0 4px rgb(74 99 245 / 22%);
-  --transicion: 160ms cubic-bezier(0.2, 0, 0, 1);
-  --ancho-lateral: 248px;
+  --radio-s: 6px;
+  --radio: 10px;
+  --radio-l: 14px;
+  --sombra-s: 0 1px 2px rgb(24 24 27 / 6%);
+  --sombra: 0 1px 3px rgb(24 24 27 / 8%), 0 8px 24px -16px rgb(24 24 27 / 16%);
+  --sombra-l: 0 24px 48px -16px rgb(24 24 27 / 28%);
+  --anillo: 0 0 0 3px rgb(37 99 235 / 22%);
+  --transicion: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --ancho-lateral: 240px;
+  --ancho-contenido: 72rem;
 
-  /* Compatibilidad con los estilos de cada módulo */
-  --color-primario: var(--marca-600);
-  --color-primario-suave: var(--marca-50);
+  /* Nombres que usan los estilos de cada módulo */
+  --color-primario: var(--primario);
+  --color-primario-suave: var(--superficie-3);
   --color-texto: var(--tinta);
   --color-texto-suave: var(--tinta-suave);
   --color-fondo: var(--fondo);
@@ -77,7 +90,7 @@
   font-feature-settings: 'cv11', 'ss01';
   color: var(--tinta);
   background: var(--fondo);
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -110,9 +123,9 @@ h3 {
 }
 
 h1 {
-  font-size: clamp(1.4rem, 2.6vw, 1.75rem);
+  font-size: clamp(1.45rem, 2.4vw, 1.75rem);
   font-weight: 700;
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.35rem;
 }
 
 h2 {
@@ -130,27 +143,31 @@ p {
 }
 
 a {
-  color: var(--marca-600);
+  color: var(--enlace);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: color var(--transicion);
 }
 
 a:hover {
-  color: var(--marca-700);
+  color: var(--tinta);
 }
 
 :focus-visible {
-  outline: 2px solid var(--marca-500);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
   border-radius: 6px;
 }
 
 code {
-  background: var(--marca-50);
+  background: var(--superficie-3);
   padding: 0.1em 0.35em;
   border-radius: 4px;
   font-size: 0.9em;
+}
+
+::selection {
+  background: var(--azul-100);
 }
 
 /* Las marcas técnicas (CU-01…) quedan para la documentación, no para el usuario. */
@@ -180,7 +197,6 @@ code {
 
 .logo svg {
   flex: none;
-  filter: drop-shadow(0 6px 14px rgb(51 71 214 / 35%));
 }
 
 .logo-texto {
@@ -189,7 +205,7 @@ code {
 }
 
 .logo-nombre {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: 0.06em;
 }
@@ -206,7 +222,7 @@ code {
 }
 
 .logo-claro .logo-lema {
-  color: #93a0c8;
+  color: var(--gris-300);
 }
 
 .enlace-logo {
@@ -227,19 +243,17 @@ code {
   display: flex;
   flex-direction: column;
   width: var(--ancho-lateral);
-  padding: 1.25rem 0.9rem 1rem;
-  background:
-    radial-gradient(120% 60% at 0% 0%, rgb(84 112 255 / 22%), transparent 60%),
-    linear-gradient(180deg, var(--lateral-fondo-2), var(--lateral-fondo));
-  color: var(--lateral-texto);
-  border-right: 1px solid rgb(255 255 255 / 4%);
+  padding: 1.25rem 0.85rem 1rem;
+  background: var(--superficie-2);
+  border-right: 1px solid var(--linea);
+  color: var(--gris-600);
 }
 
 .barra-lateral-cabecera {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 0.35rem 1.5rem;
+  padding: 0 0.4rem 1.5rem;
 }
 
 .menu-lateral {
@@ -249,69 +263,60 @@ code {
 
 .menu-lateral ul {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.15rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .menu-lateral a {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.65rem 0.8rem;
-  border-radius: 10px;
-  color: var(--lateral-texto);
-  font-size: 0.94rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  color: var(--gris-600);
+  font-size: 0.95rem;
   font-weight: 500;
   text-decoration: none;
   transition:
     background var(--transicion),
-    color var(--transicion),
-    transform var(--transicion);
+    color var(--transicion);
 }
 
 .menu-lateral a:hover {
-  background: rgb(255 255 255 / 6%);
-  color: #fff;
-}
-
-.menu-lateral a:active {
-  transform: scale(0.98);
+  background: var(--gris-100);
+  color: var(--tinta);
 }
 
 .menu-lateral a.active {
-  background: linear-gradient(90deg, rgb(84 112 255 / 32%), rgb(84 112 255 / 12%));
-  color: var(--lateral-activo);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+  background: var(--superficie);
+  box-shadow:
+    0 0 0 1px var(--linea),
+    var(--sombra-s);
+  color: var(--tinta);
+  font-weight: 650;
 }
 
-.menu-lateral a.active::before {
-  content: '';
-  position: absolute;
-  left: -0.9rem;
-  top: 22%;
-  bottom: 22%;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--acento);
+.menu-lateral a svg {
+  flex: none;
+  color: var(--gris-500);
 }
 
+.menu-lateral a:hover svg,
 .menu-lateral a.active svg {
-  color: var(--acento);
+  color: var(--tinta);
 }
 
 .tarjeta-usuario {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.7rem;
+  gap: 0.75rem;
   align-items: center;
   margin-top: 1rem;
-  padding: 0.85rem;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 5%);
-  border: 1px solid rgb(255 255 255 / 7%);
+  padding: 1rem 0.4rem 0;
+  border-top: 1px solid var(--linea);
 }
 
 .avatar {
@@ -320,8 +325,8 @@ code {
   width: 2.4rem;
   height: 2.4rem;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--marca-500), var(--acento));
-  color: #fff;
+  background: var(--gris-200);
+  color: var(--tinta);
   font-weight: 700;
   font-size: 0.85rem;
 }
@@ -333,16 +338,16 @@ code {
 
 .tarjeta-usuario-correo {
   overflow: hidden;
-  color: #fff;
-  font-size: 0.84rem;
+  color: var(--tinta);
+  font-size: 0.85rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .tarjeta-usuario-rol {
-  font-size: 0.76rem;
-  color: var(--lateral-texto);
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
 }
 
 .boton-salir {
@@ -351,13 +356,14 @@ code {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  padding: 0.55rem;
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 10px;
-  background: transparent;
-  color: #dbe1f5;
+  min-height: 2.6rem;
+  padding: 0.5rem;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--tinta-2);
   font: inherit;
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -367,26 +373,24 @@ code {
 }
 
 .boton-salir:hover {
-  background: rgb(239 68 68 / 14%);
-  border-color: rgb(239 68 68 / 40%);
-  color: #fff;
+  background: var(--error-suave);
+  border-color: var(--error-borde);
+  color: var(--error);
 }
 
 .contenido {
   min-width: 0;
   margin-left: var(--ancho-lateral);
-  padding: 1.75rem clamp(1rem, 2.2vw, 2.25rem) 3rem;
-  max-width: calc(1180px + var(--ancho-lateral));
-  animation: aparecer 220ms ease-out;
+  padding: 2rem clamp(1.25rem, 2.4vw, 2.5rem) 3.5rem;
 }
 
 .boton-icono {
   display: inline-grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1px solid var(--linea);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--superficie);
   color: var(--tinta);
   cursor: pointer;
@@ -396,11 +400,11 @@ code {
 }
 
 .boton-icono:hover {
-  background: var(--marca-50);
+  background: var(--gris-100);
 }
 
 .boton-icono:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 
 .barra-movil,
@@ -417,8 +421,8 @@ code {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.7rem 1rem;
-    background: rgb(255 255 255 / 88%);
+    padding: 0.6rem 1rem;
+    background: rgb(255 255 255 / 92%);
     backdrop-filter: saturate(160%) blur(10px);
     border-bottom: 1px solid var(--linea);
   }
@@ -426,7 +430,7 @@ code {
   .barra-lateral {
     width: min(84vw, 300px);
     transform: translateX(-102%);
-    transition: transform 240ms cubic-bezier(0.2, 0, 0, 1);
+    transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
     box-shadow: var(--sombra-l);
   }
 
@@ -436,13 +440,6 @@ code {
 
   .boton-icono.boton-cerrar-menu {
     display: inline-grid;
-    background: rgb(255 255 255 / 8%);
-    border-color: rgb(255 255 255 / 12%);
-    color: #fff;
-  }
-
-  .boton-cerrar-menu:hover {
-    background: rgb(255 255 255 / 14%);
   }
 
   .velo {
@@ -450,7 +447,7 @@ code {
     inset: 0;
     z-index: 35;
     display: block;
-    background: rgb(13 22 51 / 45%);
+    background: rgb(24 24 27 / 40%);
     opacity: 0;
     pointer-events: none;
     transition: opacity 200ms ease;
@@ -463,14 +460,14 @@ code {
 
   .contenido {
     margin-left: 0;
-    padding: 1.25rem 1rem 2.5rem;
+    padding: 1.5rem 1rem 2.5rem;
   }
 }
 
 @keyframes aparecer {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -479,14 +476,11 @@ code {
 }
 
 /* ---------------------------------------------------------------- Pantallas y tarjetas */
-.modulo,
-.tarjeta {
+/* Cada pantalla va directo sobre el fondo blanco, sin marco: menos cajas, más contenido. */
+.modulo {
   min-width: 0;
-  padding: clamp(1rem, 1.9vw, 1.6rem);
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-l);
-  background: var(--superficie);
-  box-shadow: var(--sombra);
+  max-width: var(--ancho-contenido);
+  animation: aparecer 180ms ease-out;
 }
 
 .modulo > h1:first-child,
@@ -494,20 +488,48 @@ code {
   margin-top: 0;
 }
 
-.modulo > p:first-of-type {
+/* La línea bajo el título explica para qué sirve la pantalla (un párrafo sin clase). */
+.modulo > p:first-of-type:not([class]) {
+  max-width: 62ch;
+  margin-top: 0;
   color: var(--tinta-2);
+}
+
+/* Enlace para regresar, sobre el título de una pantalla de detalle. */
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  margin-bottom: 0.75rem;
+  color: var(--tinta-suave);
+  font-size: 0.92rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.volver:hover {
+  color: var(--tinta);
+}
+
+.tarjeta {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-l);
+  background: var(--superficie);
 }
 
 .ficha {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.55rem 1.25rem;
+  gap: 0.6rem 1.5rem;
   margin: 1rem 0;
 }
 
 .ficha dt {
   color: var(--tinta-suave);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   font-weight: 500;
 }
 
@@ -525,60 +547,42 @@ code {
   }
 
   .ficha dd {
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.6rem;
   }
 }
 
 /* ---------------------------------------------------------------- Acceso (sin sesión) */
 .acceso {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100vh;
 }
 
 .acceso-marca {
-  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 2rem;
   padding: clamp(2rem, 5vw, 3.5rem);
-  overflow: hidden;
-  color: #e3e8ff;
-  background:
-    radial-gradient(70% 55% at 85% 15%, rgb(31 191 166 / 28%), transparent 65%),
-    radial-gradient(80% 70% at 10% 90%, rgb(84 112 255 / 45%), transparent 60%),
-    linear-gradient(160deg, #1a2a78 0%, #0d1633 70%);
-}
-
-.acceso-marca::after {
-  content: '';
-  position: absolute;
-  inset: auto -20% -35% auto;
-  width: 520px;
-  height: 520px;
-  border-radius: 50%;
-  border: 1px solid rgb(255 255 255 / 8%);
-  box-shadow:
-    0 0 0 70px rgb(255 255 255 / 2%),
-    0 0 0 140px rgb(255 255 255 / 2%);
-  pointer-events: none;
+  background: var(--superficie-2);
+  border-right: 1px solid var(--linea);
+  color: var(--tinta-2);
 }
 
 .acceso-mensaje h2 {
   max-width: 18ch;
-  margin: 0 0 1.5rem;
-  color: #fff;
-  font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+  margin: 0 0 1.75rem;
+  color: var(--tinta);
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
   font-weight: 750;
-  line-height: 1.12;
+  line-height: 1.15;
   letter-spacing: -0.03em;
 }
 
 .acceso-mensaje ul {
   display: grid;
-  gap: 0.9rem;
-  max-width: 34rem;
+  gap: 1rem;
+  max-width: 32rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -586,26 +590,26 @@ code {
 
 .acceso-mensaje li {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.85rem;
   align-items: flex-start;
-  color: #c7cff0;
+  color: var(--tinta-2);
 }
 
 .acceso-mensaje li svg {
   flex: none;
-  margin-top: 0.15rem;
-  padding: 0.35rem;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 9px;
-  background: rgb(255 255 255 / 8%);
-  color: var(--acento);
+  padding: 0.4rem;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--tinta);
 }
 
 .acceso-pie {
   margin: 0;
-  font-size: 0.8rem;
-  color: #8e9ac4;
+  font-size: 0.82rem;
+  color: var(--tinta-suave);
 }
 
 .acceso-contenido {
@@ -623,9 +627,14 @@ code {
 .tarjeta-acceso,
 .acceso-contenido > .modulo {
   width: 100%;
-  max-width: 27rem;
-  padding: clamp(1.5rem, 4vw, 2.25rem);
-  animation: aparecer 260ms ease-out;
+  max-width: 26rem;
+  padding: 0;
+  animation: aparecer 200ms ease-out;
+}
+
+/* Consentimiento y otras pantallas largas de acceso: un poco más anchas para leerlas bien. */
+.acceso-contenido > .modulo:not(.tarjeta-acceso) {
+  max-width: 34rem;
 }
 
 .tarjeta-acceso h1 {
@@ -633,26 +642,23 @@ code {
 }
 
 .subtitulo {
-  margin: 0 0 1.5rem;
+  margin: 0 0 1.75rem;
   color: var(--tinta-suave);
 }
 
 .codigo-error {
   margin: 0;
+  color: var(--tinta);
   font-size: 3rem;
   font-weight: 800;
   line-height: 1;
-  background: linear-gradient(135deg, var(--marca-500), var(--acento));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 .fila-enlace {
   display: flex;
   justify-content: flex-end;
   margin-top: -0.35rem;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 
 .fila-enlace a {
@@ -667,8 +673,6 @@ code {
 @media (max-width: 900px) {
   .acceso {
     grid-template-columns: 1fr;
-    background:
-      radial-gradient(90% 40% at 50% 0%, rgb(84 112 255 / 14%), transparent 70%), var(--fondo);
   }
 
   .acceso-marca {
@@ -681,65 +685,63 @@ code {
 
   .acceso-contenido {
     align-content: start;
-    padding-top: 2.5rem;
+    padding-top: 3rem;
   }
 }
 
 /* ---------------------------------------------------------------- Botones */
+/* Un solo botón negro por pantalla para la acción principal; el resto, secundarios. */
 .boton,
 a.boton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 2.6rem;
+  min-height: 2.75rem;
   padding: 0.6rem 1.1rem;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: linear-gradient(180deg, var(--marca-500), var(--marca-600));
-  box-shadow:
-    0 1px 2px rgb(22 36 122 / 25%),
-    inset 0 1px 0 rgb(255 255 255 / 18%);
+  border: 1px solid var(--primario);
+  border-radius: 8px;
+  background: var(--primario);
   color: #fff;
   font: inherit;
-  font-size: 0.93rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    transform var(--transicion),
-    box-shadow var(--transicion),
     background var(--transicion),
-    filter var(--transicion);
+    border-color var(--transicion),
+    transform var(--transicion);
 }
 
 .boton:hover {
+  background: var(--primario-hover);
+  border-color: var(--primario-hover);
   color: #fff;
-  filter: brightness(1.06);
-  box-shadow:
-    0 6px 16px -6px rgb(51 71 214 / 60%),
-    inset 0 1px 0 rgb(255 255 255 / 18%);
-  transform: translateY(-1px);
 }
 
 .boton:active {
-  transform: translateY(0) scale(0.98);
-  filter: brightness(0.97);
+  transform: scale(0.98);
+}
+
+/* El ícono conserva su tamaño: con el max-width: 100% general, una tabla lo encogería a cero
+   al calcular el ancho de la columna y el botón se saldría de su celda. */
+.boton svg {
+  flex: none;
+  max-width: none;
 }
 
 .boton:focus-visible {
-  outline: none;
-  box-shadow: var(--anillo);
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
 }
 
 .boton:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
   transform: none;
-  filter: none;
-  box-shadow: none;
 }
 
 .formulario > .boton,
@@ -751,7 +753,7 @@ a.boton {
 .formulario > .boton-grande {
   justify-self: stretch;
   width: 100%;
-  min-height: 2.95rem;
+  min-height: 3rem;
   font-size: 1rem;
 }
 
@@ -759,19 +761,23 @@ a.boton {
 a.boton-secundario {
   background: var(--superficie);
   border-color: var(--linea-fuerte);
-  box-shadow: var(--sombra-s);
   color: var(--tinta);
 }
 
 .boton-secundario:hover {
-  background: var(--superficie-2);
-  border-color: var(--marca-200);
-  color: var(--marca-700);
-  box-shadow: 0 4px 12px -6px rgb(15 23 42 / 25%);
+  background: var(--gris-100);
+  border-color: var(--gris-400);
+  color: var(--tinta);
 }
 
 .boton-peligro {
-  background: linear-gradient(180deg, #e0483c, var(--error));
+  background: var(--error);
+  border-color: var(--error);
+}
+
+.boton-peligro:hover {
+  background: #991b1b;
+  border-color: #991b1b;
 }
 
 .girando {
@@ -787,7 +793,7 @@ a.boton-secundario {
 /* ---------------------------------------------------------------- Formularios */
 .formulario {
   display: grid;
-  gap: 1rem;
+  gap: 1.1rem;
   max-width: 34rem;
 }
 
@@ -796,8 +802,8 @@ a.boton-secundario {
   display: grid;
   gap: 0.4rem;
   min-width: 0;
-  color: var(--tinta-2);
-  font-size: 0.88rem;
+  color: var(--tinta);
+  font-size: 0.92rem;
   font-weight: 600;
 }
 
@@ -811,10 +817,11 @@ a.boton-secundario {
   min-height: 2.75rem;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--linea-fuerte);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--superficie);
   color: var(--tinta);
   font: inherit;
+  font-size: 1rem;
   font-weight: 450;
   transition:
     border-color var(--transicion),
@@ -822,15 +829,17 @@ a.boton-secundario {
 }
 
 .formulario input::placeholder,
-.formulario textarea::placeholder {
-  color: #9aa6b8;
+.formulario textarea::placeholder,
+.filtros input::placeholder {
+  color: var(--gris-400);
 }
 
 .formulario input:hover,
 .formulario select:hover,
 .formulario textarea:hover,
-.filtros input:hover {
-  border-color: #aeb9cb;
+.filtros input:hover,
+.filtros select:hover {
+  border-color: var(--gris-400);
 }
 
 .formulario input:focus,
@@ -838,25 +847,25 @@ a.boton-secundario {
 .formulario textarea:focus,
 .filtros input:focus,
 .filtros select:focus {
-  border-color: var(--marca-500);
+  border-color: var(--foco);
   box-shadow: var(--anillo);
   outline: none;
 }
 
 .formulario input[type='file'] {
   max-width: 100%;
-  padding: 0.5rem;
+  padding: 0.75rem;
   border: 1px dashed var(--linea-fuerte);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--superficie-2);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
 }
 
 .formulario input[type='checkbox'] {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--marca-600);
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--primario);
   vertical-align: -0.15rem;
 }
 
@@ -870,7 +879,7 @@ a.boton-secundario {
   left: 0.85rem;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--gris-400);
   pointer-events: none;
 }
 
@@ -881,15 +890,15 @@ a.boton-secundario {
 
 .boton-ver-clave {
   position: absolute;
-  right: 0.35rem;
+  right: 0.3rem;
   top: 50%;
   display: grid;
   place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 2.3rem;
+  height: 2.3rem;
   transform: translateY(-50%);
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: var(--tinta-suave);
   cursor: pointer;
@@ -897,26 +906,29 @@ a.boton-secundario {
 }
 
 .boton-ver-clave:hover {
-  background: var(--marca-50);
-  color: var(--marca-600);
+  background: var(--gris-100);
+  color: var(--tinta);
 }
 
 .mensaje-error,
 .mensaje-ok {
   margin: 0;
-  padding: 0.7rem 0.9rem;
-  border-radius: 10px;
-  font-size: 0.92rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 0.95rem;
   font-weight: 500;
 }
 
 .mensaje-error {
   background: var(--error-suave);
+  border-color: var(--error-borde);
   color: var(--error);
 }
 
 .mensaje-ok {
   background: var(--ok-suave);
+  border-color: var(--ok-borde);
   color: var(--ok);
 }
 
@@ -925,7 +937,7 @@ a.boton-secundario {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--linea);
-  border-radius: var(--radio);
+  border-radius: var(--radio-l);
   background: var(--superficie);
 }
 
@@ -933,24 +945,25 @@ a.boton-secundario {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
 }
 
 .tabla th,
 .tabla td {
-  padding: 0.75rem 0.9rem;
+  padding: 0.85rem 1rem;
   border-bottom: 1px solid var(--linea);
   text-align: left;
   vertical-align: middle;
 }
 
-/* Un correo o nombre larguísimo se corta en vez de ensanchar la tabla. */
+/* En escritorio las palabras no se parten por la mitad («Coordinad-or»); en el celular sí se corta
+   un correo larguísimo antes que ensanchar la tabla (regla de 760 px). */
 .tabla td {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .tabla td select {
-  min-height: 2.25rem;
+  min-height: 2.5rem;
   max-width: 100%;
   padding: 0.35rem 0.6rem;
   border: 1px solid var(--linea-fuerte);
@@ -958,7 +971,7 @@ a.boton-secundario {
   background: var(--superficie);
   color: var(--tinta);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
 }
 
 .tabla thead th {
@@ -966,10 +979,8 @@ a.boton-secundario {
   top: 0;
   background: var(--superficie-2);
   color: var(--tinta-suave);
-  font-size: 0.74rem;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.82rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -978,7 +989,7 @@ a.boton-secundario {
 }
 
 .tabla tbody tr:hover {
-  background: #f6f8ff;
+  background: var(--superficie-2);
 }
 
 .tabla tbody tr:last-child td,
@@ -1012,15 +1023,15 @@ a.boton-secundario {
 .persona-detalle {
   display: block;
   color: var(--tinta-suave);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   white-space: nowrap;
 }
 
 .vacio {
   margin: 0;
-  padding: 2.5rem 1rem;
+  padding: 2.75rem 1rem;
   border: 1px dashed var(--linea-fuerte);
-  border-radius: var(--radio);
+  border-radius: var(--radio-l);
   background: var(--superficie-2);
   color: var(--tinta-suave);
   text-align: center;
@@ -1034,7 +1045,7 @@ a.boton-secundario {
 
   .tabla th,
   .tabla td {
-    padding: 0.6rem 0.55rem;
+    padding: 0.65rem 0.6rem;
     overflow-wrap: anywhere;
   }
 
@@ -1067,7 +1078,7 @@ a.boton-secundario {
   .tabla-apilable tr {
     display: grid;
     gap: 0.25rem;
-    padding: 0.85rem 0.95rem;
+    padding: 0.9rem 1rem;
     border: 1px solid var(--linea);
     border-radius: var(--radio);
     background: var(--superficie);

@@ -54,8 +54,7 @@
 }
 
 .panel:focus-within {
-  border-color: var(--marca-200);
-  box-shadow: 0 0 0 4px rgb(74 99 245 / 8%);
+  border-color: var(--gris-300);
 }
 
 .panel-confirmacion {
@@ -112,7 +111,7 @@
 }
 
 .formulario input[readonly] {
-  background: #eef1f5;
+  background: var(--gris-100);
   color: var(--color-texto-suave);
   cursor: not-allowed;
 }
@@ -133,13 +132,12 @@
 }
 
 .cifra-destacada {
-  border-color: transparent;
-  background: linear-gradient(135deg, var(--marca-600), var(--marca-900));
-  box-shadow: 0 10px 24px -12px rgb(51 71 214 / 70%);
+  border-color: var(--gris-900);
+  background: var(--gris-900);
 }
 
 .cifra-destacada dt {
-  color: #c7d0ff;
+  color: var(--gris-300);
 }
 
 .cifra-destacada dd {
@@ -192,12 +190,12 @@ td.acciones-fila {
 }
 
 .acciones-fila .boton:last-child:hover {
-  border-color: rgb(194 54 43 / 35%);
+  border-color: var(--error-borde);
   color: var(--error);
 }
 
 /* En pantallas angostas cada fila de la tabla se convierte en una tarjeta con sus etiquetas. */
-@media (max-width: 1299px) {
+@media (max-width: 1099px) {
   .tabla-empleados thead {
     position: absolute;
     width: 1px;

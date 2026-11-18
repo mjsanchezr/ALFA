@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ESTADOS_SOLICITUD, type CodigoTipoAnticipo } from '@alfa/shared';
+import { ESTADOS_SOLICITUD, type CodigoTipoAnticipo, type EstadoSolicitud } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import { obtenerDashboard, puedeVerDashboard, type Dashboard } from '../api';
 import { useSesion } from '../../empresas/useSesion';
@@ -86,6 +86,9 @@ export function DashboardReportes() {
   });
   // Las cantidades son enteros; los montos no se suman aquí (exactitud al céntimo, RNF-08).
   const total = porEstado.reduce((suma, f) => suma + f.cantidad, 0);
+  const cantidadEn = (...estados: EstadoSolicitud[]) =>
+    porEstado.filter((f) => estados.includes(f.estado)).reduce((suma, f) => suma + f.cantidad, 0);
+  const pagadas = porEstado.find((f) => f.estado === 'PAGADA');
 
   return (
     <section className="modulo dashboard">
@@ -110,6 +113,26 @@ export function DashboardReportes() {
 
       {datos && (
         <>
+          {/* Lo que más se consulta, de un vistazo; el detalle sigue en las tablas. */}
+          <dl className="cifras" aria-label="Resumen">
+            <div className="cifra">
+              <dt>Por revisar</dt>
+              <dd>{cantidadEn('ENVIADA', 'EN_REVISION')}</dd>
+            </div>
+            <div className="cifra">
+              <dt>Por pagar</dt>
+              <dd>{cantidadEn('APROBADA', 'PAGO_INSTRUIDO')}</dd>
+            </div>
+            <div className="cifra">
+              <dt>Pagadas</dt>
+              <dd>{pagadas?.cantidad ?? 0}</dd>
+            </div>
+            <div className="cifra">
+              <dt>Monto pagado</dt>
+              <dd className="monto">{formatoMonto(pagadas?.monto ?? '0.00')}</dd>
+            </div>
+          </dl>
+
           <div className="dashboard-bloques">
             <section className="dashboard-bloque">
               <h2 id="dashboard-por-estado">Por estado</h2>

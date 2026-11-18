@@ -7,7 +7,7 @@ export function LayoutAcceso() {
   return (
     <div className="acceso">
       <aside className="acceso-marca">
-        <Logo tamano={44} lema claro />
+        <Logo tamano={40} lema />
         <div className="acceso-mensaje">
           <h2>Tus anticipos de ley, sin papeles ni semanas de espera.</h2>
           <ul>

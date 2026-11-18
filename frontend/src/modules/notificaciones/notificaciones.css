@@ -25,11 +25,11 @@
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
   background: var(--color-superficie);
-  box-shadow: var(--sombra);
 }
 
 .aviso-sin-leer {
-  border-left: 4px solid var(--color-primario);
+  border-left: 4px solid var(--azul-600);
+  background: var(--azul-50);
 }
 
 .aviso-cabecera {
@@ -47,7 +47,7 @@
 }
 
 .aviso-sin-leer .aviso-titulo {
-  color: var(--color-primario);
+  color: var(--tinta);
 }
 
 .aviso-mensaje {

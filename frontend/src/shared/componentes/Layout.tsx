@@ -68,7 +68,7 @@ export function Layout() {
       <aside id="barra-lateral" className="barra-lateral" aria-label="Menú principal">
         <div className="barra-lateral-cabecera">
           <Link to="/" className="enlace-logo" aria-label="ALFA, inicio">
-            <Logo tamano={36} lema claro />
+            <Logo tamano={34} lema />
           </Link>
           <button
             type="button"

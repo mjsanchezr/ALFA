@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
+import { ArrowLeft } from 'lucide-react';
 import {
   CANALES_PAGO,
   SOPORTE_MAX_BYTES,
@@ -108,6 +109,7 @@ export function DetalleSolicitud() {
   if (!solicitud) {
     return (
       <section className="modulo">
+        <VolverASolicitudes />
         <h1>Solicitud</h1>
         {error ? (
           <p className="mensaje-error" role="alert">
@@ -116,7 +118,6 @@ export function DetalleSolicitud() {
         ) : (
           <p>Cargando…</p>
         )}
-        <Link to="/solicitudes">Volver a solicitudes</Link>
       </section>
     );
   }
@@ -128,6 +129,7 @@ export function DetalleSolicitud() {
 
   return (
     <section className="modulo">
+      <VolverASolicitudes />
       <div className="encabezado-modulo">
         <div>
           <span className="etiqueta">CU-01</span>
@@ -234,11 +236,17 @@ export function DetalleSolicitud() {
           ejecutar={ejecutar}
         />
       )}
-
-      <p className="bloque">
-        <Link to="/solicitudes">← Volver a solicitudes</Link>
-      </p>
     </section>
+  );
+}
+
+/** Arriba del título, donde se busca primero, y no al final de una página larga. */
+function VolverASolicitudes() {
+  return (
+    <Link to="/solicitudes" className="volver">
+      <ArrowLeft size={16} aria-hidden="true" />
+      Volver a solicitudes
+    </Link>
   );
 }
 

@@ -16,7 +16,7 @@
 }
 
 .acceso-contenido .modulo li::marker {
-  color: var(--acento);
+  color: var(--gris-400);
 }
 
 /* RRHH consulta los tipos de anticipo: quién los configura (Brief v1.1). */

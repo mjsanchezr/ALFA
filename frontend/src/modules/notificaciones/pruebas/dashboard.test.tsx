@@ -244,6 +244,32 @@ describe('CU-04 dashboard de solicitudes (RF-REP-01)', () => {
       renderizar();
       expect(await screen.findByText('Total: 1 solicitud')).toBeInTheDocument();
     });
+
+    it('resume arriba lo que está por revisar, por pagar y lo ya pagado', async () => {
+      iniciarSesionComo('ADMIN_RRHH');
+      simularApi({ 'GET /reportes/dashboard': () => ({ cuerpo: dashboard }) });
+      renderizar();
+      const cifra = (etiqueta: string) =>
+        screen.getByText(etiqueta, { selector: 'dt' }).nextElementSibling?.textContent;
+
+      expect(await screen.findByText('Por revisar', { selector: 'dt' })).toBeVisible();
+      expect(cifra('Por revisar')).toBe('2');
+      expect(cifra('Por pagar')).toBe('1');
+      expect(cifra('Pagadas')).toBe('3');
+      expect(cifra('Monto pagado')).toBe('Bs. 1.234.567,89');
+    });
+
+    it('el resumen queda en cero cuando no hay solicitudes', async () => {
+      iniciarSesionComo('ADMIN_RRHH');
+      simularApi({ 'GET /reportes/dashboard': () => ({ cuerpo: vacio }) });
+      renderizar();
+      const cifra = (etiqueta: string) =>
+        screen.getByText(etiqueta, { selector: 'dt' }).nextElementSibling?.textContent;
+
+      expect(await screen.findByText('Pagadas', { selector: 'dt' })).toBeVisible();
+      expect(cifra('Por revisar')).toBe('0');
+      expect(cifra('Monto pagado')).toBe('Bs. 0,00');
+    });
   });
 
   describe('carga, error y accesibilidad', () => {
