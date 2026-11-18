@@ -1,3 +1,7 @@
+/**
+ * Ayudantes compartidos de las pruebas de CU-04 Notificaciones: encolador falso, app armada con
+ * el flujo real de solicitudes, siembra de reglas y lectura directa de la tabla `notificacion`.
+ */
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import {
@@ -22,9 +26,11 @@ import type { UsuarioPrueba } from '../../../../tests/ayudantes-bd';
 
 /** Encolador falso: guarda lo encolado y puede fallar para algunos destinatarios. */
 export class EncoladorFalso implements EncoladorCorreos {
+  /** Correos que se "encolaron" en memoria; así las pruebas verifican qué se habría enviado sin pg-boss. */
   readonly encolados: TrabajoCorreo[] = [];
   /** Correos de destinatarios para los que el encolado falla. */
   readonly fallarPara = new Set<string>();
+  /** Si es true, todo encolado falla (simula la cola caída). */
   fallarSiempre = false;
 
   async encolar(trabajo: TrabajoCorreo): Promise<void> {
@@ -34,6 +40,7 @@ export class EncoladorFalso implements EncoladorCorreos {
     this.encolados.push(trabajo);
   }
 
+  /** Correos encolados con destino al usuario indicado. */
   para(usuario: UsuarioPrueba): TrabajoCorreo[] {
     return this.encolados.filter((t) => t.para === usuario.email);
   }
@@ -51,6 +58,7 @@ export function appCu04(pool: Pool) {
   return { ...ctx, encolador, servicio };
 }
 
+/** Forma de la app de pruebas devuelta por `appCu04`. */
 export type AppCu04 = ReturnType<typeof appCu04>;
 
 /** Reglas que CU-02 crea al registrar una empresa: los destinatarios por defecto, por ambos canales. */
@@ -72,6 +80,7 @@ export async function sembrarReglas(
   }
 }
 
+/** Borra las reglas de un evento y deja solo las indicadas (simula que RRHH las personalizó). */
 export async function reemplazarReglas(
   pool: Pool,
   empresaId: string,
@@ -91,6 +100,7 @@ export async function reemplazarReglas(
   }
 }
 
+/** Fila de `notificacion` tal como queda en la base, para comprobar estado, canal y fechas. */
 export interface AvisoEnBd {
   id: string;
   empresa_id: string;
@@ -144,6 +154,7 @@ export async function empresaConReglas(pool: Pool, perfil: PerfilEmpresa) {
   return empresa;
 }
 
+/** Arma un evento de solicitud como lo publicaría CU-01, para disparar el servicio sin pasar por la API. */
 export function eventoDe(
   empresaId: string,
   solicitudId: string,

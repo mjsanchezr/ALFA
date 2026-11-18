@@ -1,3 +1,8 @@
+/**
+ * Prueba de integración del almacén de soportes en PostgreSQL: guardar, leer, reemplazar y
+ * eliminar contra una base de datos temporal real.
+ */
+
 import { AlmacenPostgres } from '..';
 import { crearBdTemporal, describirConBd, type BdTemporal } from '../../../../tests/ayudantes-bd';
 

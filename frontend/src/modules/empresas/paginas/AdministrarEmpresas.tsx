@@ -1,3 +1,4 @@
+// Pantalla del administrador de la plataforma para gestionar las empresas cliente. La muestra Empresas.tsx según el rol.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { Empresa, PerfilEmpresa } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
@@ -5,6 +6,7 @@ import { desactivarEmpresa, listarEmpresas, registrarEmpresa } from '../api';
 import { useLatido } from '../../../shared/hooks/useLatido';
 import { DetalleEmpresa } from './DetalleEmpresa';
 
+/** Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión. */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
@@ -21,6 +23,7 @@ function PanelBaja({
   onConfirmar: () => void;
   onCancelar: () => void;
 }) {
+  // Texto que el administrador escribe; el botón se habilita solo si es igual al nombre.
   const [escrito, setEscrito] = useState('');
   const coincide = escrito.trim() === empresa.nombre;
   return (
@@ -63,15 +66,18 @@ export function AdministrarEmpresas() {
   const [seleccionada, setSeleccionada] = useState<Empresa | null>(null);
   const [porDarDeBaja, setPorDarDeBaja] = useState<Empresa | null>(null);
 
+  // useCallback mantiene la misma función entre renders para poder usarla como dependencia del efecto.
   const cargar = useCallback(() => {
     listarEmpresas()
       .then((p) => setEmpresas(p.datos))
       .catch((err: unknown) => setError(mensajeDe(err)));
   }, []);
 
+  // El efecto vuelve a cargar la lista al montar y cada vez que cambia el latido (actualización automática).
   const latido = useLatido();
   useEffect(cargar, [cargar, latido]);
 
+  // Registra la empresa; si la API rechaza (RIF repetido, por ejemplo) se muestra su mensaje y se conserva lo escrito.
   async function registrar(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -95,6 +101,7 @@ export function AdministrarEmpresas() {
     }
   }
 
+  // Se cierra el panel antes de llamar a la API. Si la ficha abierta es de esta empresa, se cierra.
   async function desactivar(empresa: Empresa) {
     setPorDarDeBaja(null);
     try {
@@ -123,6 +130,7 @@ export function AdministrarEmpresas() {
         </p>
       )}
 
+      {/* Solo uno de los dos paneles (ficha o confirmación de baja) está abierto a la vez. */}
       {seleccionada && (
         <DetalleEmpresa
           key={seleccionada.id}
@@ -172,6 +180,7 @@ export function AdministrarEmpresas() {
                   >
                     Ver y modificar
                   </button>
+                  {/* Una empresa ya inactiva no se puede desactivar de nuevo. */}
                   {e.activa && (
                     <button
                       type="button"
@@ -191,6 +200,7 @@ export function AdministrarEmpresas() {
         </table>
       </div>
 
+      {/* El RIF se valida con el patrón del navegador (letra-8 dígitos-dígito); la API vuelve a validarlo. */}
       <h2 className="bloque">Registrar empresa</h2>
       <form className="formulario" onSubmit={registrar}>
         <label>

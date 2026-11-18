@@ -1,9 +1,11 @@
+// Ficha de una empresa dentro de AdministrarEmpresas: edición de sus datos y de sus tipos de anticipo.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Empresa, PerfilEmpresa } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import { modificarEmpresa } from '../api';
 import { TiposDeAnticipo } from './TiposDeAnticipo';
 
+/** Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión. */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
@@ -25,12 +27,15 @@ export function DetalleEmpresa({
   const [moneda, setMoneda] = useState(empresa.moneda);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Referencia al título para mover el foco a la ficha al abrirla (accesibilidad para lector de pantalla y teclado).
   const titulo = useRef<HTMLHeadingElement>(null);
 
+  // Cada vez que se abre la ficha de otra empresa, el foco pasa al título.
   useEffect(() => {
     titulo.current?.focus();
   }, [empresa.id]);
 
+  // La moneda se envía en mayúsculas (código de 3 letras, p. ej. VES o USD).
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -102,6 +107,7 @@ export function DetalleEmpresa({
         </button>
       </form>
 
+      {/* Los tipos de anticipo se editan aquí porque solo el administrador de la plataforma los configura. */}
       <TiposDeAnticipo empresaId={empresa.id} moneda={empresa.moneda} editable />
     </section>
   );

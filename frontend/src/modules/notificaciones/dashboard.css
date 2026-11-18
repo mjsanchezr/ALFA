@@ -1,4 +1,6 @@
+/* Estilos del dashboard de reportes (DashboardReportes.tsx). */
 /* Estilos del dashboard de solicitudes de CU-04 (RF-REP-01). Usa también los de empresas.css y solicitudes.css. */
+/* Etiqueta redonda con el total de solicitudes, junto al título. */
 .dashboard-total {
   margin: 0;
   padding: 0.2rem 0.75rem;
@@ -17,11 +19,13 @@
   margin-top: 1rem;
 }
 
+/* Título de cada tabla (por estado, por tipo). */
 .dashboard-bloque h2 {
   margin: 0 0 0.5rem;
   font-size: 1.05rem;
 }
 
+/* La primera columna es encabezado de fila (por accesibilidad) pero no debe verse en negrita. */
 .dashboard .dashboard-tabla tbody th {
   font-weight: 500;
 }
@@ -37,12 +41,14 @@
   color: var(--color-texto-suave);
 }
 
+/* Aclaración al pie sobre cómo se suman los montos. */
 .dashboard-nota {
   margin: 1.25rem 0 0;
   font-size: 0.85rem;
   color: var(--color-texto-suave);
 }
 
+/* Teléfonos: menos relleno y letra más pequeña para que quepan las tres columnas. */
 @media (max-width: 480px) {
   .dashboard.modulo {
     padding: 1rem 0.75rem;

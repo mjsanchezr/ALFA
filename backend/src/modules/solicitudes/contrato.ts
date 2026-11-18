@@ -1,5 +1,11 @@
+/**
+ * Contrato público de CU-01 Solicitudes: lo único que los demás módulos (CU-03 Empleados y
+ * CU-04) pueden usar de este módulo. No pertenece a una capa: es la frontera entre módulos.
+ */
+
 import type { EstadoSolicitud, Monto, SolicitudDeAnticipo } from '@alfa/shared';
 
+/** Dinero ya movido y dinero reservado de un empleado en un tipo de anticipo (RN-03). */
 export interface MontosDeEmpleado {
   /** Suma de solicitudes PAGADA. */
   pagado: Monto;
@@ -31,11 +37,13 @@ export interface ResumenSolicitudes {
  * Además, CU-01 publica los eventos de shared/eventos (ver BusDeEventos).
  */
 export interface ServicioSolicitudes {
+  /** Lo pagado y lo comprometido del empleado en ese tipo; CU-03 lo resta del tope para el saldo. */
   montosPorEmpleado(
     empresaId: string,
     empleadoId: string,
     tipoId: string,
   ): Promise<MontosDeEmpleado>;
+  /** Una solicitud de la empresa, o null si no existe o es de otra empresa. */
   obtenerSolicitud(empresaId: string, solicitudId: string): Promise<SolicitudDeAnticipo | null>;
   /** Cantidades y montos por estado y por tipo de anticipo, solo de esa empresa (RN-13). */
   resumenPorEstadoYTipo(empresaId: string): Promise<ResumenSolicitudes>;

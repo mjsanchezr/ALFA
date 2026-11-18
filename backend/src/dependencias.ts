@@ -1,3 +1,8 @@
+/**
+ * Raíz de composición: construye los servicios de todos los módulos y los conecta entre sí.
+ * La usan `app.ts` (y las pruebas, sobrescribiendo piezas) para que ningún módulo dependa
+ * directamente de la implementación de otro.
+ */
 import { BusEnMemoria, type BusDeEventos } from './shared/eventos/bus';
 import { obtenerPool } from './shared/db/pool';
 import { ServicioEmpresasPg, type ServicioEmpresas } from './modules/empresas';
@@ -23,7 +28,12 @@ export interface Dependencias {
   notificaciones: ServicioNotificaciones;
 }
 
+/**
+ * Crea el conjunto de servicios de la aplicación.
+ * @param sobrescribir reemplaza servicios concretos (mocks en pruebas).
+ */
 export function crearDependencias(sobrescribir: Partial<Dependencias> = {}): Dependencias {
+  // Los servicios que necesitan a otros reciben `() => deps`: se resuelve al usarlos, cuando ya existe.
   const deps: Dependencias = {
     bus: new BusEnMemoria(),
     empresas: new ServicioEmpresasPg(obtenerPool()), // CU-02: implementación real (Sprint 1)
@@ -36,6 +46,7 @@ export function crearDependencias(sobrescribir: Partial<Dependencias> = {}): Dep
     ),
     ...sobrescribir,
   };
+  // CU-04 se suscribe al bus para reaccionar a los eventos de las solicitudes.
   deps.notificaciones.registrarSuscriptores(deps.bus);
   return deps;
 }

@@ -1,3 +1,4 @@
+// Nota: esta suite no usa base de datos; lee la migración SQL y el contrato OpenAPI como texto.
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';

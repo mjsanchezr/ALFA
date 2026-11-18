@@ -1,3 +1,5 @@
+// Pruebas de integración (PostgreSQL temporal) del consentimiento de datos, del registro de
+// auditoría inmutable y del contrato `ServicioEmpresasPg` que consumen los demás módulos.
 import request from 'supertest';
 import { VERSION_POLITICA_DATOS } from '@alfa/shared';
 import { ServicioEmpresasPg } from '..';

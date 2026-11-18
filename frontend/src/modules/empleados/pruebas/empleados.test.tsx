@@ -1,3 +1,9 @@
+/**
+ * Pruebas de CU-03 Empleados en el navegador: acceso por rol (sin sesión, EMPLEADO, ADMIN_RRHH y roles
+ * sin acceso), listado con búsqueda, filtros y paginación, alta con confirmación, edición, desactivación,
+ * saldo, la vista del propio empleado y la validación del formulario con el reparto de errores de la API.
+ * La API se simula con un `fetch` falso (`simularApi`); no hay servidor ni base de datos.
+ */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, vi } from 'vitest';
@@ -7,11 +13,13 @@ import { ErrorDeApi } from '../../../shared/api/cliente';
 import { formatoFecha, hoy } from '../../solicitudes/formato';
 import { erroresDelServidor, esFechaReal, validarEmpleado } from '../validacion';
 
+// Ids fijos para los datos de prueba: la empresa, dos empleados (EMPLEADO y OTRO) y el tipo de anticipo.
 const EMPRESA = '11111111-1111-4111-8111-111111111111';
 const EMPLEADO = 'eeeeeeee-0000-4000-8000-000000000001';
 const OTRO = 'eeeeeeee-0000-4000-8000-000000000002';
 const TIPO = 'aaaaaaaa-0000-4000-8000-000000000001';
 
+/** Deja una sesión guardada (token y usuario) como si la persona hubiera iniciado sesión con ese rol. Solo el rol EMPLEADO tiene `empleadoId`. */
 function iniciarSesionComo(rol: Rol, empleadoId: string | null = EMPLEADO) {
   const usuario: Usuario = {
     id: 'cccccccc-0000-4000-8000-000000000001',
@@ -25,6 +33,7 @@ function iniciarSesionComo(rol: Rol, empleadoId: string | null = EMPLEADO) {
   sessionStorage.setItem('alfa.usuario', JSON.stringify(usuario));
 }
 
+/** Empleado de ejemplo (activo, área Operaciones); `cambios` sobreescribe campos. */
 const ana = (cambios: Partial<Empleado> = {}): Empleado => ({
   id: EMPLEADO,
   empresaId: EMPRESA,
@@ -38,6 +47,7 @@ const ana = (cambios: Partial<Empleado> = {}): Empleado => ({
   ...cambios,
 });
 
+/** Segundo empleado de ejemplo, para listas con más de una fila. */
 const luis = (cambios: Partial<Empleado> = {}): Empleado =>
   ana({
     id: OTRO,
@@ -50,6 +60,7 @@ const luis = (cambios: Partial<Empleado> = {}): Empleado =>
     ...cambios,
   });
 
+/** Arma una respuesta paginada de la API con los empleados dados. */
 const pagina = (datos: Empleado[], cambios: Record<string, unknown> = {}) => ({
   datos,
   pagina: 1,
@@ -58,6 +69,7 @@ const pagina = (datos: Empleado[], cambios: Record<string, unknown> = {}) => ({
   ...cambios,
 });
 
+/** Saldo de ejemplo: tope de 750 (75 % de la garantía), 300 ya pagados y 450 disponibles. */
 const saldo: SaldoDisponible = {
   empleadoId: EMPLEADO,
   tipoId: TIPO,
@@ -69,6 +81,7 @@ const saldo: SaldoDisponible = {
   fechaCalculo: '2026-09-30T16:00:00.000Z',
 };
 
+/** Tipo de anticipo de prestaciones (LOTTT Art. 144, tope del 75 %) que la pantalla usa para mostrar el nombre del saldo. */
 const tipoPrestaciones = {
   id: TIPO,
   empresaId: EMPRESA,
@@ -82,8 +95,10 @@ const tipoPrestaciones = {
   activo: true,
 } satisfies TipoDeAnticipo;
 
+// Lo que responde el `fetch` falso: código HTTP (200 por defecto) y cuerpo JSON.
 type Respuesta = { estado?: number; cuerpo?: unknown };
 type Manejador = (cuerpo: unknown, consulta: URLSearchParams) => Respuesta;
+// Registro de cada petición que hizo la pantalla, para comprobar qué se pidió y qué se envió.
 interface Llamada {
   clave: string;
   metodo: string;
@@ -120,8 +135,10 @@ function simularApi(rutas: Record<string, Manejador | Respuesta>) {
   return llamadas;
 }
 
+/** Solo las llamadas al listado de empleados. */
 const listados = (llamadas: Llamada[]) => llamadas.filter((l) => l.clave === 'GET /empleados');
 
+/** Muestra la aplicación completa en la ruta indicada (por defecto la pantalla de empleados). */
 const renderizar = (ruta = '/empleados') =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -129,6 +146,7 @@ const renderizar = (ruta = '/empleados') =>
     </MemoryRouter>,
   );
 
+/** Fecha de mañana (AAAA-MM-DD), para probar que una fecha futura se rechaza. */
 const manana = () => {
   const d = new Date(`${hoy()}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + 1);
@@ -138,6 +156,7 @@ const manana = () => {
 /** Valor de una de las cifras del saldo, por su etiqueta. */
 const cifra = (etiqueta: string) => screen.getByText(etiqueta).closest('.cifra') as HTMLElement;
 
+// Cada prueba parte sin sesión y sin `fetch` simulado.
 beforeEach(() => sessionStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -314,6 +333,7 @@ describe('CU-03 RRHH: listado', () => {
 describe('CU-03 RRHH: alta', () => {
   beforeEach(() => iniciarSesionComo('ADMIN_RRHH'));
 
+  // Abre el formulario de alta como RRHH; devuelve las llamadas hechas y un buscador acotado al formulario.
   async function abrirFormulario(rutas: Record<string, Manejador | Respuesta> = {}) {
     const llamadas = simularApi({ 'GET /empleados': { cuerpo: pagina([ana()]) }, ...rutas });
     renderizar();
@@ -323,6 +343,7 @@ describe('CU-03 RRHH: alta', () => {
     return { llamadas, formulario };
   }
 
+  // Escribe en los campos del formulario (por su etiqueta visible) los valores dados.
   const llenar = (formulario: ReturnType<typeof within>, valores: Record<string, string>) => {
     const etiquetas: Record<string, string> = {
       cedula: 'Cédula',
@@ -732,6 +753,7 @@ describe('CU-03 RRHH: desactivación', () => {
 describe('CU-03 RRHH: saldo de un empleado', () => {
   beforeEach(() => iniciarSesionComo('ADMIN_RRHH'));
 
+  // Rutas simuladas de la pantalla de saldo (RRHH); `extra` cambia o agrega respuestas.
   const rutasDeSaldo = (extra: Record<string, Manejador | Respuesta> = {}) => ({
     'GET /empleados': { cuerpo: pagina([ana(), luis()]) },
     [`GET /empleados/${EMPLEADO}/saldos`]: { cuerpo: [saldo] },
@@ -849,6 +871,7 @@ describe('CU-03 RRHH: saldo de un empleado', () => {
 });
 
 describe('CU-03 empleado: sus datos y su saldo', () => {
+  // Rutas simuladas de la pantalla del propio empleado.
   const rutasDelEmpleado = (extra: Record<string, Manejador | Respuesta> = {}) => ({
     [`GET /empleados/${EMPLEADO}`]: { cuerpo: ana() },
     [`GET /empleados/${EMPLEADO}/saldos`]: { cuerpo: [saldo] },
@@ -938,7 +961,9 @@ describe('CU-03 empleado: sus datos y su saldo', () => {
 });
 
 describe('CU-03 validación del formulario (mismos criterios que la API)', () => {
+  // Fecha fija que se inyecta a `validarEmpleado` para que las pruebas de bordes no dependan del día.
   const HOY = '2026-09-30';
+  // Valores correctos tal como los teclearía una persona (con mayúsculas y espacios de más, salario con coma).
   const validos = {
     cedula: 'v-12345678',
     nombre: ' Ana Pérez ',
@@ -947,6 +972,7 @@ describe('CU-03 validación del formulario (mismos criterios que la API)', () =>
     salarioIntegral: '1.500,50',
     fechaIngreso: '2023-01-16',
   };
+  // Atajo: valida los datos correctos con los cambios indicados.
   const validar = (cambio: Partial<typeof validos> = {}, cedulaEditable = true) =>
     validarEmpleado({ ...validos, ...cambio }, { hoy: HOY, cedulaEditable });
 

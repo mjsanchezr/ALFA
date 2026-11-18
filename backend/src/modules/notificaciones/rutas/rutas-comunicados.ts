@@ -1,3 +1,7 @@
+/**
+ * Rutas HTTP de las notificaciones de RRHH al personal (capa de rutas). Valida la entrada con
+ * zod y delega en `ServicioComunicados`; no contiene reglas de negocio. Se monta en `app`.
+ */
 import { Router } from 'express';
 import { z } from 'zod';
 import { idDeRuta } from '../../../shared/http/ids';
@@ -9,7 +13,9 @@ import { ServicioComunicados } from '../servicios/servicio-comunicados';
 const titulo = z.string().trim().min(1, 'Escribe un título').max(200, 'Máximo 200 caracteres');
 const mensaje = z.string().trim().min(1, 'Escribe el mensaje').max(2000, 'Máximo 2000 caracteres');
 
+/** Cuerpo para crear: título y mensaje obligatorios; `strict` rechaza campos desconocidos. */
 const esquemaNuevo = z.object({ titulo, mensaje }).strict();
+/** Cuerpo para modificar: cualquiera de los dos campos, pero al menos uno. */
 const esquemaCambios = z
   .object({ titulo, mensaje })
   .partial()
@@ -24,6 +30,7 @@ const esquemaCambios = z
 export function crearRutasComunicados(ctx: ContextoComunicados): Router {
   const r = Router();
   const servicio = new ServicioComunicados(ctx.db, ctx.deps, ctx.correo);
+  // Solo ADMIN_RRHH crea, lista las enviadas, modifica y elimina; el resto de rutas las usa todo el personal.
   const rrhh = requerirRol('ADMIN_RRHH');
 
   r.get('/', rrhh, async (req, res) => {

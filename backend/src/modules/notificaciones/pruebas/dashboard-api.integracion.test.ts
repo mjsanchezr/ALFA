@@ -1,3 +1,7 @@
+/**
+ * Suite de integración de `GET /reportes/dashboard` por HTTP contra PostgreSQL real:
+ * agrupación por estado y tipo, aislamiento entre empresas (RN-13) y control de rol.
+ */
 import {
   appCu01,
   nuevoEmpleado,

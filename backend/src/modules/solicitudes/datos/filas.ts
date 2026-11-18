@@ -1,3 +1,8 @@
+/**
+ * Capa de datos: forma de las filas tal como salen de PostgreSQL (snake_case) y funciones que las
+ * convierten a los tipos de la API (camelCase, fechas ISO). Las usan las consultas del servicio.
+ */
+
 import type {
   CanalPago,
   EstadoSolicitud,
@@ -11,6 +16,7 @@ import type {
 export const COLUMNAS_SOLICITUD =
   's.id, s.empresa_id, s.empleado_id, s.tipo_id, s.causal, s.monto_solicitado, s.monto_aprobable, s.estado, s.motivo_rechazo, s.fecha_creacion, s.fecha_actualizacion';
 
+/** Fila de `solicitud_anticipo`; los NUMERIC llegan como texto para no perder céntimos. */
 export interface FilaSolicitud {
   id: string;
   empresa_id: string;
@@ -25,6 +31,7 @@ export interface FilaSolicitud {
   fecha_actualizacion: Date;
 }
 
+/** Convierte una fila de solicitud al tipo que devuelve la API. */
 export const aSolicitud = (f: FilaSolicitud): SolicitudDeAnticipo => ({
   id: f.id,
   empresaId: f.empresa_id,
@@ -39,9 +46,11 @@ export const aSolicitud = (f: FilaSolicitud): SolicitudDeAnticipo => ({
   fechaActualizacion: f.fecha_actualizacion.toISOString(),
 });
 
+/** Columnas de soporte_documental (sin el contenido, que vive en el almacén de archivos). */
 export const COLUMNAS_SOPORTE =
   'id, solicitud_id, tipo, nombre_archivo, tipo_mime, tamano_bytes, ruta_archivo, hash, fecha_carga';
 
+/** Fila de `soporte_documental`: metadatos del archivo; `ruta_archivo` es la clave en el almacén. */
 export interface FilaSoporte {
   id: string;
   solicitud_id: string;
@@ -54,8 +63,10 @@ export interface FilaSoporte {
   fecha_carga: Date;
 }
 
+/** Soporte tal como lo ve la API: sin la ruta interna del almacén. */
 export type Soporte = SoporteDocumental;
 
+/** Convierte una fila de soporte al tipo de la API (oculta `ruta_archivo`). */
 export const aSoporte = (f: FilaSoporte): Soporte => ({
   id: f.id,
   solicitudId: f.solicitud_id,
@@ -71,6 +82,7 @@ export const aSoporte = (f: FilaSoporte): Soporte => ({
 export const COLUMNAS_INSTRUCCION =
   'id, solicitud_id, monto, canal, fecha_emision, referencia_pago, fecha_confirmacion::text AS fecha_confirmacion, incidencia';
 
+/** Fila de `instruccion_pago`: la orden de pago que se emite al aprobar. */
 export interface FilaInstruccion {
   id: string;
   solicitud_id: string;
@@ -82,6 +94,7 @@ export interface FilaInstruccion {
   incidencia: string | null;
 }
 
+/** Convierte una fila de instrucción de pago al tipo de la API. */
 export const aInstruccion = (f: FilaInstruccion): InstruccionDePago => ({
   id: f.id,
   solicitudId: f.solicitud_id,

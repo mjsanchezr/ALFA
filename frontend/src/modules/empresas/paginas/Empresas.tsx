@@ -1,3 +1,4 @@
+// Ruta /empresas: elige la pantalla de empresas que corresponde al rol de quien entró.
 import { Link } from 'react-router';
 import { AdministrarEmpresas } from './AdministrarEmpresas';
 import { MiEmpresa } from './MiEmpresa';
@@ -8,6 +9,8 @@ import '../empresas.css';
 export function Empresas() {
   const usuario = useSesion();
 
+  // Los demás roles (empleado, tesorería, finanzas) no administran empresas: ven el aviso del final.
+  // Sin sesión se invita a ingresar (la ruta ya está protegida; esto cubre el instante tras cerrar sesión).
   if (!usuario) {
     return (
       <section className="modulo">
@@ -20,6 +23,7 @@ export function Empresas() {
       </section>
     );
   }
+  // ADMIN_PLATAFORMA ve todas las empresas; ADMIN_RRHH solo la suya (empresaId viene en el usuario).
   if (usuario.rol === 'ADMIN_PLATAFORMA') return <AdministrarEmpresas />;
   if (usuario.rol === 'ADMIN_RRHH' && usuario.empresaId) {
     return <MiEmpresa empresaId={usuario.empresaId} usuarioId={usuario.id} />;

@@ -1,3 +1,8 @@
+/**
+ * Pruebas unitarias de dominio/montos.ts: conversión texto <-> céntimos, validación de formato y
+ * cálculo del monto aprobable (RN-03 y RN-04). No usan base de datos.
+ */
+
 import { aCentimos, aMonto, calcularAprobable, esMontoValido } from '../dominio/montos';
 
 describe('CU-01 montos exactos al céntimo (RNF-08)', () => {

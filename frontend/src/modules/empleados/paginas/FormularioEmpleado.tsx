@@ -1,3 +1,8 @@
+/**
+ * Formulario de alta y edición de un empleado (UC-03.1), usado por `GestionEmpleados` (rol ADMIN_RRHH).
+ * Incluye el paso de confirmación antes de registrar. Llama a `POST /empleados` (alta) y
+ * `PUT /empleados/:id` (edición); la validación vive en `../validacion.ts`.
+ */
 import {
   useEffect,
   useId,
@@ -26,6 +31,7 @@ import {
 import '../../empresas/empresas.css';
 import '../empleados.css';
 
+/** Valores iniciales del alta: todos los campos vacíos. */
 const VACIO: ValoresEmpleado = {
   cedula: '',
   nombre: '',
@@ -76,7 +82,9 @@ function ConfirmarRegistro({
   onCancelar: () => void;
 }) {
   const id = useId();
+  // Referencia al botón de confirmar para poder darle el foco.
   const confirmar = useRef<HTMLButtonElement>(null);
+  // Al aparecer el resumen, el foco pasa al botón de confirmar (Enter confirma).
   useEffect(() => {
     confirmar.current?.focus();
   }, []);
@@ -149,15 +157,22 @@ export function FormularioEmpleado({
   onGuardado: (guardado: Empleado, recalculado: boolean) => void;
   onCancelar: () => void;
 }) {
+  // Hay empleado = se edita; no hay = se registra uno nuevo.
   const editando = empleado !== undefined;
+  // `id` único para enlazar etiquetas, ayudas y errores con sus campos (accesibilidad).
   const id = useId();
+  // Lo que escribe la persona (texto); en edición arranca con los datos actuales.
   const [valores, setValores] = useState<ValoresEmpleado>(empleado ? valoresDe(empleado) : VACIO);
+  // Errores por campo (de la validación local o de la API) y mensaje general (no atribuible a un campo).
   const [errores, setErrores] = useState<ErroresEmpleado>({});
   const [general, setGeneral] = useState<string | null>(null);
+  // Aviso de que se guardó sin modificar nada (no se llama a la API).
   const [sinCambios, setSinCambios] = useState(false);
+  // Bloquea los botones mientras se espera a la API.
   const [guardando, setGuardando] = useState(false);
   // Datos ya validados del alta que esperan la confirmación de RRHH.
   const [porConfirmar, setPorConfirmar] = useState<EmpleadoNuevo | null>(null);
+  // Referencias a los `input` por campo, para mover el foco (primer campo y primer error).
   const entradas = useRef<Partial<Record<CampoEmpleado, HTMLInputElement | null>>>({});
 
   // Al abrir el formulario, el foco va al primer dato que se puede escribir.
@@ -165,6 +180,7 @@ export function FormularioEmpleado({
     entradas.current[editando ? 'nombre' : 'cedula']?.focus();
   }, [editando]);
 
+  // Lleva el foco al primer campo con error, en el orden en que aparecen en el formulario.
   const enfocarPrimerError = (con: ErroresEmpleado) => {
     const orden: CampoEmpleado[] = [
       'cedula',
@@ -178,6 +194,7 @@ export function FormularioEmpleado({
     if (primero) entradas.current[primero]?.focus();
   };
 
+  /** Al enviar: valida; en el alta abre la confirmación; en la edición guarda solo si algo cambió. */
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setGeneral(null);
@@ -189,10 +206,12 @@ export function FormularioEmpleado({
       return;
     }
 
+    // Alta: no se guarda todavía, primero se pide confirmar el resumen.
     if (!empleado) {
       setPorConfirmar(datos);
       return;
     }
+    // Edición: si no se modificó nada, se avisa en lugar de llamar a la API.
     const cambios = cambiosDe(empleado, datos);
     if (Object.keys(cambios).length === 0) {
       setSinCambios(true);
@@ -223,11 +242,15 @@ export function FormularioEmpleado({
     }
   }
 
+  /** Desde la confirmación: vuelve al formulario con lo escrito y enfoca el primer campo. */
   function corregir() {
+    // `flushSync` muestra el formulario ya, para que el foco no caiga en un elemento oculto.
     flushSync(() => setPorConfirmar(null));
     entradas.current.cedula?.focus();
   }
 
+  // Genera un campo de texto con etiqueta, ayuda opcional y error, todos enlazados con `aria-describedby`;
+  // `atributos` permite ajustar el `input` (tipo, placeholder, solo lectura...).
   const campo = (
     nombre: CampoEmpleado,
     etiqueta: string,
@@ -236,6 +259,7 @@ export function FormularioEmpleado({
   ) => {
     const idCampo = `${id}-${nombre}`;
     const error = errores[nombre];
+    // Ids de la ayuda y del error que describen al campo; sin ninguno, no se pone el atributo.
     const descripcion =
       [ayuda ? `${idCampo}-ayuda` : null, error ? `${idCampo}-error` : null]
         .filter(Boolean)
@@ -272,8 +296,11 @@ export function FormularioEmpleado({
     );
   };
 
+  // Con errores se muestra el aviso general sobre los botones.
   const hayErrores = Object.keys(errores).length > 0;
 
+  // En la confirmación el panel cambia de estilo (`panel-confirmacion`) y el formulario se oculta
+  // (no se destruye) para conservar lo que se escribió.
   return (
     <section
       className={`panel${porConfirmar ? ' panel-confirmacion' : ''}`}
@@ -295,6 +322,7 @@ export function FormularioEmpleado({
         noValidate
         hidden={porConfirmar !== null}
       >
+        {/* En edición la cédula es de solo lectura: identifica al empleado. */}
         {campo(
           'cedula',
           'Cédula',
@@ -312,6 +340,7 @@ export function FormularioEmpleado({
           'Con hasta dos decimales. Ejemplo: 1.500,00.',
           { inputMode: 'decimal', autoComplete: 'off', placeholder: '1.500,00' },
         )}
+        {/* El selector de fecha limita el rango: no antes de 1950 ni después de hoy (Caracas). */}
         {campo('fechaIngreso', 'Fecha de ingreso', undefined, {
           type: 'date',
           min: FECHA_INGRESO_MINIMA,

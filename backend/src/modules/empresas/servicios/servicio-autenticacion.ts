@@ -1,3 +1,7 @@
+/**
+ * Capa de servicios (reglas de negocio) de la autenticación: inicio de sesión, recuperación y
+ * restablecimiento de clave, y revocación del JWT. Lo usan las rutas de `/auth` y `app.ts`.
+ */
 import type { Usuario } from '@alfa/shared';
 import { ErrorHttp, noAutenticado } from '../../../shared/http/errores';
 import { firmarToken } from '../../../shared/middleware/autenticacion';
@@ -16,6 +20,7 @@ import type { ContextoEmpresas } from '../contexto';
 import { enviarEnSegundoPlano } from './correo';
 import { aUsuario, COLUMNAS_USUARIO, type FilaUsuario } from '../datos/filas';
 
+/** Respuesta de un inicio de sesión correcto. */
 export interface Sesion {
   token: string;
   /** Segundos de vigencia del token (RNF-01: 3600 o menos). */
@@ -23,14 +28,17 @@ export interface Sesion {
   usuario: Usuario;
 }
 
+/** Usuario con su hash de clave y el estado de su empresa (null para ADMIN_PLATAFORMA, que no tiene empresa). */
 type FilaCredenciales = FilaUsuario & { hash_clave: string; empresa_activa: boolean | null };
 
+// Mensaje único para todos los fallos de login: no distingue entre correo inexistente y clave errónea.
 const CREDENCIALES_INVALIDAS = 'Correo o contraseña incorrectos';
 
 /** Autenticación y recuperación de clave (RF-EMR-04, RNF-01). */
 export class ServicioAutenticacion {
   constructor(private readonly ctx: ContextoEmpresas) {}
 
+  /** Busca el usuario por correo (sin distinguir mayúsculas) junto con el estado de su empresa. */
   private async buscarPorEmail(email: string): Promise<FilaCredenciales | null> {
     const { rows } = await this.ctx.db.query<FilaCredenciales>(
       `SELECT ${COLUMNAS_USUARIO}, u.hash_clave, e.activa AS empresa_activa
@@ -48,9 +56,11 @@ export class ServicioAutenticacion {
   async iniciarSesion(email: string, clave: string): Promise<Sesion> {
     const fila = await this.buscarPorEmail(email);
     const claveCorrecta = await verificarClave(clave, fila?.hash_clave ?? null);
+    // Habilitado: usuario activo y empresa no desactivada (`null` = sin empresa, vale para la plataforma).
     const habilitado = !!fila && fila.activo && fila.empresa_activa !== false;
 
     if (!fila || !claveCorrecta || !habilitado) {
+      // Solo se audita el intento fallido de una cuenta real; el motivo queda en el detalle.
       if (fila) {
         await registrarAuditoria(this.ctx.db, {
           empresaId: fila.empresa_id,
@@ -64,6 +74,7 @@ export class ServicioAutenticacion {
       throw noAutenticado(CREDENCIALES_INVALIDAS);
     }
 
+    // Credenciales correctas: se emite el JWT con rol y empresa y se audita el acceso.
     const usuario = aUsuario(fila);
     const minutos = this.ctx.env.JWT_EXPIRA_MINUTOS;
     const token = firmarToken(
@@ -89,6 +100,7 @@ export class ServicioAutenticacion {
   /** Siempre termina bien: si el correo no existe o está inactivo, simplemente no se envía nada. */
   async recuperarClave(email: string): Promise<void> {
     const fila = await this.buscarPorEmail(email);
+    // Misma respuesta exista o no la cuenta: no se revela si el correo está registrado.
     if (!fila || !fila.activo || fila.empresa_activa === false) return;
 
     await registrarAuditoria(this.ctx.db, {
@@ -98,12 +110,14 @@ export class ServicioAutenticacion {
       entidad: 'usuario',
       entidadId: fila.id,
     });
+    // El token se firma con el hash actual de la clave: al cambiarla, el enlace deja de servir.
     const token = firmarTokenRestablecer(
       fila.id,
       fila.hash_clave,
       this.ctx.env.JWT_SECRET,
       MINUTOS_ENLACE_RECUPERAR,
     );
+    // El correo no bloquea la respuesta: el endpoint termina aunque el envío tarde o falle.
     enviarEnSegundoPlano(this.ctx.correo, {
       para: fila.email,
       asunto: 'ALFA — Recupera tu contraseña',
@@ -150,8 +164,10 @@ export class ServicioAutenticacion {
     const usuarioId = usuarioDelToken(token);
     if (!usuarioId) throw invalido;
 
+    // El hash se calcula antes de abrir la transacción para no mantener la fila bloqueada durante bcrypt.
     const nuevoHash = await hashearClave(clave);
     await enTransaccion(this.ctx.db, async (c) => {
+      // FOR UPDATE bloquea la fila: dos usos simultáneos del mismo enlace no pueden cambiar la clave a la vez.
       const { rows } = await c.query<{ hash_clave: string; empresa_id: string | null }>(
         `SELECT hash_clave, empresa_id FROM usuario
           WHERE id::text = $1 AND activo
@@ -159,6 +175,7 @@ export class ServicioAutenticacion {
         [usuarioId],
       );
       const fila = rows[0];
+      // La firma se verifica con el hash vigente: si la clave ya cambió, el token es inválido.
       if (!fila || !tokenRestablecerValido(token, fila.hash_clave, this.ctx.env.JWT_SECRET)) {
         throw invalido;
       }
@@ -173,11 +190,13 @@ export class ServicioAutenticacion {
     });
   }
 
+  /** Enlace del frontend para definir la clave; el token se codifica para ir seguro en la URL. */
   private enlace(token: string): string {
     return `${this.ctx.env.CORS_ORIGEN}/restablecer-clave?token=${encodeURIComponent(token)}`;
   }
 }
 
+// Formato UUID: evita que PostgreSQL falle al comparar un id mal formado con una columna uuid.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -186,6 +205,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function usuarioHabilitado(db: Consultor, usuarioId: string): Promise<boolean> {
   if (!UUID.test(usuarioId)) return false;
+  // Una sola fila indica que el usuario existe, está activo y su empresa (si tiene) también.
   const { rowCount } = await db.query(
     `SELECT 1 FROM usuario u LEFT JOIN empresa e ON e.id = u.empresa_id
       WHERE u.id = $1 AND u.activo AND (u.empresa_id IS NULL OR e.activa)`,

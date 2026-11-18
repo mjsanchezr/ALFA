@@ -1,3 +1,7 @@
+/**
+ * Funciones de formato y conversión compartidas por solicitudes y empleados: montos en bolívares,
+ * fechas, tamaños de archivo y etiquetas legibles de estados y causales.
+ */
 import {
   ETIQUETA_CAUSAL,
   ETIQUETA_ESTADO,
@@ -22,22 +26,27 @@ export function normalizarMonto(texto: string): string | null {
   return /^0\.00$/.test(normalizado) ? null : normalizado;
 }
 
+/** Nombre legible del estado (BORRADOR → "Borrador"); si no se conoce, muestra el código tal cual. */
 export const etiquetaEstado = (e: EstadoSolicitud) => ETIQUETA_ESTADO[e] ?? e;
 
+/** Nombre legible de la causal de la solicitud; si no se conoce, muestra el código. */
 export const etiquetaCausal = (c: string) => ETIQUETA_CAUSAL[c as CausalPrestaciones] ?? c;
 
+/** Fecha corta en español de Venezuela. Las fechas sin hora se fijan a mediodía para que la zona horaria no las corra un día. */
 export function formatoFecha(iso: string | null | undefined): string {
   if (!iso) return '—';
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00`) : new Date(iso);
   return fecha.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+/** Tamaño de archivo legible: bytes, KB o MB. */
 export function formatoTamano(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** Fecha de hoy (`AAAA-MM-DD`) en la hora de Caracas, no la del navegador. El formato `en-CA` da justo ese orden. */
 export function hoy(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Caracas' });
 }

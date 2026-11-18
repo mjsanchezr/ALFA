@@ -1,3 +1,4 @@
+// Logo de ALFA en SVG. Lo usan LayoutAcceso, el Layout principal y las pantallas de acceso.
 import { useId } from 'react';
 
 /**
@@ -6,6 +7,8 @@ import { useId } from 'react';
  * El mismo dibujo está en public/favicon.svg.
  */
 export function LogoMarca({ tamano = 40, className }: { tamano?: number; className?: string }) {
+  // useId da un identificador único por instancia: así los degradados del SVG no se pisan si el logo aparece varias veces.
+  // Se quitan los ":" porque no son válidos dentro de url(#...).
   const id = useId().replace(/:/g, '');
   const fondo = `alfa-fondo-${id}`;
   const moneda = `alfa-moneda-${id}`;
@@ -44,6 +47,7 @@ export function LogoMarca({ tamano = 40, className }: { tamano?: number; classNa
 }
 
 /** Logo completo: la marca y el nombre, con el lema opcional. */
+// claro: variante para fondos oscuros (cambia el color del texto por CSS).
 export function Logo({
   tamano = 36,
   lema = false,

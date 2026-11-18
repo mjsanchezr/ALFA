@@ -1,3 +1,4 @@
+// Capa de datos: forma de las filas SQL (snake_case) y conversión a los tipos de la API (camelCase) de `@alfa/shared`.
 import type {
   CanalNotificacion,
   CodigoTipoAnticipo,
@@ -15,6 +16,7 @@ import type {
 /** Columnas de `usuario` que se pueden devolver (nunca hash_clave). */
 export const COLUMNAS_USUARIO = 'u.id, u.empresa_id, u.empleado_id, u.email, u.rol, u.activo';
 
+/** Fila de `usuario` sin la columna `hash_clave`. */
 export interface FilaUsuario {
   id: string;
   empresa_id: string | null;
@@ -24,6 +26,7 @@ export interface FilaUsuario {
   activo: boolean;
 }
 
+/** Convierte una fila SQL de usuario al tipo de la API. */
 export const aUsuario = (f: FilaUsuario): Usuario => ({
   id: f.id,
   empresaId: f.empresa_id,
@@ -33,6 +36,7 @@ export const aUsuario = (f: FilaUsuario): Usuario => ({
   activo: f.activo,
 });
 
+/** Fila de la tabla `empresa`. */
 export interface FilaEmpresa {
   id: string;
   nombre: string;
@@ -42,8 +46,10 @@ export interface FilaEmpresa {
   activa: boolean;
 }
 
+/** Columnas de `empresa` que se seleccionan en las consultas. */
 export const COLUMNAS_EMPRESA = 'id, nombre, rif, perfil, moneda, activa';
 
+/** Convierte una fila SQL de empresa al tipo de la API. */
 export const aEmpresa = (f: FilaEmpresa): Empresa => ({
   id: f.id,
   nombre: f.nombre,
@@ -53,6 +59,7 @@ export const aEmpresa = (f: FilaEmpresa): Empresa => ({
   activa: f.activa,
 });
 
+/** Fila de `tipo_anticipo`; los topes son texto porque PostgreSQL devuelve NUMERIC como cadena (sin perder decimales). */
 export interface FilaTipo {
   id: string;
   empresa_id: string;
@@ -70,6 +77,7 @@ export interface FilaTipo {
 export const COLUMNAS_TIPO =
   'id, empresa_id, codigo, nombre, base_legal, tope_porcentaje, tope_monto, causales_permitidas, soportes_requeridos::text[] AS soportes_requeridos, activo';
 
+/** Convierte una fila SQL de tipo de anticipo al tipo de la API. */
 export const aTipo = (f: FilaTipo): TipoDeAnticipo => ({
   id: f.id,
   empresaId: f.empresa_id,
@@ -83,6 +91,7 @@ export const aTipo = (f: FilaTipo): TipoDeAnticipo => ({
   activo: f.activo,
 });
 
+/** Fila de `regla_notificacion`: a quién (rol) y por qué canal se avisa cada evento. */
 export interface FilaRegla {
   id: string;
   empresa_id: string;
@@ -91,6 +100,7 @@ export interface FilaRegla {
   canal: CanalNotificacion;
 }
 
+/** Convierte una fila SQL de regla de notificación al tipo de la API. */
 export const aRegla = (f: FilaRegla): ReglaDeNotificacion => ({
   id: f.id,
   empresaId: f.empresa_id,

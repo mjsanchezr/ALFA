@@ -1,3 +1,8 @@
+/**
+ * Notificaciones de RRHH al personal ("comunicados"): crear, consultar, modificar y eliminar.
+ * Capa de servicios con sus consultas SQL; la usa `rutas-comunicados.ts`. Son distintas de los
+ * avisos de solicitudes (`servicio-notificaciones-pg.ts`): estas las escribe una persona de RRHH.
+ */
 import type { ComunicadoEnviado, ComunicadoRecibido, Paginado } from '@alfa/shared';
 import type { Pool } from 'pg';
 import type { Dependencias } from '../../../dependencias';
@@ -15,6 +20,7 @@ export interface EnviadorDeCorreo {
   enviar(correo: { para: string; asunto: string; cuerpo: string }): Promise<void>;
 }
 
+/** Contenido que escribe RRHH: título y mensaje. */
 export interface DatosComunicado {
   titulo: string;
   mensaje: string;
@@ -23,6 +29,7 @@ export interface DatosComunicado {
 /** Bandeja de notificaciones de RRHH de una persona y cuántas le faltan por leer. */
 export type PaginaDeComunicados = Paginado<ComunicadoRecibido> & { noLeidos: number };
 
+/** Fila de la tabla `comunicado` tal como la devuelve PostgreSQL. */
 interface FilaComunicado {
   id: string;
   autor_id: string;
@@ -32,8 +39,10 @@ interface FilaComunicado {
   fecha_edicion: Date | null;
 }
 
+/** Columnas de `comunicado` (alias `c`) que usan todas las consultas de lectura. */
 const COLUMNAS = 'c.id, c.autor_id, c.titulo, c.mensaje, c.fecha_creacion, c.fecha_edicion';
 
+/** Parte común de la respuesta de un comunicado: pasa la fila a formato de API (camelCase, fechas ISO). */
 const base = (f: FilaComunicado) => ({
   id: f.id,
   titulo: f.titulo,
@@ -52,6 +61,7 @@ const DESTINATARIOS = `SELECT u.id, u.email FROM usuario u
  * y cada cambio queda en la auditoría dentro de la misma transacción.
  */
 export class ServicioComunicados {
+  // Pool para consultas y transacciones; `deps` da acceso a la auditoría; `correo` es opcional (sin él solo hay bandeja).
   constructor(
     private readonly db: Pool,
     private readonly deps: Dependencias,
@@ -61,6 +71,7 @@ export class ServicioComunicados {
   /** Historia «Crear notificación». */
   async crear(usuario: UsuarioAutenticado, datos: DatosComunicado): Promise<ComunicadoEnviado> {
     const empresaId = empresaDelUsuario(usuario);
+    // El comunicado, su auditoría y la lista de destinatarios se guardan juntos: o todo o nada.
     const { fila, destinatarios } = await enTransaccion(this.db, async (c) => {
       const { rows } = await c.query<FilaComunicado>(
         `INSERT INTO comunicado (empresa_id, autor_id, titulo, mensaje)
@@ -78,6 +89,7 @@ export class ServicioComunicados {
       return { fila: rows[0], destinatarios: personas.rows };
     });
 
+    // El envío no se espera (sin await) ni afecta la respuesta: un fallo solo se registra.
     // Por correo, a cada persona; si el correo falla, la notificación igual queda en la bandeja.
     if (this.correo) {
       for (const persona of destinatarios) {
@@ -108,6 +120,7 @@ export class ServicioComunicados {
     p: Paginacion & { offset: number },
   ): Promise<Paginado<ComunicadoEnviado>> {
     const empresaId = empresaDelUsuario(usuario);
+    // `lecturas` cuenta quienes ya la abrieron; `destinatarios`, el personal activo de la empresa sin el autor.
     const [pagina, total] = await Promise.all([
       this.db.query<FilaComunicado & { lecturas: number; destinatarios: number }>(
         `SELECT ${COLUMNAS},
@@ -143,6 +156,7 @@ export class ServicioComunicados {
     // Quien escribió la notificación no la recibe: la ve en «Notificaciones», no en su bandeja.
     if (!usuario.empresaId) return { ...paginar([], 0, p), noLeidos: 0 };
     const empresaId = usuario.empresaId;
+    // Tres consultas en paralelo: la página, el total de la bandeja y cuántas siguen sin leer.
     const [pagina, total, sinLeer] = await Promise.all([
       this.db.query<FilaComunicado & { leido: boolean }>(
         `SELECT ${COLUMNAS},
@@ -218,6 +232,7 @@ export class ServicioComunicados {
     });
   }
 
+  /** Una notificación enviada por RRHH con sus conteos, o null si no existe, se eliminó o es de otra empresa. */
   private async obtenerEnviada(empresaId: string, id: string): Promise<ComunicadoEnviado | null> {
     const { rows } = await this.db.query<
       FilaComunicado & { lecturas: number; destinatarios: number }
@@ -267,6 +282,7 @@ export class ServicioComunicados {
     return rows[0].total;
   }
 
+  /** Registra la acción en la auditoría de la empresa usando la misma transacción que el cambio. */
   private auditar(
     c: Consultor,
     usuario: UsuarioAutenticado,

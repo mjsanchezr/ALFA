@@ -1,3 +1,7 @@
+/**
+ * Bandeja de avisos internos del usuario (CU-04, RF-NOT-05). Capa de servicios con sus
+ * consultas SQL; la usan las rutas de `rutas-notificaciones.ts`.
+ */
 import type { Notificacion, Paginado } from '@alfa/shared';
 import type { Pool } from 'pg';
 import { accesoDenegado, noEncontrado } from '../../../shared/http/errores';
@@ -18,6 +22,7 @@ export type PaginaDeAvisos = Paginado<Notificacion> & { noLeidas: number };
 export class ServicioBandeja {
   constructor(private readonly db: Pool) {}
 
+  /** Lista los avisos APP del usuario, del más reciente al más antiguo, con filtro opcional por leídos. */
   async listar(
     usuario: UsuarioAutenticado,
     p: Paginacion & { offset: number },

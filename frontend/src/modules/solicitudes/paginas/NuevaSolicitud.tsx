@@ -1,3 +1,8 @@
+/**
+ * Pantalla para crear una solicitud de anticipo (CU-01, paso 1 y 2). Solo la ve el rol EMPLEADO.
+ * Al guardar, `POST /solicitudes` la crea en BORRADOR y se navega al detalle, donde se adjuntan
+ * soportes y se envía.
+ */
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { TipoDeAnticipo } from '@alfa/shared';
@@ -16,13 +21,17 @@ const TIPOS_DEL_MVP = new Set(['PRESTACIONES']);
 export function NuevaSolicitud() {
   const usuario = useSesion();
   const navegar = useNavigate();
+  // Tipos de anticipo activos de la empresa; `tipoId` y `causal` son lo elegido; `monto` es el texto tal como se tecleó.
   const [tipos, setTipos] = useState<TipoDeAnticipo[]>([]);
   const [tipoId, setTipoId] = useState('');
   const [causal, setCausal] = useState('');
   const [monto, setMonto] = useState('');
+  // `codigo` permite reaccionar a errores concretos de la API (p. ej. falta de consentimiento).
   const [error, setError] = useState<{ codigo?: string; mensaje: string } | null>(null);
+  // Bloquea el botón mientras se envía el formulario (evita doble envío).
   const [guardando, setGuardando] = useState(false);
 
+  // Carga los tipos de anticipo al conocer la empresa de la sesión y preselecciona el primero disponible en el MVP.
   const empresaId = usuario?.empresaId;
   useEffect(() => {
     if (!empresaId) return;
@@ -36,6 +45,7 @@ export function NuevaSolicitud() {
       .catch(() => setError({ mensaje: 'No se pudieron cargar los tipos de anticipo' }));
   }, [empresaId]);
 
+  // Solo un empleado solicita anticipos; los otros roles ven un aviso. Va después de los hooks para respetar las reglas de React.
   if (usuario?.rol !== 'EMPLEADO') {
     return (
       <section className="modulo">
@@ -48,8 +58,10 @@ export function NuevaSolicitud() {
     );
   }
 
+  // El tipo elegido define qué causales se ofrecen.
   const tipo = tipos.find((t) => t.id === tipoId);
 
+  /** Valida el monto en el navegador y crea la solicitud; si la API rechaza, muestra su mensaje. */
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -61,6 +73,7 @@ export function NuevaSolicitud() {
     setGuardando(true);
     try {
       const s = await crearSolicitud({ tipoId, causal, montoSolicitado: montoApi });
+      // La vista previa del cálculo viaja en el estado de la navegación para no volver a pedirla.
       navegar(`/solicitudes/${s.id}`, { state: { vistaPrevia: s } });
     } catch (err) {
       setError(
@@ -82,6 +95,7 @@ export function NuevaSolicitud() {
         después adjuntas el presupuesto y la envías.
       </p>
 
+      {/* Los tipos de anticipo aún no implementados en el MVP aparecen deshabilitados en el selector. */}
       <form className="formulario" onSubmit={guardar}>
         <label>
           Tipo de anticipo
@@ -127,6 +141,7 @@ export function NuevaSolicitud() {
           />
         </label>
 
+        {/* Si falta el consentimiento de datos, se ofrece el enlace para aceptarlo. */}
         {error && (
           <p className="mensaje-error" role="alert">
             {error.mensaje}{' '}

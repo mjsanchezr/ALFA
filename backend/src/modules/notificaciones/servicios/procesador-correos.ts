@@ -10,12 +10,14 @@ import type { TrabajoCorreo } from '../contrato';
  * `CHECK` en la base) y `retryCount` es lo que pg-boss ya reintentó ese trabajo.
  */
 
+/** Correo listo para enviar por SMTP. */
 export interface CorreoSaliente {
   para: string;
   asunto: string;
   cuerpo: string;
 }
 
+/** Lo que necesita el procesador; inyectarlo permite probarlo sin SMTP ni base real. */
 export interface DependenciasProcesador {
   /** Envía el correo (SMTP). Si lanza, el intento se considera fallido. */
   enviar(correo: CorreoSaliente): Promise<void>;
@@ -24,6 +26,7 @@ export interface DependenciasProcesador {
   maxReintentos?: number;
 }
 
+/** Trabajo tal como lo entrega pg-boss al worker. */
 export interface TrabajoProcesable {
   data: TrabajoCorreo;
   /** Reintentos que pg-boss ya hizo de este trabajo (0 en el primer intento). */
@@ -33,6 +36,11 @@ export interface TrabajoProcesable {
 /** Tope de la columna `intentos`: nunca se debe poder violar su CHECK. */
 const TOPE_INTENTOS = 3;
 
+/**
+ * Procesa un trabajo de la cola: envía el correo y actualiza `notificacion`.
+ * Éxito: queda ENVIADO. Fallo con reintentos disponibles: cuenta el intento y relanza el error
+ * para que pg-boss reprograme. Fallo sin reintentos: queda FALLIDO y no se relanza.
+ */
 export async function procesarCorreo(
   trabajo: TrabajoProcesable,
   deps: DependenciasProcesador,

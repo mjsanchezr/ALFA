@@ -1,3 +1,4 @@
+// Pantalla pública de aceptación de la política de datos. Ingresar.tsx envía aquí al empleado que aún no la acepta.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { VERSION_POLITICA_DATOS } from '@alfa/shared';
@@ -10,9 +11,11 @@ import '../empresas.css';
 export function Consentimiento() {
   const usuario = useSesion();
   const navegar = useNavigate();
+  // El botón queda deshabilitado hasta que se marca la casilla.
   const [acepto, setAcepto] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Sin sesión no se puede registrar el consentimiento: se invita a iniciar sesión.
   if (!usuario) {
     return (
       <section className="modulo">
@@ -24,6 +27,7 @@ export function Consentimiento() {
     );
   }
 
+  // Tras aceptar se vuelve a "/", que redirige a la pantalla principal del rol.
   async function aceptar() {
     setError(null);
     try {

@@ -518,6 +518,7 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
   });
 
   describe('guardarSaldo (para reutilizarlo dentro de otra transacción)', () => {
+    /** Crea un empleado y arma los datos que recibe `guardarSaldo`. */
     const datos = async (empresaId: string, tipoId: string) => {
       const id = await crearEmpleado(pool, empresaId);
       return {
@@ -581,6 +582,7 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
   });
 
   describe('GET /empleados/{id}/saldos', () => {
+    /** Ruta del saldo de un empleado. */
     const rutaSaldos = (id: string) => `/empleados/${id}/saldos`;
 
     it('RRHH de la misma empresa: 200 con el esquema exacto del OpenAPI (montos como texto)', async () => {

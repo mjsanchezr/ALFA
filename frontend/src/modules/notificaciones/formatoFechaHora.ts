@@ -1,3 +1,4 @@
+// Formato de fecha y hora para las pantallas de avisos y comunicados.
 /** "2 oct 2026, 10:30" en la hora de Venezuela. */
 export function formatoFechaHora(iso: string): string {
   const fecha = new Date(iso);

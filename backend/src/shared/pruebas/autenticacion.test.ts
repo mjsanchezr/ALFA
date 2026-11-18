@@ -1,3 +1,5 @@
+// Pruebas unitarias del middleware de seguridad compartido: validación del JWT, control por rol,
+// revocación de tokens, aislamiento por empresa (RN-13), manejo de errores y reglas de configuración.
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
@@ -108,6 +110,7 @@ describe('autenticación y control por rol', () => {
 });
 
 describe('revocación del token (usuario o empresa desactivados)', () => {
+  // Mini aplicación con una sola ruta protegida, para probar `autenticar` con un verificador simulado.
   const appCon = (verificarActivo: (id: string) => Promise<boolean>) => {
     const mini = express();
     mini.get('/yo', autenticar(env.JWT_SECRET, verificarActivo), (req, res) => {
@@ -116,6 +119,7 @@ describe('revocación del token (usuario o empresa desactivados)', () => {
     mini.use(manejadorDeErrores);
     return mini;
   };
+  // Hace la petición con un token válido de RRHH.
   const conToken = (app: express.Express) =>
     request(app)
       .get('/yo')
@@ -150,6 +154,7 @@ describe('revocación del token (usuario o empresa desactivados)', () => {
 });
 
 describe('aislamiento por empresa (RN-13, RNF-02)', () => {
+  // Usuario de RRHH de la empresa grande; se contrasta con la empresa PYME.
   const rrhhA: UsuarioAutenticado = {
     id: 'u1',
     rol: 'ADMIN_RRHH',

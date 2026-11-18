@@ -1,3 +1,4 @@
+// Ruta /recuperar-clave: pide el correo para recibir el enlace de cambio de contraseña.
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { recuperarClave } from '../api';
@@ -9,6 +10,7 @@ export function RecuperarClave() {
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // El aviso de éxito dice "si el correo está registrado": no revela qué cuentas existen.
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setError(null);

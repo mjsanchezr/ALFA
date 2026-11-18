@@ -1,4 +1,5 @@
 /* Estilos de las pantallas de CU-01 (solicitudes). Usa también los de empresas.css. */
+/* Cabecera de cada pantalla de módulo: título a la izquierda y la acción principal a la derecha; se apilan si no caben. */
 .encabezado-modulo {
   display: flex;
   flex-wrap: wrap;
@@ -11,6 +12,7 @@
   margin: 0;
 }
 
+/* Pestañas de filtro por estado (en solicitudes y en empleados), con aspecto de control segmentado. */
 .pestanas {
   display: flex;
   flex-wrap: wrap;
@@ -45,6 +47,7 @@
   color: var(--tinta);
 }
 
+/* La pestaña activa se marca con `aria-pressed` (así lo leen también los lectores de pantalla). */
 .pestanas button[aria-pressed='true'] {
   background: var(--superficie);
   box-shadow:
@@ -75,35 +78,41 @@
   background: currentcolor;
 }
 
+/* Colores de la etiqueta de estado. Verde: terminado bien (PAGADA, empleado ACTIVO). */
 .estado-PAGADA,
 .estado-ACTIVO {
   background: var(--ok-suave);
   color: var(--ok);
 }
 
+/* Rojo: terminó sin pago (RECHAZADA, CANCELADA). */
 .estado-RECHAZADA,
 .estado-CANCELADA {
   background: var(--error-suave);
   color: var(--error);
 }
 
+/* Gris: aún no está en marcha (BORRADOR, empleado INACTIVO). */
 .estado-BORRADOR,
 .estado-INACTIVO {
   background: var(--gris-100);
   color: var(--gris-600);
 }
 
+/* Ámbar: falta una acción de Tesorería (APROBADA, PAGO_INSTRUIDO). El resto (ENVIADA, EN_REVISION) usa el color base azul. */
 .estado-PAGO_INSTRUIDO,
 .estado-APROBADA {
   background: var(--alerta-suave);
   color: var(--alerta);
 }
 
+/* Cifras de dinero: números del mismo ancho para que las columnas se alineen, sin partirse en dos líneas. */
 .monto {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+/* Tarjetas de cifras (monto solicitado, aprobable, saldo): tantas columnas como quepan, de al menos 11 rem. */
 .cifras {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
@@ -134,6 +143,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Fila de botones de un formulario o bloque; bajan de línea si no caben. */
 .acciones {
   display: flex;
   flex-wrap: wrap;
@@ -141,6 +151,7 @@
   align-items: flex-end;
 }
 
+/* Lista de soportes adjuntos a la solicitud: una tarjeta por archivo. */
 .lista-soportes {
   margin: 0.5rem 0;
   padding: 0;
@@ -161,11 +172,13 @@
   background: var(--superficie-2);
 }
 
+/* Cajas de texto largo (motivo de rechazo, incidencia): solo se estiran hacia abajo. */
 .formulario textarea {
   min-height: 5rem;
   resize: vertical;
 }
 
+/* Controles Anterior / Página X de Y, alineados a la derecha. */
 .paginacion {
   display: flex;
   flex-wrap: wrap;
@@ -177,6 +190,7 @@
   font-size: 0.9rem;
 }
 
+/* Por debajo de 1100 px la tabla de solicitudes se convierte en tarjetas: la fecha y el estado quedan en dos columnas y el empleado ocupa toda la fila. */
 @media (max-width: 1099px) {
   .tabla-solicitudes thead {
     display: none;
@@ -218,6 +232,7 @@
   }
 }
 
+/* Teléfonos: las pestañas ocupan todo el ancho y se reparten por igual. */
 @media (max-width: 640px) {
   .pestanas {
     width: 100%;

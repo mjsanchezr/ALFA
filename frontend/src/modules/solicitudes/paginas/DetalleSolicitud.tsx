@@ -1,3 +1,9 @@
+/**
+ * Detalle de una solicitud de anticipo (CU-01) y las acciones que le tocan a cada rol según el
+ * estado: el empleado dueño edita, adjunta soportes, envía o cancela; ADMIN_RRHH aprueba o rechaza
+ * lo que está EN_REVISION; TESORERIA confirma el pago de lo que está en PAGO_INSTRUIDO. Los demás
+ * roles la ven solo en lectura. Llama a los endpoints de `../api.ts`.
+ */
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -37,8 +43,10 @@ import '../../empresas/empresas.css';
 import '../solicitudes.css';
 import { useLatido } from '../../../shared/hooks/useLatido';
 
+/** Lo que devuelve la API al crear o editar el borrador: el saldo y el monto ajustado al tope (75 %, LOTTT Art. 144). */
 type VistaPrevia = Pick<SolicitudConVistaPrevia, 'saldo' | 'montoAjustado'>;
 
+/** Nombre legible de cada tipo de soporte. */
 const ETIQUETA_SOPORTE: Record<TipoSoporte, string> = {
   PLANILLA: 'Planilla de solicitud (generada por ALFA)',
   PRESUPUESTO: 'Presupuesto',
@@ -46,11 +54,13 @@ const ETIQUETA_SOPORTE: Record<TipoSoporte, string> = {
   RECIBO: 'Recibo',
 };
 
+/** Nombre legible del canal por el que se paga. */
 const ETIQUETA_CANAL: Record<CanalPago, string> = {
   CONTABILIDAD: 'Contabilidad de la empresa',
   FIDEICOMISO: 'Fideicomiso',
 };
 
+/** Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión. */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
@@ -59,14 +69,20 @@ export function DetalleSolicitud() {
   const { id = '' } = useParams();
   const usuario = useSesion();
   const ubicacion = useLocation();
+  // La solicitud cargada de la API (null mientras llega).
   const [solicitud, setSolicitud] = useState<Detalle | null>(null);
+  // Al venir de crear la solicitud, la vista previa llega en el estado de la navegación; así se muestra
+  // el saldo disponible sin pedirlo otra vez. Solo se usa mientras la solicitud es BORRADOR.
   const [vistaPrevia, setVistaPrevia] = useState<VistaPrevia | null>(
     (ubicacion.state as { vistaPrevia?: VistaPrevia } | null)?.vistaPrevia ?? null,
   );
+  // Mensaje de error y de éxito de la última acción, y bandera que bloquea los botones mientras hay una acción en curso.
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
+  // Vuelve a pedir la solicitud. `useCallback` mantiene la misma función mientras no cambie el id,
+  // para poder usarla como dependencia del efecto.
   const recargar = useCallback(() => {
     obtenerSolicitud(id)
       .then(setSolicitud)
@@ -75,6 +91,7 @@ export function DetalleSolicitud() {
 
   // Se actualiza sola: si RRHH aprueba o Tesorería paga, el cambio aparece sin recargar.
   const latido = useLatido();
+  // Carga la solicitud al tener sesión y la repite con cada latido (o al cambiar el id).
   useEffect(() => {
     if (usuario) recargar();
   }, [usuario, recargar, latido]);
@@ -96,6 +113,7 @@ export function DetalleSolicitud() {
     }
   }
 
+  // Sin sesión no se puede ver la solicitud.
   if (!usuario) {
     return (
       <section className="modulo">
@@ -106,6 +124,7 @@ export function DetalleSolicitud() {
       </section>
     );
   }
+  // Aún no llegó la solicitud (o la API devolvió un error, por ejemplo no existe o no es de tu empresa).
   if (!solicitud) {
     return (
       <section className="modulo">
@@ -122,7 +141,9 @@ export function DetalleSolicitud() {
     );
   }
 
+  // Dueño = el empleado que creó la solicitud. De esto depende casi todo lo que se puede hacer.
   const esDueno = usuario.rol === 'EMPLEADO' && usuario.empleadoId === solicitud.empleadoId;
+  // El monto aprobable es menor que el solicitado: se ajustó al saldo disponible (RN-04).
   const ajustada =
     solicitud.montoAprobable !== null &&
     Number(solicitud.montoAprobable) < Number(solicitud.montoSolicitado);
@@ -164,6 +185,7 @@ export function DetalleSolicitud() {
           <dt>Monto aprobable</dt>
           <dd className="monto">{formatoMonto(solicitud.montoAprobable)}</dd>
         </div>
+        {/* El saldo disponible solo se muestra mientras es borrador y se conoce la vista previa. */}
         {vistaPrevia && solicitud.estado === 'BORRADOR' && (
           <div className="cifra">
             <dt>Saldo disponible</dt>
@@ -172,12 +194,14 @@ export function DetalleSolicitud() {
         )}
       </dl>
 
+      {/* Aviso de que el monto se ajustó (no se rechazó). */}
       {ajustada && (
         <p className="aviso">
           El monto solicitado supera tu saldo disponible: no se rechaza, se ajusta a{' '}
           <strong>{formatoMonto(solicitud.montoAprobable)}</strong> (RN-04).
         </p>
       )}
+      {/* Si RRHH la rechazó, se muestra el motivo. */}
       {solicitud.motivoRechazo && (
         <p className="aviso" role="note">
           <strong>Motivo del rechazo:</strong> {solicitud.motivoRechazo}
@@ -195,6 +219,7 @@ export function DetalleSolicitud() {
         </p>
       )}
 
+      {/* Solo el dueño en BORRADOR edita los soportes; descargan el dueño y RRHH. */}
       <Soportes
         solicitud={solicitud}
         puedeEditar={esDueno && solicitud.estado === 'BORRADOR'}
@@ -203,6 +228,7 @@ export function DetalleSolicitud() {
         ejecutar={ejecutar}
       />
 
+      {/* BORRADOR: el dueño puede actualizar el monto, enviarla o descartarla. */}
       {esDueno && solicitud.estado === 'BORRADOR' && (
         <AccionesBorrador
           solicitud={solicitud}
@@ -211,6 +237,7 @@ export function DetalleSolicitud() {
           ejecutar={ejecutar}
         />
       )}
+      {/* EN_REVISION: el dueño todavía puede cancelarla mientras RRHH no decida. */}
       {esDueno && solicitud.estado === 'EN_REVISION' && (
         <Bloque titulo="Cancelar">
           <p>Mientras RRHH no decida, puedes cancelar la solicitud y liberar tu saldo.</p>
@@ -224,10 +251,12 @@ export function DetalleSolicitud() {
           </button>
         </Bloque>
       )}
+      {/* EN_REVISION: RRHH aprueba (elige canal de pago) o rechaza (con motivo). */}
       {usuario.rol === 'ADMIN_RRHH' && solicitud.estado === 'EN_REVISION' && (
         <DecisionRrhh solicitud={solicitud} ocupado={ocupado} ejecutar={ejecutar} />
       )}
 
+      {/* Una vez aprobada existe la instrucción de pago; Tesorería la confirma desde aquí. */}
       {solicitud.instruccionPago && (
         <InstruccionPago
           solicitud={solicitud}
@@ -250,8 +279,10 @@ function VolverASolicitudes() {
   );
 }
 
+/** Firma de `ejecutar`: corre la acción, controla `ocupado`/errores y refresca la solicitud. Se pasa a los bloques hijos. */
 type Ejecutar = (accion: () => Promise<Detalle | void>, exito?: string) => Promise<void>;
 
+/** Sección con título (y `aria-label`) que agrupa cada parte del detalle. */
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="bloque" aria-label={titulo}>
@@ -261,6 +292,7 @@ function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
+/** Lista de soportes con descargar y quitar; el formulario de adjuntar solo aparece si `puedeEditar`. */
 function Soportes({
   solicitud,
   puedeEditar,
@@ -274,10 +306,12 @@ function Soportes({
   ocupado: boolean;
   ejecutar: Ejecutar;
 }) {
+  // Tipo de soporte elegido, archivo seleccionado y error de validación del archivo (antes de subir).
   const [tipo, setTipo] = useState<TipoSoporte>('PRESUPUESTO');
   const [archivo, setArchivo] = useState<File | null>(null);
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
 
+  // La descarga pasa por `descargarSoporte` (con el token) y se simula un clic en un enlace temporal.
   async function descargar(s: Soporte) {
     const blob = await descargarSoporte(solicitud.id, s.id);
     const url = URL.createObjectURL(blob);
@@ -288,6 +322,7 @@ function Soportes({
     URL.revokeObjectURL(url);
   }
 
+  // Valida el tamaño en el navegador antes de subir; la API vuelve a validar tipo y tamaño.
   function subir(e: FormEvent) {
     e.preventDefault();
     if (!archivo) return;
@@ -314,6 +349,7 @@ function Soportes({
                 <strong>{ETIQUETA_SOPORTE[s.tipo]}</strong> · {s.nombreArchivo} ·{' '}
                 {formatoTamano(s.tamanoBytes)}
               </span>
+              {/* Descargar: dueño y RRHH. Quitar: solo el dueño en BORRADOR. */}
               <span className="acciones">
                 {puedeDescargar && (
                   <button
@@ -378,6 +414,7 @@ function Soportes({
   );
 }
 
+/** Acciones del borrador del dueño: cambiar el monto, enviar a RRHH o descartar (cancelar). */
 function AccionesBorrador({
   solicitud,
   ocupado,
@@ -389,9 +426,12 @@ function AccionesBorrador({
   alEditar: (v: VistaPrevia) => void;
   ejecutar: Ejecutar;
 }) {
+  // El monto se muestra con coma decimal, como lo escribiría una persona.
   const [monto, setMonto] = useState(solicitud.montoSolicitado.replace('.', ','));
   const [errorMonto, setErrorMonto] = useState<string | null>(null);
 
+  // Al editar el monto la API devuelve la vista previa recalculada; se avisa al padre (`alEditar`)
+  // y se arma la solicitud actualizada conservando soportes e instrucción, que esa respuesta no trae.
   function guardar(e: FormEvent) {
     e.preventDefault();
     const montoApi = normalizarMonto(monto);
@@ -456,6 +496,7 @@ function AccionesBorrador({
   );
 }
 
+/** Decisión de RRHH sobre una solicitud EN_REVISION: aprobar eligiendo el canal de pago o rechazar con motivo. */
 function DecisionRrhh({
   solicitud,
   ocupado,
@@ -465,6 +506,7 @@ function DecisionRrhh({
   ocupado: boolean;
   ejecutar: Ejecutar;
 }) {
+  // Canal de pago elegido (por defecto contabilidad) y motivo escrito para el rechazo.
   const [canal, setCanal] = useState<CanalPago>('CONTABILIDAD');
   const [motivo, setMotivo] = useState('');
 
@@ -522,6 +564,7 @@ function DecisionRrhh({
   );
 }
 
+/** Instrucción de pago de una solicitud aprobada. Tesorería, en PAGO_INSTRUIDO, registra el pago o una incidencia. */
 function InstruccionPago({
   solicitud,
   usuario,
@@ -533,10 +576,13 @@ function InstruccionPago({
   ocupado: boolean;
   ejecutar: Ejecutar;
 }) {
+  // Este componente solo se muestra cuando hay instrucción de pago, por eso se afirma que existe.
   const instruccion = solicitud.instruccionPago!;
+  // Datos del pago (referencia y fecha, que por defecto es hoy en Caracas) o de la incidencia.
   const [referencia, setReferencia] = useState('');
   const [fecha, setFecha] = useState(hoy());
   const [incidencia, setIncidencia] = useState('');
+  // Solo Tesorería, y solo mientras el pago está instruido (aún sin confirmar).
   const puedeConfirmar = usuario.rol === 'TESORERIA' && solicitud.estado === 'PAGO_INSTRUIDO';
 
   return (
@@ -548,6 +594,7 @@ function InstruccionPago({
         <dd>{ETIQUETA_CANAL[instruccion.canal]}</dd>
         <dt>Emitida</dt>
         <dd>{formatoFecha(instruccion.fechaEmision)}</dd>
+        {/* Ya pagada: se muestran la referencia y la fecha del pago. */}
         {instruccion.referenciaPago && (
           <>
             <dt>Referencia</dt>
@@ -556,6 +603,7 @@ function InstruccionPago({
             <dd>{formatoFecha(instruccion.fechaConfirmacion)}</dd>
           </>
         )}
+        {/* Si Tesorería no pudo pagar, queda registrada la incidencia. */}
         {instruccion.incidencia && (
           <>
             <dt>Incidencia</dt>
@@ -564,6 +612,7 @@ function InstruccionPago({
         )}
       </dl>
 
+      {/* Dos formularios: confirmar el pago (referencia y fecha, no futura) o registrar una incidencia. */}
       {puedeConfirmar && (
         <>
           <form

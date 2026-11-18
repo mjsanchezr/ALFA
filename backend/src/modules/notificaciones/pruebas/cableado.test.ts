@@ -1,3 +1,8 @@
+/**
+ * Suite de cableado de CU-04: comprueba que la aplicación registra el servicio real de
+ * notificaciones (no el mock), que la bandeja y el dashboard exigen sesión y rol, y que los
+ * reportes de la iteración 2 siguen respondiendo 501.
+ */
 import request from 'supertest';
 import { crearApp } from '../../../app';
 import { crearDependencias } from '../../../dependencias';

@@ -1,3 +1,8 @@
+/**
+ * Suite de integración del worker de correos (`procesarCorreo`) contra PostgreSQL real:
+ * verifica estado de envío, contador de intentos, restricción CHECK (0..3) y que solo se
+ * toquen filas del canal CORREO. Complementa a `correos.test.ts`, que usa una base falsa.
+ */
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { TrabajoCorreo } from '../contrato';
@@ -10,6 +15,7 @@ import {
   type BdTemporal,
 } from '../../../../tests/ayudantes-bd';
 
+/** Columnas de `notificacion` que miran las pruebas tras procesar un correo. */
 interface Fila {
   estado_envio: string;
   intentos: number;
@@ -35,6 +41,7 @@ describirConBd('CU-04: worker de correos contra PostgreSQL', () => {
     await bd?.cerrar();
   });
 
+  /** Crea una fila de `notificacion` pendiente en el canal indicado y devuelve su id. */
   async function insertarAviso(canal: 'CORREO' | 'APP', titulo = 'Solicitud aprobada') {
     const { rows } = await pool.query<{ id: string }>(
       `INSERT INTO notificacion (empresa_id, usuario_id, evento, canal, titulo, mensaje)
@@ -44,6 +51,7 @@ describirConBd('CU-04: worker de correos contra PostgreSQL', () => {
     return rows[0].id;
   }
 
+  /** Lee el estado actual de un aviso; `tiene_fecha_envio` indica si ya se registró el envío. */
   async function leer(id: string): Promise<Fila> {
     const { rows } = await pool.query<Fila>(
       `SELECT estado_envio, intentos, fecha_envio IS NOT NULL AS tiene_fecha_envio, leida, titulo
@@ -53,6 +61,7 @@ describirConBd('CU-04: worker de correos contra PostgreSQL', () => {
     return rows[0];
   }
 
+  /** Trabajo de cola con datos fijos para la notificación indicada. */
   const trabajoDe = (notificacionId: string): TrabajoCorreo => ({
     notificacionId,
     para: 'ana@empresa.demo',
@@ -61,6 +70,7 @@ describirConBd('CU-04: worker de correos contra PostgreSQL', () => {
     evento: 'solicitud_aprobada',
   });
 
+  /** Transporte SMTP falso: falla las primeras `fallos` veces y después anota los destinatarios. */
   function transporte(fallos: number) {
     const enviados: string[] = [];
     let n = 0;

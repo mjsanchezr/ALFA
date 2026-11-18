@@ -1,7 +1,9 @@
+// Pruebas del hook useLatido con temporizadores falsos: late solo con la pestaña visible y se limpia al desmontar.
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLatido } from '../hooks/useLatido';
 
+/** Simula que la pestaña del navegador está oculta o visible (document.visibilityState). */
 function ocultarPestana(oculta: boolean) {
   Object.defineProperty(document, 'visibilityState', {
     configurable: true,
@@ -11,6 +13,7 @@ function ocultarPestana(oculta: boolean) {
 
 describe('useLatido (actualización en tiempo real)', () => {
   beforeEach(() => {
+    // Reloj falso: permite avanzar el tiempo sin esperar de verdad.
     vi.useFakeTimers();
     ocultarPestana(false);
   });

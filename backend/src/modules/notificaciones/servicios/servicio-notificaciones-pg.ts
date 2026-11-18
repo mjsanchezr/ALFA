@@ -1,3 +1,9 @@
+/**
+ * Notificaciones internas y por correo generadas por los eventos de las solicitudes (CU-04).
+ * Capa de servicios con sus consultas SQL. Se suscribe al bus de eventos; por cada evento
+ * decide a quién avisar (reglas de la empresa), redacta el texto y crea el aviso de bandeja y
+ * el correo en cola. El envío del correo lo hace después el worker (`procesador-correos.ts`).
+ */
 import {
   CANALES_NOTIFICACION,
   DESTINATARIOS_POR_DEFECTO,
@@ -59,6 +65,7 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
     private readonly encolador?: EncoladorCorreos,
   ) {}
 
+  /** Suscribe un manejador por cada evento de dominio; un error al procesar se registra y no se propaga. */
   registrarSuscriptores(bus: BusDeEventos): void {
     for (const tipo of EVENTOS_DOMINIO) {
       bus.suscribir(tipo, async (evento) => {
@@ -74,6 +81,7 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
     }
   }
 
+  /** Atiende un evento: carga empresa, solicitud y empleado, resuelve destinatarios y les crea los avisos. */
   private async procesar(e: EventoSolicitud): Promise<void> {
     const { empresas, solicitudes, empleados } = this.deps();
 
@@ -82,6 +90,7 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
       registrar(`la empresa ${e.empresaId} del evento ${e.evento} no existe; no se avisa a nadie`);
       return;
     }
+    // Solicitud y empleado solo enriquecen el texto: si CU-01 no responde, el aviso sale igual sin esos datos.
     const solicitud = await conDegradacion('la solicitud', () =>
       solicitudes.obtenerSolicitud(e.empresaId, e.solicitudId),
     );
@@ -100,6 +109,7 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
     const { empresas } = this.deps();
     const reglas = await empresas.listarReglas(e.empresaId, e.evento);
 
+    // Qué canales (APP, CORREO) le tocan a cada rol según las reglas de la empresa.
     const canalesPorDestinatario = new Map<Destinatario, Set<CanalNotificacion>>();
     if (reglas.length > 0) {
       for (const r of reglas) {
@@ -114,6 +124,7 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
       }
     }
 
+    // Se agrupa por usuario: quien tenga varios roles recibe un solo aviso por canal.
     const receptores = new Map<string, Receptor>();
     for (const [destinatario, canales] of canalesPorDestinatario) {
       let usuarios: Usuario[] = [];
@@ -129,6 +140,7 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
         registrar(`no se pudo resolver a ${destinatario} para ${e.evento}`, err);
         continue;
       }
+      // Solo los usuarios activos reciben avisos.
       for (const usuario of usuarios.filter((u) => u.activo)) {
         const existente = receptores.get(usuario.id);
         if (!existente) {
@@ -188,6 +200,8 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
     titulo: string,
     mensaje: string,
   ): Promise<string | null> {
+    // El INSERT ... SELECT ... WHERE NOT EXISTS evita duplicados: devuelve el id nuevo, o nada si ya había uno igual.
+    // Los avisos de bandeja (APP) nacen ENVIADO; los de correo nacen PENDIENTE hasta que el worker los envíe.
     const { rows } = await this.db.query<{ id: string }>(
       `INSERT INTO notificacion
          (empresa_id, usuario_id, solicitud_id, evento, canal, titulo, mensaje, estado_envio, fecha_envio)

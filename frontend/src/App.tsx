@@ -1,3 +1,4 @@
+// Tabla de rutas de la aplicación: qué pantalla se muestra en cada dirección y con qué marco (layout).
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './shared/componentes/Layout';
 import { LayoutAcceso } from './shared/componentes/LayoutAcceso';
@@ -30,6 +31,12 @@ function SoloSinSesion({ children }: { children: React.ReactNode }) {
   return usuario ? <Navigate to={inicioDeRol(usuario.rol)} replace /> : children;
 }
 
+/**
+ * Rutas de ALFA, en tres grupos:
+ * 1. Públicas (LayoutAcceso): ingresar, recuperar/restablecer la clave y consentimiento de datos.
+ * 2. Protegidas (RutaProtegida + Layout): requieren sesión; cada rol llega a las suyas desde el menú.
+ * 3. Cualquier otra dirección: página 404.
+ */
 export function App() {
   return (
     <Routes>
@@ -53,6 +60,7 @@ export function App() {
           </RutaProtegida>
         }
       >
+        {/* La raíz "/" solo redirige a la pantalla principal del rol. */}
         <Route index element={<InicioSegunRol />} />
         <Route path="solicitudes" element={<Solicitudes />} />
         <Route path="solicitudes/nueva" element={<NuevaSolicitud />} />

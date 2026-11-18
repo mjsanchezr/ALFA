@@ -1,3 +1,9 @@
+/**
+ * Pantalla de gestión de empleados del rol ADMIN_RRHH (CU-03): tabla paginada con búsqueda, filtro
+ * por estado y las acciones de registrar, editar, ver saldo y desactivar. La muestra `Empleados.tsx`.
+ * Llama a `GET /empleados` y `DELETE /empleados/:id` (desactivar); el alta y la edición están en
+ * `FormularioEmpleado.tsx`.
+ */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Pencil, UserX, Wallet } from 'lucide-react';
 import type { Empleado, Paginado } from '@alfa/shared';
@@ -12,8 +18,10 @@ import '../../solicitudes/solicitudes.css';
 import '../empleados.css';
 import { useLatido } from '../../../shared/hooks/useLatido';
 
+/** Filtro de estado de la tabla (cada valor es una pestaña). */
 type Estado = 'ACTIVOS' | 'INACTIVOS' | 'TODOS';
 
+/** Pestañas de estado; `activo` es lo que se envía a la API (sin valor trae todos). */
 const ESTADOS: { clave: Estado; etiqueta: string; activo?: boolean }[] = [
   { clave: 'ACTIVOS', etiqueta: 'Activos', activo: true },
   { clave: 'INACTIVOS', etiqueta: 'Inactivos', activo: false },
@@ -27,6 +35,7 @@ type Panel =
   | { tipo: 'saldo'; empleado: Empleado }
   | { tipo: 'desactivar'; empleado: Empleado };
 
+/** Respuesta de la API (o su error) junto con la consulta a la que corresponde. */
 interface Resultado {
   /** La consulta a la que responde: mientras no sea la vigente, se está cargando. */
   consulta: unknown;
@@ -34,6 +43,7 @@ interface Resultado {
   error?: string;
 }
 
+/** Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión. */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
@@ -47,6 +57,7 @@ function mensajeVacio(f: { buscar: string; area: string; estado: Estado }): stri
 
 /** Panel con el saldo de un empleado (RRHH). El foco va al título al abrirlo. */
 function PanelSaldo({ empleado, onCerrar }: { empleado: Empleado; onCerrar: () => void }) {
+  // Referencia al título: se le da el foco al abrir el panel (`tabIndex={-1}` lo hace enfocable por código).
   const titulo = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     titulo.current?.focus();
@@ -78,6 +89,7 @@ function PanelDesactivar({
   onConfirmar: () => void;
   onCancelar: () => void;
 }) {
+  // Referencia al botón Cancelar, que recibe el foco: la opción segura.
   const cancelar = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     cancelar.current?.focus();
@@ -119,21 +131,31 @@ function PanelDesactivar({
 export function GestionEmpleados() {
   // Lo que hay escrito en los campos de búsqueda; se aplica al enviar el formulario.
   const [escrito, setEscrito] = useState({ buscar: '', area: '' });
+  // Filtros ya aplicados a la tabla (el texto escrito pasa aquí al buscar). La página vuelve a 1 al cambiar cualquier filtro.
   const [filtros, setFiltros] = useState({
     buscar: '',
     area: '',
     estado: 'ACTIVOS' as Estado,
     pagina: 1,
   });
+  // Contador que se incrementa para forzar una nueva consulta tras guardar o desactivar.
   const [recarga, setRecarga] = useState(0);
+  // Identidad estable de la consulta: permite saber si la respuesta guardada corresponde a la consulta vigente.
   const consulta = useMemo(() => ({ ...filtros, recarga }), [filtros, recarga]);
+  // Última respuesta recibida y a qué consulta responde.
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  // `latido` repite la consulta cada cierto tiempo para que la lista se mantenga al día.
   const latido = useLatido();
+  // Qué panel está abierto sobre la tabla (solo uno a la vez) o ninguno.
   const [panel, setPanel] = useState<Panel | null>(null);
+  // Mientras se desactiva, se bloquean los botones del panel.
   const [procesando, setProcesando] = useState(false);
+  // Mensaje de éxito y mensaje de error de las acciones (guardar, desactivar), no de la carga de la lista.
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
+  // Consulta la lista cuando cambian los filtros, la página, la recarga o el latido. `vigente` evita
+  // aplicar la respuesta de una consulta vieja si ya cambió el filtro o se salió de la pantalla.
   useEffect(() => {
     let vigente = true;
     listarEmpleados({
@@ -153,10 +175,12 @@ export function GestionEmpleados() {
     };
   }, [consulta, latido]);
 
+  // Se está cargando mientras la respuesta guardada no sea de la consulta vigente.
   const cargando = resultado?.consulta !== consulta;
   const datos = resultado?.datos;
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / datos.tamanoPagina)) : 1;
 
+  /** Aplica lo escrito en los campos de búsqueda y vuelve a la primera página. */
   function buscar(e: FormEvent) {
     e.preventDefault();
     setFiltros((f) => ({
@@ -167,6 +191,7 @@ export function GestionEmpleados() {
     }));
   }
 
+  /** Tras guardar (alta o edición): cierra el panel, avisa del resultado y recarga la lista. */
   function guardado(e: Empleado, recalculado: boolean, edicion: boolean) {
     setPanel(null);
     setErrorAccion(null);
@@ -180,6 +205,7 @@ export function GestionEmpleados() {
     setRecarga((n) => n + 1);
   }
 
+  /** `DELETE /empleados/:id`: desactiva (no borra) al empleado y actualiza la lista. */
   async function desactivar(empleado: Empleado) {
     setProcesando(true);
     setErrorAccion(null);
@@ -208,6 +234,7 @@ export function GestionEmpleados() {
           <span className="etiqueta">CU-03</span>
           <h1>Empleados</h1>
         </div>
+        {/* Mientras el formulario de alta está abierto, el botón para abrirlo se oculta. */}
         {panel?.tipo !== 'alta' && (
           <button
             type="button"
@@ -223,6 +250,7 @@ export function GestionEmpleados() {
         )}
       </div>
 
+      {/* Errores y avisos de las acciones; `role` hace que el lector de pantalla los anuncie. */}
       {errorAccion && (
         <p className="mensaje-error" role="alert">
           {errorAccion}
@@ -234,6 +262,7 @@ export function GestionEmpleados() {
         </p>
       )}
 
+      {/* Un solo panel a la vez. `key` con el id fuerza a reiniciar el estado del panel al cambiar de empleado. */}
       {panel?.tipo === 'alta' && (
         <FormularioEmpleado
           onGuardado={(e, recalculado) => guardado(e, recalculado, false)}
@@ -265,6 +294,7 @@ export function GestionEmpleados() {
         />
       )}
 
+      {/* Búsqueda por cédula, nombre o área: se aplica al enviar (botón o Enter), no en cada tecla. */}
       <form className="filtros" role="search" aria-label="Buscar empleados" onSubmit={buscar}>
         <label>
           Buscar por cédula o nombre
@@ -288,6 +318,7 @@ export function GestionEmpleados() {
         </button>
       </form>
 
+      {/* Filtro por estado; `aria-pressed` indica la pestaña activa. */}
       <ul className="pestanas" aria-label="Filtrar por estado">
         {ESTADOS.map((e) => (
           <li key={e.clave}>
@@ -307,6 +338,7 @@ export function GestionEmpleados() {
           {resultado.error}
         </p>
       )}
+      {/* Solo se muestra "Cargando" la primera vez; después la tabla queda visible y `aria-busy` avisa de la recarga. */}
       {cargando && !datos && (
         <p role="status" className="estado-carga">
           Cargando empleados…
@@ -319,6 +351,7 @@ export function GestionEmpleados() {
           ) : (
             <div className="tabla-contenedor">
               <table className="tabla tabla-empleados">
+                {/* Título de la tabla visible solo para lectores de pantalla. */}
                 <caption className="solo-lectores">
                   Empleados de la empresa ({datos.total} en total)
                 </caption>
@@ -337,6 +370,7 @@ export function GestionEmpleados() {
                 <tbody>
                   {datos.datos.map((e) => (
                     <tr key={e.id}>
+                      {/* `data-etiqueta` es el rótulo que el CSS muestra en cada celda cuando la tabla pasa a tarjetas en pantallas angostas. */}
                       <td data-etiqueta="Cédula">{e.cedula}</td>
                       <td data-etiqueta="Nombre">{e.nombre}</td>
                       <td data-etiqueta="Área">{e.area}</td>
@@ -359,6 +393,7 @@ export function GestionEmpleados() {
                           <Wallet size={16} aria-hidden="true" />
                           <span className="texto-accion">Ver saldo</span>
                         </button>
+                        {/* Un empleado inactivo no se puede editar ni desactivar de nuevo; solo consultar su saldo. */}
                         {e.activo && (
                           <>
                             <button
@@ -399,6 +434,7 @@ export function GestionEmpleados() {
             </div>
           )}
 
+          {/* La paginación solo aparece si hay más de una página. */}
           {totalPaginas > 1 && (
             <nav className="paginacion" aria-label="Páginas">
               <button

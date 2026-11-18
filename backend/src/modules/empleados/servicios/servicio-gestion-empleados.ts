@@ -1,3 +1,10 @@
+/**
+ * Capa de servicios de CU-03: reglas de negocio de la gestión de empleados (listar, consultar,
+ * registrar, modificar y desactivar), con aislamiento por empresa y control de quién puede ver a
+ * quién. Las rutas lo llaman con el usuario autenticado. Usa la capa de datos para el SQL y la de
+ * dominio para el cálculo del saldo.
+ */
+
 import type { Empleado, Paginado, TipoDeAnticipo } from '@alfa/shared';
 import { enTransaccion } from '../../../shared/db/transaccion';
 import { accesoDenegado, ErrorHttp, noEncontrado } from '../../../shared/http/errores';
@@ -28,6 +35,7 @@ export interface EmpleadoNuevo {
 export type EmpleadoCambios = Partial<Omit<EmpleadoNuevo, 'cedula'>>;
 type CampoEditable = keyof EmpleadoCambios;
 
+/** Campos que se comparan para saber si una modificación realmente cambia algo. */
 const CAMPOS_EDITABLES: CampoEditable[] = [
   'nombre',
   'area',
@@ -109,6 +117,7 @@ export class ServicioGestionEmpleados {
     filtros: FiltrosEmpleados,
     p: Paginacion & { offset: number },
   ): Promise<Paginado<Empleado>> {
+    // El WHERE siempre parte de la empresa del usuario (RN-13); cada filtro agrega un parámetro numerado.
     const condiciones = ['empresa_id = $1'];
     const params: unknown[] = [empresaDelUsuario(usuario)];
     if (filtros.buscar) {
@@ -160,6 +169,7 @@ export class ServicioGestionEmpleados {
       'SELECT id, empresa_id FROM empleado WHERE id = $1',
       [empleadoId],
     );
+    // Se busca solo por id para distinguir "no existe" (404) de "es de otra empresa" (403).
     const empleado = rows[0];
     if (!empleado) throw noEncontrado('Empleado no encontrado');
     if (empleado.empresa_id !== empresaDelUsuario(usuario)) throw accesoDenegado();
@@ -172,6 +182,7 @@ export class ServicioGestionEmpleados {
   /** RRHH consulta a cualquiera de su empresa; el empleado, solo a sí mismo (RF-EML-04). */
   async obtener(usuario: UsuarioAutenticado, empleadoId: string): Promise<Empleado> {
     const empleado = await this.cargarEmpleadoAutorizado(usuario, empleadoId);
+    // Doble filtro por id y empresa, aunque la autorización ya se verificó.
     const { rows } = await this.ctx.db.query<FilaEmpleado>(
       `SELECT ${COLUMNAS_EMPLEADO} FROM empleado WHERE id = $1 AND empresa_id = $2`,
       [empleado.id, empresaDelUsuario(usuario)],
@@ -192,6 +203,7 @@ export class ServicioGestionEmpleados {
     const tipos = await this.tiposConSaldo(empresaId);
     const hoy = hoyEnCaracas(this.ahora());
 
+    // Todo el alta va en una transacción: empleado, saldos y auditoría se guardan juntos o ninguno.
     return enTransaccion(this.ctx.db, async (c) => {
       const { rows } = await c
         .query<FilaEmpleado>(
@@ -208,6 +220,7 @@ export class ServicioGestionEmpleados {
           ],
         )
         .catch(traducirCedulaDuplicada);
+      // Un saldo por cada tipo de anticipo activo con saldo, para que CU-01 pueda usarlo desde el primer día.
       const empleado = aEmpleado(rows[0]);
 
       // Empleado nuevo: nada pagado ni comprometido todavía (los montos van en "0.00").
@@ -248,6 +261,7 @@ export class ServicioGestionEmpleados {
     const autorizado = await this.cargarEmpleadoAutorizado(usuario, empleadoId);
     // Lo que piden otros módulos (tipos de CU-02, montos de CU-01) se consulta antes de abrir la
     // transacción, igual que en el alta.
+    // Solo un cambio de salario o de fecha de ingreso altera el saldo.
     const tocaElSaldo = cambios.salarioIntegral !== undefined || cambios.fechaIngreso !== undefined;
     const montos = tocaElSaldo ? await this.montosPorTipo(empresaId, autorizado.id) : [];
     const hoy = hoyEnCaracas(this.ahora());
@@ -270,9 +284,11 @@ export class ServicioGestionEmpleados {
         );
       }
 
+      // Sin cambios reales no se escribe ni se audita nada.
       const campos = camposModificados(antes, cambios);
       if (campos.length === 0) return antes;
 
+      // COALESCE conserva el valor actual cuando el campo no viene en la petición (null).
       const actualizado = await c.query<FilaEmpleado>(
         `UPDATE empleado SET
            nombre = COALESCE($3, nombre),
@@ -294,6 +310,7 @@ export class ServicioGestionEmpleados {
       );
       const empleado = aEmpleado(actualizado.rows[0]);
 
+      // Recalcula con lo pagado y comprometido leídos de CU-01 antes de abrir la transacción.
       const recalcula = campos.includes('salarioIntegral') || campos.includes('fechaIngreso');
       if (recalcula) {
         for (const { tipo, montos: m } of montos) {
@@ -336,6 +353,7 @@ export class ServicioGestionEmpleados {
         `UPDATE empleado SET activo = FALSE WHERE id = $1 AND empresa_id = $2 AND activo`,
         [empleado.id, empresaId],
       );
+      // Ya estaba inactivo: no hay nada que cambiar ni que auditar (operación idempotente).
       if (rowCount === 0) return;
       await this.ctx.deps.empresas.registrarAuditoria({
         empresaId,

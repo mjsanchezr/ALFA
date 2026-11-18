@@ -1,3 +1,8 @@
+/**
+ * Suite del contrato OpenAPI (docs/api/openapi.yaml): que describa los endpoints esperados,
+ * que cada operación tenga un operationId único y que el backend implemente cada operación
+ * declarada (ninguna responde "ruta inexistente").
+ */
 import fs from 'node:fs';
 import request from 'supertest';
 import YAML from 'yaml';

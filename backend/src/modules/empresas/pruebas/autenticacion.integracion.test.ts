@@ -1,3 +1,5 @@
+// Pruebas de integración (PostgreSQL temporal) de la autenticación: login, bloqueo de cuentas
+// inactivas, recuperación y restablecimiento de la clave, y revocación del token.
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { env } from '../../../../tests/ayudantes';

@@ -13,17 +13,23 @@ import { env } from './ayudantes';
  * Ayudantes de las pruebas de integración de CU-02: una base temporal migrada,
  * datos mínimos y una app que usa esa base y un correo falso.
  */
+/** Conexión al servidor PostgreSQL desde el que se crean las bases temporales (variable DATABASE_URL). */
 export const URL_BASE = process.env.DATABASE_URL;
+/** `describe` que se omite (skip) si no hay DATABASE_URL, para que la suite no falle sin PostgreSQL. */
 export const describirConBd = URL_BASE ? describe : describe.skip;
 
+/** Contraseña común de todos los usuarios de prueba. */
 export const CLAVE = 'Alfa2026!';
+// Hash bcrypt con pocas rondas (4) para que crear usuarios sea rápido en las pruebas.
 const HASH = bcrypt.hashSync(CLAVE, 4);
 
+/** Base de datos temporal ya migrada: `pool` para consultar y `cerrar` para borrarla al terminar. */
 export interface BdTemporal {
   pool: Pool;
   cerrar(): Promise<void>;
 }
 
+/** Crea una base con nombre único, le aplica las migraciones y devuelve un pool conectado a ella. */
 export async function crearBdTemporal(): Promise<BdTemporal> {
   const nombre = `alfa_cu02_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
   const admin = new Client({ connectionString: URL_BASE });
@@ -66,6 +72,7 @@ export function correoFalso() {
   };
 }
 
+/** App completa de CU-02 (empresas) sobre la base temporal, con correo falso en lugar de SMTP. */
 export function appCu02(
   pool: Pool,
   correo = correoFalso(),
@@ -74,9 +81,11 @@ export function appCu02(
   return { app: crearApp(env, deps, { db: pool, correo: correo.enviador }), correo, deps };
 }
 
+/** RIF con formato válido y número aleatorio, para no chocar con el UNIQUE de `empresa.rif`. */
 const rifAleatorio = () =>
   `J-${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}-${Math.floor(Math.random() * 10)}`;
 
+/** Inserta una empresa de prueba y devuelve su id. */
 export async function insertarEmpresa(
   pool: Pool,
   perfil: PerfilEmpresa = 'GRANDE',
@@ -89,6 +98,7 @@ export async function insertarEmpresa(
   return rows[0].id;
 }
 
+/** Inserta un empleado de prueba (salario integral 400) y devuelve su id. */
 export async function insertarEmpleado(pool: Pool, empresaId: string): Promise<string> {
   const { rows } = await pool.query<{ id: string }>(
     `INSERT INTO empleado (empresa_id, cedula, nombre, area, cargo, salario_integral, fecha_ingreso)
@@ -98,6 +108,7 @@ export async function insertarEmpleado(pool: Pool, empresaId: string): Promise<s
   return rows[0].id;
 }
 
+/** Usuario insertado en la base de pruebas, con lo necesario para firmar su token. */
 export interface UsuarioPrueba {
   id: string;
   email: string;
@@ -106,6 +117,7 @@ export interface UsuarioPrueba {
   empleadoId: string | null;
 }
 
+/** Inserta un usuario del rol dado; los EMPLEADO reciben un empleado propio y ADMIN_PLATAFORMA no tiene empresa. */
 export async function insertarUsuario(
   pool: Pool,
   rol: Rol,
@@ -130,6 +142,7 @@ export async function insertarUsuario(
   return { id: rows[0].id, email, rol, empresaId, empleadoId };
 }
 
+/** Token de sesión válido para el usuario, firmado con el secreto de pruebas. */
 export const tokenDe = (u: UsuarioPrueba) =>
   firmarToken(
     { id: u.id, rol: u.rol, empresaId: u.empresaId, empleadoId: u.empleadoId },
@@ -137,6 +150,7 @@ export const tokenDe = (u: UsuarioPrueba) =>
     env.JWT_EXPIRA_MINUTOS,
   );
 
+/** Acciones registradas en la auditoría por un usuario, en orden de creación. */
 export async function auditoriaDe(pool: Pool, usuarioId: string) {
   const { rows } = await pool.query<{ accion: string; entidad: string; detalle: unknown }>(
     `SELECT accion, entidad, detalle FROM registro_auditoria WHERE usuario_id = $1 ORDER BY id`,

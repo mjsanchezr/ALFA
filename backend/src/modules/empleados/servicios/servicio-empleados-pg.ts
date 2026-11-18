@@ -1,3 +1,8 @@
+/**
+ * Capa de servicios de CU-03: implementa el contrato público (consulta de empleado y saldo) sobre
+ * PostgreSQL. Lo usa CU-01 a través de `deps.empleados` y las rutas para listar saldos.
+ */
+
 import type { Pool } from 'pg';
 import type { Empleado, SaldoDisponible, TipoDeAnticipo } from '@alfa/shared';
 import { type Dependencias } from '../../../dependencias';
@@ -34,8 +39,10 @@ export class ServicioEmpleadosPg implements ServicioEmpleados {
     private readonly ahora: () => Date = () => new Date(),
   ) {}
 
+  /** El empleado de esa empresa o null. Ids que no son UUID no pueden existir y devuelven null. */
   async obtenerEmpleado(empresaId: string, empleadoId: string): Promise<Empleado | null> {
     if (!esUuid(empresaId) || !esUuid(empleadoId)) return null;
+    // Se filtra por empresa además de por id: un empleado de otra empresa no se devuelve (RN-13).
     const { rows } = await this.db.query<FilaEmpleado>(
       `SELECT ${COLUMNAS_EMPLEADO} FROM empleado WHERE id = $1 AND empresa_id = $2`,
       [empleadoId, empresaId],
@@ -61,12 +68,14 @@ export class ServicioEmpleadosPg implements ServicioEmpleados {
         WHERE empresa_id = $1 AND empleado_id = $2 AND tipo_id = $3`,
       [empresaId, empleadoId, tipoId],
     );
+    // Si no hay fila guardada se calcula en este momento (solo para tipos que tienen saldo).
     if (rows[0]) return aSaldo(rows[0]);
     const tipo = await this.deps().empresas.obtenerTipoAnticipo(empresaId, tipoId);
     if (!tipo?.activo || !tieneSaldo(tipo)) return null;
     return this.recalcular(empleado, tipo);
   }
 
+  /** Recalcula el saldo con lo pagado y comprometido actuales; lanza error si el empleado o el tipo no existen. */
   async recalcularSaldo(
     empresaId: string,
     empleadoId: string,
@@ -119,7 +128,12 @@ export class ServicioEmpleadosPg implements ServicioEmpleados {
     });
   }
 
+  /**
+   * Encola tareas por clave: cada una espera a que termine la anterior de la misma clave.
+   * Devuelve el resultado (o error) de la tarea pedida.
+   */
   private enTurno<T>(clave: string, tarea: () => Promise<T>): Promise<T> {
+    // Cola en memoria por clave: la tarea nueva se encadena después de la última pendiente.
     const anterior = turnos.get(clave) ?? Promise.resolve();
     const actual = anterior.then(tarea);
     // Si una tarea falla, la siguiente igual se ejecuta; el error le llega solo a quien la pidió.
@@ -128,6 +142,7 @@ export class ServicioEmpleadosPg implements ServicioEmpleados {
       () => undefined,
     );
     turnos.set(clave, cola);
+    // Se limpia la entrada cuando termina el último turno para que el mapa no crezca sin límite.
     void cola.then(() => {
       if (turnos.get(clave) === cola) turnos.delete(clave);
     });

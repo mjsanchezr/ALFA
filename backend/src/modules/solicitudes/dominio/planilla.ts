@@ -1,3 +1,8 @@
+/**
+ * Capa de dominio: genera en PDF la planilla de la solicitud (RN-07). Funciona solo con los datos
+ * que recibe; no consulta la base de datos. La llama ServicioGestionSolicitudes.enviar.
+ */
+
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { ETIQUETA_CAUSAL, type CausalPrestaciones } from '@alfa/shared';
 
@@ -14,11 +19,14 @@ export interface DatosPlanilla {
   moneda: string;
 }
 
+// Colores de la planilla: azul para títulos y gris para textos secundarios.
 const AZUL = rgb(0.12, 0.31, 0.47);
 const GRIS = rgb(0.35, 0.4, 0.47);
 
+/** Nombre legible de la causal; si no es una conocida, muestra el texto tal cual. */
 const etiquetaCausal = (causal: string) => ETIQUETA_CAUSAL[causal as CausalPrestaciones] ?? causal;
 
+/** "1500.00" -> "1.500,00 VES": puntos para miles y coma para decimales, como se escribe en Venezuela. */
 const formatoMonto = (monto: string, moneda: string) => {
   const [enteros, decimales] = monto.split('.');
   return `${enteros.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decimales} ${moneda}`;
@@ -29,6 +37,7 @@ const formatoMonto = (monto: string, moneda: string) => {
  * Cualquier otro carácter se reemplaza para que la generación nunca falle.
  */
 const WIN_ANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
+/** Cambia por "?" los caracteres que la fuente estándar del PDF no puede dibujar. */
 const imprimible = (texto: string) =>
   [...texto]
     .map((c) => {
@@ -51,6 +60,7 @@ export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
   const normal = await pdf.embedFont(StandardFonts.Helvetica);
   const negrita = await pdf.embedFont(StandardFonts.HelveticaBold);
 
+  // `y` es la posición vertical actual; en PDF el origen está abajo, así que se va restando.
   let y = 790;
   const texto = (t: string, x: number, fuente: PDFFont, tam: number, color = rgb(0, 0, 0)) =>
     pagina.drawText(imprimible(t), { x, y, size: tam, font: fuente, color });
@@ -69,6 +79,7 @@ export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
   texto(`N.º ${d.solicitudId}`, 50, normal, 9, GRIS);
   y -= 30;
 
+  // Dibuja un título con una línea y luego pares etiqueta/valor; los valores largos se parten en renglones.
   const seccion = (titulo: string, filas: [string, string][]) => {
     texto(titulo, 50, negrita, 11, AZUL);
     y -= 6;
@@ -108,6 +119,7 @@ export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
     ['Fecha de envío', d.fecha.toLocaleString('es-VE', { timeZone: 'America/Caracas' })],
   ]);
 
+  // Declaración fija; menciona la garantía de prestaciones (Arts. 142 y 144 LOTTT).
   const declaracion =
     'Declaro que la información suministrada es verdadera y que el anticipo será destinado a la causal ' +
     'indicada, respaldada por el presupuesto adjunto. El monto aprobable se calculó con el saldo ' +
@@ -118,6 +130,7 @@ export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
     y -= 13;
   }
 
+  // Pie de página fijo.
   y = 60;
   linea(pagina, y + 12);
   texto('Documento generado automáticamente por ALFA al enviar la solicitud.', 50, normal, 8, GRIS);
@@ -125,6 +138,7 @@ export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
   return Buffer.from(await pdf.save());
 }
 
+/** Dibuja una línea horizontal gris de margen a margen. */
 function linea(pagina: PDFPage, y: number) {
   pagina.drawLine({ start: { x: 50, y }, end: { x: 545, y }, thickness: 0.5, color: GRIS });
 }

@@ -1,3 +1,9 @@
+/**
+ * Contexto compartido de CU-01 Solicitudes: agrupa las dependencias que reciben las rutas y el
+ * servicio. Lo arma `crearRutasSolicitudes` desde el arranque de la aplicación (inyección de
+ * dependencias manual, sin variables globales).
+ */
+
 import type { Pool } from 'pg';
 import type { Env } from '../../config/env';
 import type { Dependencias } from '../../dependencias';

@@ -1,3 +1,8 @@
+/**
+ * Pantalla principal de solicitudes (CU-01). Cada rol ve su propio título y sus pestañas de estado:
+ * el empleado su historial, RRHH su bandeja, Tesorería los pagos por confirmar y Finanzas el
+ * resumen de la empresa. Consulta `GET /solicitudes` con el filtro de estado y la página.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { EstadoSolicitud, Paginado, Rol, SolicitudDeAnticipo } from '@alfa/shared';
@@ -9,6 +14,7 @@ import '../../empresas/empresas.css';
 import '../solicitudes.css';
 import { useLatido } from '../../../shared/hooks/useLatido';
 
+/** Una pestaña de filtro; sin `estado` muestra todas las solicitudes. */
 interface Pestana {
   etiqueta: string;
   estado?: EstadoSolicitud;
@@ -49,14 +55,21 @@ const VISTAS: Partial<Record<Rol, { titulo: string; pestanas: Pestana[] }>> = {
 /** Pantalla principal de CU-01: historial del empleado o bandeja de cada área. */
 export function Solicitudes() {
   const usuario = useSesion();
+  // Configuración de la pantalla según el rol; un rol sin vista (p. ej. administrador de plataforma) no ve solicitudes.
   const vista = usuario ? VISTAS[usuario.rol] : undefined;
+  // Pestaña activa (índice en `vista.pestanas`) y página actual del listado.
   const [pestana, setPestana] = useState(0);
   const [pagina, setPagina] = useState(1);
+  // Última página recibida de la API y el error de la consulta, si lo hubo.
   const [datos, setDatos] = useState<Paginado<SolicitudDeAnticipo> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // El estado a filtrar sale de la pestaña elegida.
   const estado = vista?.pestanas[pestana]?.estado;
+  // `latido` repite la consulta cada cierto tiempo para que la bandeja se actualice sola.
   const latido = useLatido();
 
+  // Pide el listado cuando cambia la pestaña, la página o el latido. `activo` evita aplicar
+  // la respuesta de una consulta vieja si ya cambió el filtro o se salió de la pantalla.
   useEffect(() => {
     if (!vista) return;
     let activo = true;
@@ -75,6 +88,7 @@ export function Solicitudes() {
     };
   }, [vista, estado, pagina, latido]);
 
+  // Sin sesión se invita a iniciar sesión.
   if (!usuario) {
     return (
       <section className="modulo">
@@ -86,6 +100,7 @@ export function Solicitudes() {
       </section>
     );
   }
+  // Rol sin vista de solicitudes.
   if (!vista) {
     return (
       <section className="modulo">
@@ -95,6 +110,7 @@ export function Solicitudes() {
     );
   }
 
+  // Al menos 1 página, aunque la lista esté vacía.
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / datos.tamanoPagina)) : 1;
 
   return (
@@ -104,6 +120,7 @@ export function Solicitudes() {
           <span className="etiqueta">CU-01</span>
           <h1>{vista.titulo}</h1>
         </div>
+        {/* Solo el empleado crea solicitudes. */}
         {usuario.rol === 'EMPLEADO' && (
           <Link className="boton" to="/solicitudes/nueva">
             Nueva solicitud
@@ -111,6 +128,7 @@ export function Solicitudes() {
         )}
       </div>
 
+      {/* Filtro por estado; `aria-pressed` indica la pestaña activa. Al cambiar de pestaña se vuelve a la página 1. */}
       <ul className="pestanas" aria-label="Filtrar por estado">
         {vista.pestanas.map((p, i) => (
           <li key={p.etiqueta}>
@@ -135,10 +153,12 @@ export function Solicitudes() {
       )}
       {datos && (
         <>
+          {/* Los roles que revisan ven también quién solicitó (columna Empleado). */}
           <ListaSolicitudes
             solicitudes={datos.datos}
             mostrarEmpleado={usuario.rol !== 'EMPLEADO'}
           />
+          {/* La paginación solo aparece si hay más de una página. */}
           {totalPaginas > 1 && (
             <nav className="paginacion" aria-label="Páginas">
               <button

@@ -1,3 +1,4 @@
+// Ruta /notificaciones: bandeja de avisos del usuario (cambios de estado de sus solicitudes) y, arriba, los comunicados de RRHH.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorDeApi } from '../../../shared/api/cliente';
@@ -14,13 +15,16 @@ import '../notificaciones.css';
 import { useLatido } from '../../../shared/hooks/useLatido';
 import { ComunicadosRecibidos } from './ComunicadosRecibidos';
 
+// Cuántos avisos se piden por página a la API.
 const TAMANO_PAGINA = 10;
 
+// Filtros de la bandeja: todos los avisos o solo los no leídos.
 const PESTANAS = [
   { etiqueta: 'Todos', soloSinLeer: false },
   { etiqueta: 'Sin leer', soloSinLeer: true },
 ];
 
+/** Texto para mostrar al usuario: el mensaje de la API o el indicado si no hubo conexión. */
 const mensajeDe = (err: unknown, porDefecto: string) =>
   err instanceof ErrorDeApi ? err.message : porDefecto;
 
@@ -48,19 +52,25 @@ interface Respuesta {
 /** Bandeja de avisos del usuario (CU-04, RF-NOT-05). */
 export function Notificaciones() {
   const usuario = useSesion();
+  // Los avisos son por empresa: ADMIN_PLATAFORMA no pertenece a ninguna, así que no los tiene.
   const aplica = !!usuario && usuario.rol !== 'ADMIN_PLATAFORMA';
+  // pestana: índice del filtro activo; pagina: página mostrada; recarga: cambia al marcar un aviso para volver a consultar.
   const [pestana, setPestana] = useState(0);
   const [pagina, setPagina] = useState(1);
   const [recarga, setRecarga] = useState(0);
+  // Última respuesta de la API junto con la clave (filtro|página|recarga) a la que pertenece.
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
+  // Id del aviso que se está marcando como leído (deshabilita su botón mientras tanto).
   const [marcando, setMarcando] = useState<string | null>(null);
   const [errorAlMarcar, setErrorAlMarcar] = useState<string | null>(null);
 
   const soloSinLeer = PESTANAS[pestana].soloSinLeer;
+  // Con la clave se sabe si la respuesta guardada corresponde al filtro y página actuales.
   const clave = `${soloSinLeer ? 'sin-leer' : 'todos'}|${pagina}|${recarga}`;
   // Los avisos nuevos llegan solos; el latido no cambia la clave, así que no parpadea.
   const latido = useLatido();
 
+  // Pide los avisos cuando cambian la pestaña, la página o el latido. "activo" descarta respuestas de consultas ya reemplazadas.
   useEffect(() => {
     if (!aplica) return;
     let activo = true;
@@ -90,6 +100,7 @@ export function Notificaciones() {
     };
   }, [aplica, pagina, soloSinLeer, clave, latido]);
 
+  /** Marca un aviso como leído: actualiza la pantalla al instante y luego vuelve a consultar la API. */
   async function marcarLeida(id: string) {
     setMarcando(id);
     setErrorAlMarcar(null);
@@ -116,6 +127,7 @@ export function Notificaciones() {
     }
   }
 
+  // Sin sesión o con un rol que no aplica no se muestran avisos.
   if (!usuario) {
     return (
       <section className="modulo">
@@ -138,6 +150,7 @@ export function Notificaciones() {
   }
 
   const datos = respuesta?.datos;
+  // Solo se considera lista la respuesta que coincide con la clave actual; si no, se muestra "Cargando" sin borrar los avisos anteriores.
   const actual = respuesta?.clave === clave ? respuesta : null;
   const cargando = !actual;
   const error = actual?.error;
@@ -159,12 +172,14 @@ export function Notificaciones() {
 
       <ComunicadosRecibidos />
 
+      {/* El enlace al dashboard solo aparece para los roles que pueden verlo (RRHH y Finanzas). */}
       {puedeVerDashboard(usuario.rol) && (
         <p className="enlace-dashboard">
           <Link to="/reportes">Ver dashboard de solicitudes</Link>
         </p>
       )}
 
+      {/* Cambiar de pestaña vuelve a la página 1. */}
       <ul className="pestanas" aria-label="Filtrar avisos">
         {PESTANAS.map((p, i) => (
           <li key={p.etiqueta}>
@@ -226,6 +241,7 @@ export function Notificaciones() {
         </ul>
       )}
 
+      {/* La paginación solo aparece si hay más de una página. */}
       {datos && totalPaginas > 1 && (
         <nav className="paginacion" aria-label="Páginas">
           <button

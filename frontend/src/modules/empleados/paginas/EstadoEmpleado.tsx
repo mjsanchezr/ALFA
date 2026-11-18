@@ -1,3 +1,5 @@
+// Reutiliza las clases `.estado` de solicitudes para que la etiqueta se vea igual en todo ALFA.
+// Se usa en la lista de gestión y en la ficha del empleado.
 import '../../solicitudes/solicitudes.css';
 import '../empleados.css';
 

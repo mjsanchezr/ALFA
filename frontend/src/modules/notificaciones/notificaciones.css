@@ -1,4 +1,6 @@
+/* Estilos de la bandeja de avisos, los comunicados de RRHH y su formulario de gestión. */
 /* Estilos de la bandeja de avisos de CU-04. Usa también los de empresas.css y solicitudes.css. */
+/* Etiqueta redonda con el número de avisos sin leer. */
 .contador-avisos {
   margin: 0;
   padding: 0.2rem 0.75rem;
@@ -8,10 +10,12 @@
   font-weight: 600;
 }
 
+/* Enlace al dashboard, visible solo para RRHH y Finanzas. */
 .enlace-dashboard {
   margin: 0.75rem 0 0;
 }
 
+/* Lista de avisos sin viñetas, uno por tarjeta. */
 .avisos {
   display: grid;
   gap: 0.75rem;
@@ -20,6 +24,7 @@
   list-style: none;
 }
 
+/* Tarjeta de un aviso o comunicado. */
 .aviso {
   padding: 0.75rem 1rem;
   border: 1px solid var(--color-borde);
@@ -27,11 +32,13 @@
   background: var(--color-superficie);
 }
 
+/* Un aviso sin leer se destaca con una franja lateral y fondo azul claro. */
 .aviso-sin-leer {
   border-left: 4px solid var(--azul-600);
   background: var(--azul-50);
 }
 
+/* Título y etiqueta en la misma línea; en pantallas angostas la etiqueta baja. */
 .aviso-cabecera {
   display: flex;
   flex-wrap: wrap;
@@ -40,6 +47,7 @@
   gap: 0.5rem;
 }
 
+/* overflow-wrap evita que un título muy largo desborde la tarjeta. */
 .aviso-titulo {
   margin: 0;
   font-size: 1rem;
@@ -55,6 +63,7 @@
   overflow-wrap: anywhere;
 }
 
+/* Pie de la tarjeta: fecha, enlaces y botones (el botón va a la derecha; en teléfonos pasa a la izquierda). */
 .aviso-pie {
   display: flex;
   flex-wrap: wrap;
@@ -90,6 +99,7 @@
   margin-top: 0.75rem;
 }
 
+/* El campo de mensaje ocupa todo el ancho de la tarjeta al editar un comunicado. */
 .aviso textarea {
   width: 100%;
   font: inherit;

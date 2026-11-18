@@ -1,3 +1,7 @@
+/**
+ * Suite unitaria de `construirMensaje` y `formatearMonto` (UC-04.1): formato de montos
+ * venezolano, texto según destinatario y evento, y degradación cuando faltan datos.
+ */
 import {
   EVENTOS_DOMINIO,
   PERFILES_EMPRESA,

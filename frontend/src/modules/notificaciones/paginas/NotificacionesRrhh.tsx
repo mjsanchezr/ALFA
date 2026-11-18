@@ -1,3 +1,4 @@
+// Ruta /comunicados: el Administrador de RRHH crea, corrige y elimina comunicados para todo el personal de su empresa.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { ComunicadoEnviado } from '@alfa/shared';
@@ -15,10 +16,12 @@ import '../../empresas/empresas.css';
 import '../../empleados/empleados.css';
 import '../notificaciones.css';
 
+/** Texto para mostrar al usuario: el mensaje de la API o el indicado si no hubo conexión. */
 const mensajeDe = (err: unknown, porDefecto: string) =>
   err instanceof ErrorDeApi ? err.message : porDefecto;
 
 /** Formulario de título y mensaje: sirve para crear y para corregir una notificación. */
+// inicial: si viene, el formulario edita ese comunicado; si no, crea uno nuevo (y se vacía al guardar).
 function FormularioComunicado({
   inicial,
   textoBoton,
@@ -32,8 +35,10 @@ function FormularioComunicado({
 }) {
   const [titulo, setTitulo] = useState(inicial?.titulo ?? '');
   const [mensaje, setMensaje] = useState(inicial?.mensaje ?? '');
+  // Evita enviar dos veces mientras la API responde.
   const [guardando, setGuardando] = useState(false);
 
+  // Se recortan los espacios; si onGuardar falla, el padre muestra el error y el formulario conserva lo escrito.
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setGuardando(true);
@@ -89,13 +94,16 @@ function FormularioComunicado({
  */
 export function NotificacionesRrhh() {
   const usuario = useSesion();
+  // Solo ADMIN_RRHH gestiona comunicados; los demás roles ven un aviso con enlace a su bandeja.
   const esRrhh = usuario?.rol === 'ADMIN_RRHH';
   const [enviadas, setEnviadas] = useState<ComunicadoEnviado[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  // editando: id del comunicado en edición; porEliminar: el comunicado pendiente de confirmar. Solo uno de los dos a la vez.
   const [editando, setEditando] = useState<string | null>(null);
   const [porEliminar, setPorEliminar] = useState<ComunicadoEnviado | null>(null);
 
+  // useCallback + esRrhh: otros roles no consultan la API.
   const cargar = useCallback(() => {
     if (!esRrhh) return;
     listarComunicadosEnviados()
@@ -105,9 +113,11 @@ export function NotificacionesRrhh() {
       );
   }, [esRrhh]);
 
+  // Se refresca la lista cada pocos segundos para ver cuántas personas ya leyeron cada comunicado.
   const latido = useLatido();
   useEffect(cargar, [cargar, latido]);
 
+  // Este retorno va después de los hooks (React exige llamarlos siempre en el mismo orden).
   if (!esRrhh) {
     return (
       <section className="modulo">
@@ -121,6 +131,7 @@ export function NotificacionesRrhh() {
     );
   }
 
+  // Tras enviar se informa a cuántas personas llegó (nueva.destinatarios).
   async function crear(datos: { titulo: string; mensaje: string }) {
     setError(null);
     setAviso(null);
@@ -183,6 +194,7 @@ export function NotificacionesRrhh() {
       <h2 className="bloque">Nueva notificación</h2>
       <FormularioComunicado textoBoton="Enviar a todo el personal" onGuardar={crear} />
 
+      {/* Confirmación antes de eliminar: el comunicado dejaría de verse para todo el personal. */}
       {porEliminar && (
         <section
           className="panel panel-confirmacion"
@@ -212,6 +224,7 @@ export function NotificacionesRrhh() {
         <ul className="avisos" aria-label="Notificaciones enviadas">
           {enviadas.map((c) => (
             <li key={c.id} className="aviso">
+              {/* El comunicado en edición se muestra como formulario; los demás, como tarjeta. */}
               {editando === c.id ? (
                 <FormularioComunicado
                   inicial={{ titulo: c.titulo, mensaje: c.mensaje }}

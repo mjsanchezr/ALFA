@@ -14,6 +14,7 @@ import {
 
 /** Issue #24 — Garantía (RN-01), tope (RN-02) y disponible (RN-03) exactos al céntimo. */
 
+// Entrada válida de ejemplo; cada caso cambia solo lo que quiere probar.
 const entrada = (cambios: Partial<EntradaSaldo>): EntradaSaldo => ({
   salarioIntegral: '400.00',
   fechaIngreso: '2023-01-16',

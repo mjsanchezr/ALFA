@@ -1,3 +1,4 @@
+// Contexto compartido de CU-02: lo que `app.ts` entrega a las rutas y servicios de empresas, usuarios y autenticación.
 import type { Pool } from 'pg';
 import type { Env } from '../../config/env';
 import type { Dependencias } from '../../dependencias';

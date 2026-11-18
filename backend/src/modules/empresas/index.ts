@@ -1,3 +1,4 @@
+// Punto de entrada público del módulo CU-02: lo único que otros módulos y `app.ts` pueden importar.
 export * from './contrato';
 export { ServicioEmpresasMock } from './mock';
 export { ServicioEmpresasPg } from './servicios/servicio-empresas-pg';

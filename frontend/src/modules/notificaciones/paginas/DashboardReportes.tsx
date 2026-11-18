@@ -1,3 +1,4 @@
+// Ruta /reportes: dashboard de solicitudes por estado y por tipo. Solo ADMIN_RRHH y FINANZAS (Gerencia en una pyme).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ESTADOS_SOLICITUD, type CodigoTipoAnticipo, type EstadoSolicitud } from '@alfa/shared';
@@ -17,6 +18,7 @@ const ETIQUETA_TIPO: Record<CodigoTipoAnticipo, string> = {
   VIATICOS: 'Viáticos',
 };
 
+/** Si llega un código desconocido se muestra tal cual en lugar de dejar la celda vacía. */
 const etiquetaTipo = (codigo: CodigoTipoAnticipo) => ETIQUETA_TIPO[codigo] ?? codigo;
 
 /** Resultado de la última consulta; `usuarioId` dice de quién es (si la sesión cambia, se vuelve a pedir). */
@@ -29,11 +31,14 @@ interface Respuesta {
 /** Dashboard de solicitudes por estado y tipo para RRHH y Finanzas (CU-04, RF-REP-01). */
 export function DashboardReportes() {
   const usuario = useSesion();
+  // Se usa el id (un texto) y no el objeto usuario como dependencia del efecto, para no repetir la consulta sin necesidad.
   const usuarioId = usuario?.id;
+  // Los demás roles ven un aviso en lugar de las tablas; la API también les negaría el acceso.
   const puedeVer = !!usuario && puedeVerDashboard(usuario.rol);
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
   const latido = useLatido();
 
+  // Pide el dashboard al entrar y cada vez que cambia el latido. "activo" descarta respuestas de consultas ya reemplazadas.
   useEffect(() => {
     if (!puedeVer || !usuarioId) return;
     let activo = true;
@@ -51,6 +56,7 @@ export function DashboardReportes() {
     };
   }, [puedeVer, usuarioId, latido]);
 
+  // Tres casos antes de dibujar: sin sesión, rol sin acceso, o con acceso.
   if (!usuario) {
     return (
       <section className="modulo">
@@ -75,6 +81,7 @@ export function DashboardReportes() {
     );
   }
 
+  // Una respuesta guardada de otro usuario (si se cambió de sesión) se ignora hasta que llegue la nueva.
   const actual = respuesta?.usuarioId === usuario.id ? respuesta : null;
   const datos = actual?.datos;
   const error = actual?.error;
@@ -86,6 +93,7 @@ export function DashboardReportes() {
   });
   // Las cantidades son enteros; los montos no se suman aquí (exactitud al céntimo, RNF-08).
   const total = porEstado.reduce((suma, f) => suma + f.cantidad, 0);
+  // Suma las cantidades de los estados indicados; sirve para las cifras de resumen.
   const cantidadEn = (...estados: EstadoSolicitud[]) =>
     porEstado.filter((f) => estados.includes(f.estado)).reduce((suma, f) => suma + f.cantidad, 0);
   const pagadas = porEstado.find((f) => f.estado === 'PAGADA');
@@ -109,6 +117,7 @@ export function DashboardReportes() {
           {error}
         </p>
       )}
+      {/* Mientras no hay respuesta vigente se muestra el mensaje de carga. */}
       {!actual && <p role="status">Cargando el dashboard…</p>}
 
       {datos && (
