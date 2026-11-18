@@ -56,6 +56,7 @@ describirConBd('CU-03 gestión de empleados (PostgreSQL)', () => {
   // Ayudantes de esta suite
   // ---------------------------------------------------------------------------------------
 
+  // Cédulas consecutivas y únicas para que las altas de una misma empresa no choquen.
   let secuencia = 20_000_000;
   const cedulaNueva = () => `V-${secuencia++}`;
 
@@ -83,6 +84,7 @@ describirConBd('CU-03 gestión de empleados (PostgreSQL)', () => {
     datos: Parameters<typeof crearEmpleado>[2] = {},
   ) => crearEmpleado(pool, empresa.id, datos);
 
+  /** Lee directamente de la base la fila del empleado, sin pasar por la API. */
   async function filaDeEmpleado(id: string) {
     const { rows } = await pool.query<{
       empresa_id: string;
@@ -102,6 +104,7 @@ describirConBd('CU-03 gestión de empleados (PostgreSQL)', () => {
     return rows[0];
   }
 
+  /** Cantidad de empleados de la empresa en la base. */
   const totalDeEmpleados = async (empresaId: string) =>
     Number(
       (
@@ -112,6 +115,7 @@ describirConBd('CU-03 gestión de empleados (PostgreSQL)', () => {
       ).rows[0].n,
     );
 
+  /** Cantidad de filas de la tabla indicada para esa empresa. */
   const contar = async (tabla: 'saldo_disponible' | 'registro_auditoria', empresaId: string) =>
     Number(
       (
@@ -122,6 +126,7 @@ describirConBd('CU-03 gestión de empleados (PostgreSQL)', () => {
       ).rows[0].n,
     );
 
+  /** Registros de auditoría de la entidad empleado, del más antiguo al más reciente. */
   async function auditoriaDelEmpleado(id: string) {
     const { rows } = await pool.query<{
       accion: string;
@@ -964,6 +969,7 @@ describirConBd('CU-03 gestión de empleados (PostgreSQL)', () => {
   // ---------------------------------------------------------------------------------------
 
   describe('PUT /empleados/{id} (modificación)', () => {
+    // Atajo: PUT /empleados/{id} como el usuario dado.
     const modificar = (rrhh: UsuarioPrueba, id: string, cuerpo: object) =>
       ctx.como(rrhh).put(`/empleados/${id}`, cuerpo);
 

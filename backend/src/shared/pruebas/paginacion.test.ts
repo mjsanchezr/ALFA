@@ -1,3 +1,4 @@
+// Pruebas de la paginación (RNF-04): valores por defecto, offset, tamaño máximo y forma de la respuesta.
 import { leerPaginacion, paginar, TAMANO_PAGINA_MAXIMO } from '../http/paginacion';
 
 describe('paginación (RNF-04)', () => {

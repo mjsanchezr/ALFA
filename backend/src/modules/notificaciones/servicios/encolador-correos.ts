@@ -1,3 +1,8 @@
+/**
+ * Encolado de correos en pg-boss (cola de trabajos que vive en PostgreSQL). Capa de servicios:
+ * la API solo deja el trabajo en la cola; el envío real y los reintentos los hace el worker
+ * con `procesador-correos.ts`.
+ */
 import type { Pool } from 'pg';
 import { MAX_REINTENTOS_CORREO } from '@alfa/shared';
 import { COLA_CORREOS, type TrabajoCorreo } from '../contrato';
@@ -26,6 +31,7 @@ export interface BossMinimo {
   on(evento: 'error', manejador: (err: Error) => void): unknown;
 }
 
+/** Función que crea la instancia de pg-boss; en pruebas se reemplaza por un doble. */
 export type FabricaBoss = () => Promise<BossMinimo>;
 
 /**
@@ -59,6 +65,7 @@ export class EncoladorPgBoss implements EncoladorCorreos {
     this.fabrica = fabrica ?? fabricaPgBoss(pool);
   }
 
+  /** Crea e inicia pg-boss y declara la cola. Si algo falla, lo detiene para no dejar conexiones abiertas. */
   private async arrancar(): Promise<BossMinimo> {
     const boss = await this.fabrica();
     boss.on('error', (err) => {
@@ -74,6 +81,7 @@ export class EncoladorPgBoss implements EncoladorCorreos {
     return boss;
   }
 
+  /** Devuelve la instancia compartida de pg-boss, arrancándola solo la primera vez. */
   private obtenerBoss(): Promise<BossMinimo> {
     if (!this.arranque) {
       const intento = this.arrancar();
@@ -86,6 +94,7 @@ export class EncoladorPgBoss implements EncoladorCorreos {
     return this.arranque;
   }
 
+  /** Deja el correo en la cola; lanza si pg-boss no lo acepta, para que el llamador sepa que no quedó pendiente. */
   async encolar(trabajo: TrabajoCorreo): Promise<void> {
     const boss = await this.obtenerBoss();
     const id = await boss.send(COLA_CORREOS, trabajo);

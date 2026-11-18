@@ -1,3 +1,7 @@
+/**
+ * Suite de integración de las notificaciones de RRHH al personal (comunicados), contra
+ * PostgreSQL real: crear, consultar, modificar y eliminar, con aislamiento entre empresas.
+ */
 import request from 'supertest';
 import {
   appCu02,

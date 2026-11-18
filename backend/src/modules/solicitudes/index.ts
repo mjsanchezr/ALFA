@@ -1,3 +1,5 @@
+// Punto de entrada del módulo CU-01: solo se exporta lo que otros módulos y el arranque pueden usar.
+
 export * from './contrato';
 export { ServicioSolicitudesMock } from './mock';
 export { ServicioSolicitudesPg } from './servicios/servicio-solicitudes-pg';

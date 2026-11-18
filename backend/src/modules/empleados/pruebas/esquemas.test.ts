@@ -11,8 +11,10 @@ import {
  * "Hoy" se inyecta para que los bordes de la fecha de ingreso no dependan del calendario.
  */
 const HOY = '2026-09-30';
+// Esquemas con la fecha de "hoy" fija.
 const { nuevo, cambios } = crearEsquemasEmpleado(() => HOY);
 
+// Cuerpo de alta correcto: los casos le cambian un campo a la vez.
 const valido = {
   cedula: 'V-12345678',
   nombre: 'Ana Pérez',

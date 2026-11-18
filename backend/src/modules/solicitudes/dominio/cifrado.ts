@@ -1,3 +1,8 @@
+/**
+ * Capa de dominio: cifrado y huella de los soportes. Lo usa ServicioGestionSolicitudes para cifrar
+ * antes de guardar en el almacén y descifrar al descargar.
+ */
+
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
 /**
@@ -9,9 +14,11 @@ const VERSION = 1;
 const LARGO_IV = 12;
 const LARGO_ETIQUETA = 16;
 
+/** Cifra y descifra buffers con una clave de 32 bytes. */
 export class Cifrador {
   private readonly clave: Buffer;
 
+  /** Recibe la clave en hexadecimal (64 caracteres); lanza error si no equivale a 32 bytes. */
   constructor(claveHex: string) {
     this.clave = Buffer.from(claveHex, 'hex');
     if (this.clave.length !== 32) throw new Error('La clave de cifrado debe tener 32 bytes');
@@ -27,6 +34,7 @@ export class Cifrador {
     );
   }
 
+  /** Cifra con un IV aleatorio nuevo en cada llamada y devuelve el formato versión|iv|etiqueta|datos. */
   cifrar(contenido: Buffer): Buffer {
     const iv = randomBytes(LARGO_IV);
     const cifrador = createCipheriv('aes-256-gcm', this.clave, iv);
@@ -34,6 +42,7 @@ export class Cifrador {
     return Buffer.concat([Buffer.from([VERSION]), iv, cifrador.getAuthTag(), cifrado]);
   }
 
+  /** Revierte `cifrar`; lanza error si el formato es desconocido o si el archivo fue alterado. */
   descifrar(guardado: Buffer): Buffer {
     if (guardado.length < 1 + LARGO_IV + LARGO_ETIQUETA || guardado[0] !== VERSION) {
       throw new Error('Formato de soporte cifrado desconocido');
@@ -49,5 +58,6 @@ export class Cifrador {
   }
 }
 
+/** Huella SHA-256 en hexadecimal; se guarda al subir y se compara al descargar para detectar corrupción. */
 export const sha256 = (contenido: Buffer): string =>
   createHash('sha256').update(contenido).digest('hex');

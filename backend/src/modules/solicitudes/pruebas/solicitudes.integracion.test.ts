@@ -1,3 +1,9 @@
+/**
+ * Prueba de integración de CU-01 de punta a punta, por HTTP contra una base de datos temporal:
+ * borrador y vista previa del saldo, soportes, envío y procesamiento automático, decisión de RRHH,
+ * confirmación de pago, aislamiento por empresa y permisos por rol.
+ */
+
 import { PDFDocument } from 'pdf-lib';
 import type { Pool } from 'pg';
 import { SOPORTE_MAX_BYTES } from '@alfa/shared';
@@ -19,6 +25,8 @@ import {
 } from '../../../../tests/ayudantes-bd';
 
 describirConBd('CU-01 Gestión de solicitudes de anticipo', () => {
+  // Estado compartido por toda la suite: base temporal, contexto de la app y dos empresas de prueba
+  // (una GRANDE y una PYME, con tipos de anticipo distintos).
   let bd: BdTemporal;
   let pool: Pool;
   let ctx: ReturnType<typeof appCu01>;
@@ -37,6 +45,7 @@ describirConBd('CU-01 Gestión de solicitudes de anticipo', () => {
     await bd?.cerrar();
   });
 
+  // Ayudantes de lectura: estado actual en la base, eventos publicados al bus y filas de auditoría.
   const estadoEnBd = async (id: string) =>
     (await pool.query('SELECT estado FROM solicitud_anticipo WHERE id = $1', [id])).rows[0]?.estado;
 
@@ -556,6 +565,7 @@ describirConBd('CU-01 Gestión de solicitudes de anticipo', () => {
 
   // ---------------------------------------------------------------------------
   describe('UC-01.4 confirmación de pago', () => {
+    // Deja una solicitud de 300.00 aprobada por RRHH (en PAGO_INSTRUIDO), lista para confirmar el pago.
     async function aprobada() {
       const usuario = await nuevoEmpleado(pool, grande.id);
       const s = await solicitudEnviada(ctx.como(usuario), grande.tipoId, '300.00');
@@ -652,6 +662,7 @@ describirConBd('CU-01 Gestión de solicitudes de anticipo', () => {
 
   it('resumen por estado y tipo para el dashboard de CU-04 (RF-REP-01)', async () => {
     const empresa = await prepararEmpresa(pool, 'PYME');
+    // `ctx.como(usuario)` devuelve un cliente HTTP que actúa con la sesión de ese usuario.
     const ana = ctx.como(await nuevoEmpleado(pool, empresa.id));
     const beto = ctx.como(await nuevoEmpleado(pool, empresa.id));
     await solicitudEnviada(ana, empresa.tipoId, '100.10'); // EN_REVISION por 100,10

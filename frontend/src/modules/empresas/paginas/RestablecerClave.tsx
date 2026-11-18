@@ -1,3 +1,4 @@
+// Ruta /restablecer-clave?token=...: es el enlace que llega por correo desde RecuperarClave.
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { restablecerClave } from '../api';
@@ -7,6 +8,7 @@ import '../empresas.css';
 /** Definir una contraseña nueva con el enlace recibido por correo. */
 export function RestablecerClave() {
   const [parametros] = useSearchParams();
+  // El token llega en la URL del correo; sin él el enlace no sirve.
   const token = parametros.get('token') ?? '';
   const [clave, setClave] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
@@ -15,6 +17,7 @@ export function RestablecerClave() {
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
+    // La coincidencia se valida en el navegador; el largo mínimo, con minLength y también en la API.
     if (clave !== confirmacion) {
       setError('Las contraseñas no coinciden');
       return;
@@ -28,6 +31,7 @@ export function RestablecerClave() {
     }
   }
 
+  // Enlace sin token: se ofrece pedir uno nuevo en lugar de mostrar el formulario.
   if (!token) {
     return (
       <section className="modulo">

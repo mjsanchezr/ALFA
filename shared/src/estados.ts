@@ -1,3 +1,9 @@
+/**
+ * Estados de la solicitud de anticipo y sus transiciones (máquina de estados).
+ * Capa de dominio puro, sin acceso a datos. Lo usan el backend (módulo Solicitudes, para
+ * validar cada cambio de estado) y el frontend (etiquetas y filtros).
+ * Flujo: BORRADOR, ENVIADA, EN_REVISION, APROBADA o RECHAZADA, PAGO_INSTRUIDO, PAGADA (y CANCELADA).
+ */
 import type { Rol } from './dominio';
 import type { EventoDominio } from './eventos';
 
@@ -40,6 +46,7 @@ export const ESTADOS_QUE_COMPROMETEN: readonly EstadoSolicitud[] = [
 /** Estados finales: no admiten más transiciones. */
 export const ESTADOS_FINALES: readonly EstadoSolicitud[] = ['RECHAZADA', 'CANCELADA', 'PAGADA'];
 
+/** Acciones que mueven una solicitud de un estado a otro. */
 export type AccionSolicitud =
   | 'ENVIAR'
   | 'CANCELAR'
@@ -50,8 +57,10 @@ export type AccionSolicitud =
   | 'EMITIR_INSTRUCCION'
   | 'CONFIRMAR_PAGO';
 
+/** Quién puede ejecutar una acción: un rol, o el propio SISTEMA (pasos automáticos). */
 export type Ejecutor = Rol | 'SISTEMA';
 
+/** Una regla de la máquina de estados: desde `origen`, con `accion`, se llega a `destino`. */
 export interface Transicion {
   origen: EstadoSolicitud;
   accion: AccionSolicitud;
@@ -61,6 +70,7 @@ export interface Transicion {
   evento: EventoDominio | null;
 }
 
+/** Todas las transiciones permitidas; cualquier otra combinación estado/acción es inválida. */
 export const TRANSICIONES: readonly Transicion[] = [
   { origen: 'BORRADOR', accion: 'ENVIAR', destino: 'ENVIADA', ejecutor: 'EMPLEADO', evento: null },
   {

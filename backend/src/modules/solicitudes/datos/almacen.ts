@@ -1,3 +1,9 @@
+/**
+ * Capa de datos: dónde se guardan los archivos de soporte. Cada almacén recibe bytes ya cifrados
+ * (el cifrado lo hace el servicio, ver dominio/cifrado.ts) y los guarda bajo una clave. Los elige
+ * `crearAlmacen` según el entorno; los usa ServicioGestionSolicitudes.
+ */
+
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -14,11 +20,15 @@ import type { Env } from '../../../config/env';
  * (sección 11.4): S3 o equivalente (MinIO en local).
  */
 export interface AlmacenSoportes {
+  /** Guarda el contenido bajo la clave; si ya existía, lo reemplaza. */
   guardar(clave: string, contenido: Buffer): Promise<void>;
+  /** Devuelve el contenido guardado; lanza error si la clave no existe. */
   leer(clave: string): Promise<Buffer>;
+  /** Borra el contenido; no falla si no existía. */
   eliminar(clave: string): Promise<void>;
 }
 
+/** Guarda en un bucket S3 (MinIO en desarrollo local). Los objetos son bytes cifrados opacos. */
 export class AlmacenS3 implements AlmacenSoportes {
   private readonly s3: S3Client;
 
@@ -60,8 +70,10 @@ export class AlmacenS3 implements AlmacenSoportes {
 export class AlmacenDisco implements AlmacenSoportes {
   constructor(private readonly carpeta: string) {}
 
+  /** Convierte la clave en una ruta dentro de la carpeta; rechaza claves que se salgan de ella. */
   private ruta(clave: string): string {
     const ruta = path.resolve(this.carpeta, clave);
+    // Defensa contra recorrido de directorios: la ruta final debe quedar dentro de la carpeta base.
     if (!ruta.startsWith(path.resolve(this.carpeta) + path.sep)) {
       throw new Error('Clave de soporte inválida');
     }
@@ -91,6 +103,7 @@ export class AlmacenPostgres implements AlmacenSoportes {
   constructor(private readonly db: Pool) {}
 
   async guardar(clave: string, contenido: Buffer): Promise<void> {
+    // Si la clave ya existe se reemplaza el contenido y se actualiza la fecha de guardado.
     await this.db.query(
       `INSERT INTO soporte_contenido (clave, contenido) VALUES ($1, $2)
        ON CONFLICT (clave) DO UPDATE SET contenido = EXCLUDED.contenido, fecha_guardado = now()`,

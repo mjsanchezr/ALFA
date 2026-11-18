@@ -1,3 +1,9 @@
+/**
+ * Capa de rutas HTTP de CU-01: valida la entrada con zod, exige el rol y delega todo en
+ * ServicioGestionSolicitudes. No contiene reglas de negocio. Se monta bajo /api/solicitudes y
+ * requiere un usuario ya autenticado (el middleware de autenticación llena `req.usuario`).
+ */
+
 import { Router, type RequestHandler } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
@@ -11,27 +17,34 @@ import { hoyEnCaracas } from '../../../shared/fechas/zona-caracas';
 import type { ContextoSolicitudes } from '../contexto';
 import { ServicioGestionSolicitudes } from '../servicios/servicio-gestion-solicitudes';
 
+// Esquemas de validación de la entrada. Si un dato no cumple, zod lanza un error que el manejador
+// de errores global convierte en una respuesta 400.
 const esquemaUuid = z.uuid('Id inválido');
 const esquemaFecha = z.iso.date('Fecha con formato AAAA-MM-DD');
+/** Monto como texto con hasta dos decimales y mayor que cero; nunca se recibe como número flotante. */
 const esquemaMonto = z
   .string()
   .trim()
   .refine(esMontoValido, 'Monto con hasta dos decimales, por ejemplo "1500.00"')
   .refine((m) => Number(m) > 0, 'El monto debe ser mayor que cero');
+/** Causal elegida por el empleado (por ejemplo vivienda o salud); el servicio verifica si el tipo la permite. */
 const esquemaCausal = z.string().trim().min(1, 'Indica la causal').max(50);
 
+/** Datos para crear una solicitud en BORRADOR. */
 const esquemaBorrador = z.object({
   tipoId: esquemaUuid,
   causal: esquemaCausal,
   montoSolicitado: esquemaMonto,
 });
 
+/** Edición de un borrador: causal y/o monto, al menos uno; `.strict()` rechaza campos desconocidos. */
 const esquemaEdicion = z
   .object({ causal: esquemaCausal, montoSolicitado: esquemaMonto })
   .partial()
   .strict()
   .refine((c) => Object.keys(c).length > 0, 'No hay cambios');
 
+/** Filtros opcionales del listado; `desde` y `hasta` son días de Caracas. */
 const esquemaFiltros = z.object({
   estado: z.enum(ESTADOS_SOLICITUD).optional(),
   tipoId: esquemaUuid.optional(),
@@ -40,6 +53,7 @@ const esquemaFiltros = z.object({
   hasta: esquemaFecha.optional(),
 });
 
+/** Decisión de RRHH: aprobar (con el canal de pago) o rechazar (con motivo obligatorio). */
 const esquemaDecision = z.discriminatedUnion('decision', [
   z.object({ decision: z.literal('APROBAR'), canalPago: z.enum(CANALES_PAGO) }),
   z.object({
@@ -49,6 +63,7 @@ const esquemaDecision = z.discriminatedUnion('decision', [
   }),
 ]);
 
+/** Resultado que registra Tesorería: pago realizado (con referencia) o incidencia. */
 const esquemaConfirmacion = z.discriminatedUnion('resultado', [
   z.object({
     resultado: z.literal('PAGADO'),
@@ -61,6 +76,7 @@ const esquemaConfirmacion = z.discriminatedUnion('resultado', [
   }),
 ]);
 
+/** Tipo de soporte que declara el empleado al subir el archivo. */
 const esquemaTipoSoporte = z.object({ tipo: z.enum(TIPOS_SOPORTE) });
 
 /** Un solo archivo en memoria, de hasta 10 MB (RF-SOL-03). */
@@ -69,6 +85,7 @@ const subida = multer({
   limits: { fileSize: SOPORTE_MAX_BYTES, files: 1, fields: 5 },
 }).single('archivo');
 
+/** Ejecuta multer y traduce sus errores a errores HTTP (413 si el archivo es demasiado grande). */
 const recibirArchivo: RequestHandler = (req, res, next) => {
   subida(req, res, (err: unknown) => {
     if (err instanceof multer.MulterError) {
@@ -89,6 +106,8 @@ const disposicion = (nombre: string) =>
 
 /** CU-01 Gestión de solicitudes de anticipo. Responsable: Mario Sánchez. */
 export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
+  // Un rol por tipo de operación; el servicio vuelve a comprobar la empresa y, para el empleado,
+  // que la solicitud sea suya.
   const r = Router();
   const servicio = new ServicioGestionSolicitudes(ctx);
   const empleado = requerirRol('EMPLEADO');
@@ -98,19 +117,23 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   // El administrador de la plataforma no ve solicitudes: son datos de cada empresa.
   const deLaEmpresa = requerirRol('EMPLEADO', 'ADMIN_RRHH', 'TESORERIA', 'FINANZAS');
 
+  // Listado paginado y filtrable de la empresa (el empleado solo ve las suyas).
   r.get('/', deLaEmpresa, async (req, res) => {
     const filtros = esquemaFiltros.parse(req.query);
     res.json(await servicio.listar(req.usuario!, filtros, leerPaginacion(req.query)));
   });
 
+  // Crea un borrador.
   r.post('/', empleado, async (req, res) => {
     res.status(201).json(await servicio.crear(req.usuario!, esquemaBorrador.parse(req.body)));
   });
 
+  // Detalle con soportes e instrucción de pago.
   r.get('/:id', deLaEmpresa, async (req, res) => {
     res.json(await servicio.obtener(req.usuario!, idDeRuta(req)));
   });
 
+  // Edita un borrador.
   r.patch('/:id', empleado, async (req, res) => {
     const id = idDeRuta(req);
     res.json(await servicio.editar(req.usuario!, id, esquemaEdicion.parse(req.body)));
@@ -122,6 +145,7 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
     next();
   };
 
+  // Adjunta un soporte (PDF, JPG o PNG) a un borrador.
   r.post('/:id/soportes', empleado, idValido, recibirArchivo, async (req, res) => {
     const id = idDeRuta(req);
     const { tipo } = esquemaTipoSoporte.parse(req.body);
@@ -134,6 +158,7 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
     res.status(201).json(soporte);
   });
 
+  // Descarga el soporte descifrado; solo el dueño o RRHH, y sin caché en el navegador.
   r.get('/:id/soportes/:soporteId', duenoORrhh, async (req, res) => {
     const archivo = await servicio.descargarSoporte(
       req.usuario!,
@@ -150,24 +175,29 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
       .send(archivo.contenido);
   });
 
+  // Quita un soporte de un borrador.
   r.delete('/:id/soportes/:soporteId', empleado, async (req, res) => {
     await servicio.eliminarSoporte(req.usuario!, idDeRuta(req), idDeRuta(req, 'soporteId'));
     res.status(204).end();
   });
 
+  // Envía la solicitud: el sistema la valida y la deja EN_REVISION (o RECHAZADA por causal).
   r.post('/:id/enviar', empleado, async (req, res) => {
     res.json(await servicio.enviar(req.usuario!, idDeRuta(req)));
   });
 
+  // El empleado cancela su solicitud (en BORRADOR o EN_REVISION).
   r.post('/:id/cancelar', empleado, async (req, res) => {
     res.json(await servicio.cancelar(req.usuario!, idDeRuta(req)));
   });
 
+  // RRHH aprueba o rechaza una solicitud EN_REVISION.
   r.patch('/:id/decision', rrhh, async (req, res) => {
     const id = idDeRuta(req);
     res.json(await servicio.decidir(req.usuario!, id, esquemaDecision.parse(req.body)));
   });
 
+  // Tesorería confirma el pago (PAGADA) o registra una incidencia.
   r.post('/:id/confirmacion-pago', tesoreria, async (req, res) => {
     const id = idDeRuta(req);
     res.json(await servicio.confirmarPago(req.usuario!, id, esquemaConfirmacion.parse(req.body)));

@@ -1,3 +1,7 @@
+/**
+ * Dependencias que reciben las rutas del módulo CU-04 al montarse en la aplicación.
+ * Capa de cableado: lo usa `index.ts` y el armado del servidor (`app`), no tiene lógica.
+ */
 import type { Pool } from 'pg';
 import type { Dependencias } from '../../dependencias';
 import type { EnviadorDeCorreo } from './servicios/servicio-comunicados';

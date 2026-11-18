@@ -1,3 +1,7 @@
+/**
+ * Tarjetas de saldo de anticipo por tipo (RF-EML-03 y RF-EML-04). La usan `MiInformacion` (el
+ * propio empleado) y `GestionEmpleados` (RRHH, al abrir un empleado). Consulta `GET /empleados/:id/saldos`.
+ */
 import { useEffect, useState } from 'react';
 import type { SaldoDisponible, TipoDeAnticipo } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
@@ -9,6 +13,7 @@ import '../../solicitudes/solicitudes.css';
 import '../empleados.css';
 import { useLatido } from '../../../shared/hooks/useLatido';
 
+/** Respuesta de la API (o su error) junto con el empleado al que corresponde. */
 interface Resultado {
   /** Para qué empleado es la respuesta: mientras no coincida con el pedido, se está cargando. */
   empleadoId: string;
@@ -17,6 +22,7 @@ interface Resultado {
   error?: string;
 }
 
+/** Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión. */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
@@ -34,9 +40,13 @@ export function SaldoEmpleado({
   /** Cambia el texto del estado vacío: "tu empresa" en lugar de "la empresa". */
   propio?: boolean;
 }) {
+  // Se guarda el `empleadoId` junto al resultado: mientras no coincida con el pedido, se está cargando.
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  // `latido` hace que el efecto se repita periódicamente y el saldo no quede desactualizado.
   const latido = useLatido();
 
+  // Pide a la vez los saldos y los tipos de anticipo (para mostrar el nombre de cada uno).
+  // `activo` descarta respuestas viejas si el componente se desmonta o cambia el empleado.
   useEffect(() => {
     let activo = true;
     Promise.all([
@@ -55,6 +65,7 @@ export function SaldoEmpleado({
     };
   }, [empleadoId, empresaId, latido]);
 
+  // Todavía no llega la respuesta de este empleado.
   if (resultado?.empleadoId !== empleadoId) {
     return (
       <p role="status" className="estado-carga">
@@ -70,6 +81,7 @@ export function SaldoEmpleado({
     );
   }
   const saldos = resultado.saldos ?? [];
+  // Sin saldos: la empresa no tiene activo el anticipo de prestaciones sociales.
   if (saldos.length === 0) {
     return (
       <p>
@@ -82,9 +94,12 @@ export function SaldoEmpleado({
 
   return (
     <div className="saldos">
+      {/* Un bloque por tipo de anticipo. Los montos vienen como texto de la API y se formatean sin perder céntimos. */}
       {saldos.map((s) => {
+        // Si no se pudo cargar el nombre del tipo, se usa uno genérico.
         const nombre =
           resultado.tipos?.find((t) => t.id === s.tipoId)?.nombre ?? 'Anticipo de prestaciones';
+        // Id para que `aria-labelledby` ligue la sección con su título.
         const titulo = `saldo-${s.tipoId}`;
         return (
           <section key={s.tipoId} className="saldo-tipo" aria-labelledby={titulo}>
@@ -106,6 +121,7 @@ export function SaldoEmpleado({
                 <dt>Comprometido</dt>
                 <dd className="monto">{formatoMonto(s.montoComprometido)}</dd>
               </div>
+              {/* Lo que realmente se puede pedir hoy: tope (75 % de la garantía, LOTTT Art. 144) menos lo pagado y lo comprometido. */}
               <div className="cifra cifra-destacada">
                 <dt>Disponible</dt>
                 <dd className="monto">{formatoMonto(s.montoDisponible)}</dd>

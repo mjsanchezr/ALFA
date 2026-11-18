@@ -4,11 +4,13 @@
  * .estado, .monto, .cifras, .acciones, .encabezado-modulo).
  */
 
+/* Texto "Cargando..." de las pantallas de empleados y del saldo. */
 .estado-carga {
   color: var(--color-texto-suave);
   margin: 1rem 0;
 }
 
+/* Oculta el elemento a la vista pero lo deja disponible para lectores de pantalla (p. ej. el título de la tabla). */
 .solo-lectores {
   position: absolute;
   width: 1px;
@@ -30,6 +32,7 @@
   margin: 1.25rem 0 0;
 }
 
+/* Cada campo de búsqueda crece hasta llenar la fila y salta de línea cuando no cabe en 12 rem. */
 .filtros label {
   display: grid;
   flex: 1 1 12rem;
@@ -48,20 +51,23 @@
   animation: aparecer 200ms ease-out;
 }
 
+/* Título de los paneles: el de alta/edición, el de saldo y el de confirmar la desactivación. */
 .panel h2 {
   margin: 0 0 0.75rem;
   font-size: 1.15rem;
 }
 
+/* Resalta el panel donde está el foco para que se note que se está trabajando en él. */
 .panel:focus-within {
-  border-color: var(--marca-200);
-  box-shadow: 0 0 0 4px rgb(74 99 245 / 8%);
+  border-color: var(--gris-300);
 }
 
+/* Borde de aviso para las confirmaciones (registrar o desactivar un empleado). */
 .panel-confirmacion {
   border-color: var(--color-pendiente);
 }
 
+/* Encabezado del panel de saldo: título a la izquierda y botón Cerrar a la derecha, apilados si no caben. */
 .encabezado-panel {
   display: flex;
   flex-wrap: wrap;
@@ -74,6 +80,7 @@
   margin: 0;
 }
 
+/* El título recibe el foco por código al abrir el panel; no necesita el contorno de foco. */
 .encabezado-panel h2:focus {
   outline: none;
 }
@@ -88,17 +95,20 @@
   display: none;
 }
 
+/* Un campo del formulario: etiqueta, entrada, ayuda y error apilados. */
 .campo {
   display: grid;
   gap: 0.3rem;
 }
 
+/* Texto de ayuda bajo el campo (ejemplo del formato esperado). */
 .campo-ayuda {
   margin: 0;
   font-size: 0.85rem;
   color: var(--color-texto-suave);
 }
 
+/* Mensaje de error de un campo, bajo la entrada. */
 .error-campo {
   margin: 0;
   font-size: 0.9rem;
@@ -106,17 +116,20 @@
   color: var(--color-error);
 }
 
+/* Entrada con error: borde y contorno rojos (el color no es lo único: también hay un mensaje). */
 .formulario input[aria-invalid='true'] {
   border-color: var(--color-error);
   outline: 1px solid var(--color-error);
 }
 
+/* Entrada de solo lectura (la cédula al editar): se ve apagada para que no parezca editable. */
 .formulario input[readonly] {
-  background: #eef1f5;
+  background: var(--gris-100);
   color: var(--color-texto-suave);
   cursor: not-allowed;
 }
 
+/* Los párrafos del aviso de errores quedan más juntos. */
 .formulario-empleado .mensaje-error p {
   margin: 0.15rem 0;
 }
@@ -127,25 +140,27 @@
   gap: 1rem;
 }
 
+/* Nombre del tipo de anticipo en cada tarjeta de saldo. */
 .saldo-tipo h3 {
   margin: 0.25rem 0 0;
   font-size: 1.05rem;
 }
 
+/* La cifra "Disponible" va invertida (fondo oscuro) porque es la que importa. */
 .cifra-destacada {
-  border-color: transparent;
-  background: linear-gradient(135deg, var(--marca-600), var(--marca-900));
-  box-shadow: 0 10px 24px -12px rgb(51 71 214 / 70%);
+  border-color: var(--gris-900);
+  background: var(--gris-900);
 }
 
 .cifra-destacada dt {
-  color: #c7d0ff;
+  color: var(--gris-300);
 }
 
 .cifra-destacada dd {
   color: #fff;
 }
 
+/* Nota pequeña, como la fecha del cálculo del saldo. */
 .nota {
   margin: 0;
   font-size: 0.85rem;
@@ -165,11 +180,13 @@
   font-size: 0.88rem;
 }
 
+/* Un poco más de aire a la izquierda de la primera columna. */
 .tabla-empleados th:first-child,
 .tabla-empleados td:first-child {
   padding-left: 0.85rem;
 }
 
+/* Los encabezados sí pueden partirse en dos líneas. */
 .tabla-empleados thead th {
   white-space: normal;
 }
@@ -191,13 +208,15 @@ td.acciones-fila {
   display: none;
 }
 
+/* El último botón de la fila (Desactivar) se tiñe de rojo al pasar el cursor, para avisar que es destructivo. */
 .acciones-fila .boton:last-child:hover {
-  border-color: rgb(194 54 43 / 35%);
+  border-color: var(--error-borde);
   color: var(--error);
 }
 
 /* En pantallas angostas cada fila de la tabla se convierte en una tarjeta con sus etiquetas. */
-@media (max-width: 1299px) {
+@media (max-width: 1099px) {
+  /* Se ocultan los encabezados a la vista (siguen accesibles); cada celda mostrará su propia etiqueta. */
   .tabla-empleados thead {
     position: absolute;
     width: 1px;
@@ -206,6 +225,7 @@ td.acciones-fila {
     clip-path: inset(50%);
   }
 
+  /* Sin borde ni fondo en el contenedor: cada tarjeta ya tiene el suyo. */
   .tabla-contenedor:has(.tabla-empleados) {
     border: 0;
     background: transparent;
@@ -229,6 +249,7 @@ td.acciones-fila {
     background: var(--superficie);
   }
 
+  /* En tarjeta los botones muestran su texto además del ícono. */
   .acciones-fila .texto-accion {
     display: inline;
   }
@@ -243,6 +264,7 @@ td.acciones-fila {
     text-align: right;
   }
 
+  /* La etiqueta de cada dato sale del atributo `data-etiqueta` del HTML. */
   .tabla-empleados td[data-etiqueta]::before {
     content: attr(data-etiqueta);
     font-weight: 600;
@@ -263,6 +285,7 @@ td.acciones-fila {
   }
 }
 
+/* Teléfonos: paneles con menos relleno para ganar espacio. */
 @media (max-width: 640px) {
   .panel {
     padding: 0.85rem;

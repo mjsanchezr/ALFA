@@ -1,3 +1,5 @@
+// Pruebas del armazón de la aplicación: entrada única, redirecciones por sesión y menú de cada rol.
+// Las pantallas se montan con una API vacía; aquí solo importa el marco (rutas, Layout y navegación).
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -7,6 +9,7 @@ import { App } from './App';
 import { cerrarSesion, usuarioEnSesion } from './modules/empresas/api';
 import { MENU_POR_ROL, inicioDeRol } from './shared/componentes/navegacion';
 
+/** Monta la aplicación completa en la ruta indicada, con un router en memoria. */
 function renderizar(ruta = '/') {
   return render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -15,6 +18,7 @@ function renderizar(ruta = '/') {
   );
 }
 
+/** Deja una sesión guardada en sessionStorage como si el usuario ya hubiera ingresado con ese rol. */
 function iniciarSesionComo(rol: Rol) {
   const usuario: Usuario = {
     id: 'u1',
@@ -55,6 +59,7 @@ afterEach(() => {
   cerrarSesion();
 });
 
+// Menú lateral de módulos, para comprobar qué opciones ve cada rol.
 const menu = () => within(screen.getByRole('navigation', { name: 'Módulos' }));
 
 describe('App: entrada única y navegación por rol', () => {
@@ -133,17 +138,23 @@ describe('App: entrada única y navegación por rol', () => {
     );
   });
 
-  it('el menú del celular se abre, se cierra con Escape y muestra al usuario', async () => {
+  // En el teléfono el menú es una barra inferior siempre visible: no hay botón de hamburguesa.
+  it('el menú siempre está a la vista, sin hamburguesa, y muestra al usuario', () => {
     iniciarSesionComo('ADMIN_RRHH');
     renderizar('/empleados');
-    const abrir = screen.getByRole('button', { name: 'Abrir el menú' });
-    expect(abrir).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(abrir);
-    expect(abrir).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.keyboard('{Escape}');
-    expect(abrir).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Abrir el menú' })).not.toBeInTheDocument();
+    expect(menu().getAllByRole('link')).toHaveLength(6);
     expect(screen.getByText('ana.perez@industrias.demo')).toBeInTheDocument();
     expect(screen.getByText('Administrador de RRHH')).toBeInTheDocument();
+  });
+
+  // El nombre corto («Personal») es solo visual: el lector de pantalla dice el completo.
+  it('en la barra inferior el nombre corto no cambia el nombre accesible de la opción', () => {
+    iniciarSesionComo('ADMIN_RRHH');
+    renderizar('/empleados');
+    const empleados = menu().getByRole('link', { name: 'Empleados' });
+    expect(empleados).toHaveAttribute('aria-current', 'page');
+    expect(within(empleados).getByText('Personal')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('Salir cierra la sesión y vuelve al inicio de sesión', async () => {

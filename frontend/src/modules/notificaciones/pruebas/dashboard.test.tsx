@@ -1,3 +1,5 @@
+// Pruebas del dashboard de reportes: acceso por rol, los ocho estados, totales, montos, errores y actualización automática.
+// Se monta toda la App con un router en memoria y se simula la API reemplazando fetch.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, vi } from 'vitest';
@@ -5,9 +7,11 @@ import { ESTADOS_SOLICITUD, ETIQUETA_ESTADO, type Rol, type Usuario } from '@alf
 import { App } from '../../../App';
 import type { Dashboard } from '../api';
 
+// Ids fijos de prueba (empresa y usuario).
 const EMPRESA = '11111111-1111-4111-8111-111111111111';
 const USUARIO = 'cccccccc-0000-4000-8000-000000000001';
 
+/** Deja una sesión guardada en sessionStorage como si el usuario ya hubiera ingresado con ese rol. */
 function iniciarSesionComo(rol: Rol, id = USUARIO) {
   const usuario: Usuario = {
     id,
@@ -21,6 +25,7 @@ function iniciarSesionComo(rol: Rol, id = USUARIO) {
   sessionStorage.setItem('alfa.usuario', JSON.stringify(usuario));
 }
 
+// Respuesta falsa: código HTTP (200 por defecto) y cuerpo JSON opcional.
 type Respuesta = { estado?: number; cuerpo?: unknown };
 
 /** fetch falso: responde según "MÉTODO /ruta" (sin la consulta) y guarda lo recibido. */
@@ -42,6 +47,7 @@ function simularApi(rutas: Record<string, (url: URL) => Respuesta | Promise<Resp
   return llamadas;
 }
 
+/** Monta la aplicación completa en la ruta indicada. */
 const renderizar = (ruta = '/reportes') =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -63,6 +69,7 @@ const dashboard: Dashboard = {
   ],
 };
 
+// Dashboard sin solicitudes.
 const vacio: Dashboard = { porEstado: [], porTipo: [] };
 
 /** Texto de cada fila del cuerpo de una tabla: [encabezado de fila, ...celdas]. */
@@ -73,6 +80,7 @@ function filasDe(tabla: HTMLElement): string[][] {
     .map((fila) => Array.from(fila.querySelectorAll('th, td')).map((c) => c.textContent ?? ''));
 }
 
+// Cada prueba empieza sin sesión y termina restaurando fetch.
 beforeEach(() => sessionStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -243,6 +251,32 @@ describe('CU-04 dashboard de solicitudes (RF-REP-01)', () => {
       };
       renderizar();
       expect(await screen.findByText('Total: 1 solicitud')).toBeInTheDocument();
+    });
+
+    it('resume arriba lo que está por revisar, por pagar y lo ya pagado', async () => {
+      iniciarSesionComo('ADMIN_RRHH');
+      simularApi({ 'GET /reportes/dashboard': () => ({ cuerpo: dashboard }) });
+      renderizar();
+      const cifra = (etiqueta: string) =>
+        screen.getByText(etiqueta, { selector: 'dt' }).nextElementSibling?.textContent;
+
+      expect(await screen.findByText('Por revisar', { selector: 'dt' })).toBeVisible();
+      expect(cifra('Por revisar')).toBe('2');
+      expect(cifra('Por pagar')).toBe('1');
+      expect(cifra('Pagadas')).toBe('3');
+      expect(cifra('Monto pagado')).toBe('Bs. 1.234.567,89');
+    });
+
+    it('el resumen queda en cero cuando no hay solicitudes', async () => {
+      iniciarSesionComo('ADMIN_RRHH');
+      simularApi({ 'GET /reportes/dashboard': () => ({ cuerpo: vacio }) });
+      renderizar();
+      const cifra = (etiqueta: string) =>
+        screen.getByText(etiqueta, { selector: 'dt' }).nextElementSibling?.textContent;
+
+      expect(await screen.findByText('Pagadas', { selector: 'dt' })).toBeVisible();
+      expect(cifra('Por revisar')).toBe('0');
+      expect(cifra('Monto pagado')).toBe('Bs. 0,00');
     });
   });
 

@@ -1,5 +1,12 @@
+/**
+ * Capa de datos: forma de las filas de `empleado` y `saldo_disponible` tal como salen de PostgreSQL
+ * (snake_case) y funciones que las convierten a los tipos de la API (camelCase). Las usan los
+ * servicios de CU-03.
+ */
+
 import type { Empleado, SaldoDisponible } from '@alfa/shared';
 
+/** Fila de `empleado`; el salario (NUMERIC) llega como texto para no perder céntimos. */
 export interface FilaEmpleado {
   id: string;
   empresa_id: string;
@@ -16,6 +23,7 @@ export interface FilaEmpleado {
 export const COLUMNAS_EMPLEADO = `id, empresa_id, cedula, nombre, area, cargo, salario_integral,
   to_char(fecha_ingreso, 'YYYY-MM-DD') AS fecha_ingreso, activo`;
 
+/** Convierte una fila de empleado al tipo que devuelve la API. */
 export const aEmpleado = (f: FilaEmpleado): Empleado => ({
   id: f.id,
   empresaId: f.empresa_id,
@@ -28,6 +36,7 @@ export const aEmpleado = (f: FilaEmpleado): Empleado => ({
   activo: f.activo,
 });
 
+/** Fila de `saldo_disponible`: el saldo precalculado de un empleado en un tipo de anticipo. */
 export interface FilaSaldo {
   empleado_id: string;
   tipo_id: string;
@@ -39,9 +48,11 @@ export interface FilaSaldo {
   fecha_calculo: Date;
 }
 
+/** Columnas que se leen de `saldo_disponible` (los montos NUMERIC llegan como texto). */
 export const COLUMNAS_SALDO = `empleado_id, tipo_id, garantia_acumulada, tope, monto_anticipado,
   monto_comprometido, monto_disponible, fecha_calculo`;
 
+/** Convierte una fila de saldo al tipo que devuelve la API. */
 export const aSaldo = (f: FilaSaldo): SaldoDisponible => ({
   empleadoId: f.empleado_id,
   tipoId: f.tipo_id,

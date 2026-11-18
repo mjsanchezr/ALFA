@@ -1,3 +1,8 @@
+/**
+ * Pruebas de CU-01 Solicitudes en el navegador: formato de montos y las pantallas de lista, nueva
+ * solicitud y detalle con las acciones de cada rol (EMPLEADO, ADMIN_RRHH, TESORERIA) según el estado de
+ * la solicitud. La API se simula con un `fetch` falso (`simularApi`); no hay servidor ni base de datos.
+ */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, vi } from 'vitest';
@@ -5,11 +10,13 @@ import type { Rol, SolicitudDeAnticipo, Usuario } from '@alfa/shared';
 import { App } from '../../../App';
 import { formatoMonto, normalizarMonto } from '../formato';
 
+// Ids fijos para los datos de prueba.
 const EMPRESA = '11111111-1111-4111-8111-111111111111';
 const EMPLEADO = 'eeeeeeee-0000-4000-8000-000000000001';
 const SOLICITUD = '5a1c2e9b-7d41-4c1e-9a63-2f0b8f1d4c11';
 const TIPO = 'aaaaaaaa-0000-4000-8000-000000000001';
 
+/** Deja una sesión guardada (token y usuario) como si la persona hubiera iniciado sesión con ese rol. Solo el rol EMPLEADO tiene `empleadoId`. */
 function iniciarSesionComo(rol: Rol) {
   const usuario: Usuario = {
     id: 'cccccccc-0000-4000-8000-000000000001',
@@ -23,6 +30,7 @@ function iniciarSesionComo(rol: Rol) {
   sessionStorage.setItem('alfa.usuario', JSON.stringify(usuario));
 }
 
+/** Solicitud de ejemplo EN_REVISION (900 solicitados, 750 aprobables); `cambios` sobreescribe campos. */
 const solicitudBase = (cambios: Partial<SolicitudDeAnticipo> = {}) => ({
   id: SOLICITUD,
   empresaId: EMPRESA,
@@ -41,6 +49,7 @@ const solicitudBase = (cambios: Partial<SolicitudDeAnticipo> = {}) => ({
   ...cambios,
 });
 
+// Respuesta simulada (código HTTP, 200 por defecto, y cuerpo JSON) y mapa de "MÉTODO /ruta" a su respuesta.
 type Respuesta = { estado?: number; cuerpo?: unknown };
 type Rutas = Record<string, (cuerpo: unknown) => Respuesta>;
 
@@ -63,6 +72,7 @@ function simularApi(rutas: Rutas) {
   return llamadas;
 }
 
+/** Muestra la aplicación completa en la ruta indicada. */
 const renderizar = (ruta: string) =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -70,6 +80,7 @@ const renderizar = (ruta: string) =>
     </MemoryRouter>,
   );
 
+// Cada prueba parte sin sesión y sin `fetch` simulado.
 beforeEach(() => sessionStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();

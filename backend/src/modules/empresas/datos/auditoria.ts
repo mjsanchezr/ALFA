@@ -1,3 +1,4 @@
+// Capa de datos: escritura del registro de auditoría, que otros servicios del módulo usan en sus transacciones.
 import type { EntradaAuditoria } from '../contrato';
 import type { Consultor } from '../../../shared/db/transaccion';
 

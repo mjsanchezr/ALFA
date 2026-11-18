@@ -1,3 +1,8 @@
+/**
+ * Capa de dominio/entrada: esquemas zod que validan los datos de empleados (alta, cambios y filtros)
+ * y la función que escapa la búsqueda. No consulta la base de datos. Los usan las rutas de CU-03.
+ */
+
 import { z } from 'zod';
 import { hoyEnCaracas } from '../../../shared/fechas/zona-caracas';
 
@@ -18,11 +23,13 @@ export const FECHA_INGRESO_MINIMA = '1950-01-01';
 export const MAX_ENTEROS_SALARIO = 10;
 export const SALARIO_MAXIMO = `${'9'.repeat(MAX_ENTEROS_SALARIO)}.99`;
 
+// Largos máximos de los campos de texto, iguales a los de las columnas de la base de datos.
 const MAX_NOMBRE = 200;
 const MAX_AREA_Y_CARGO = 100;
 /** Largo máximo de lo que se escribe en la búsqueda y en el filtro por área. */
 const MAX_BUSQUEDA = 100;
 
+// Mensaje para quien intente crear la cuenta de usuario junto con el alta del empleado.
 const MENSAJE_CREAR_USUARIO =
   'Crear la cuenta desde el alta llega en la iteración 2; créala desde Usuarios de la empresa';
 
@@ -30,6 +37,7 @@ const MENSAJE_CREAR_USUARIO =
 const texto = (falta: string) =>
   z.string({ error: (iss) => (iss.input === undefined ? falta : 'Debe ser un texto') });
 
+// Esquemas de cada campo, reutilizados en el alta y en la modificación.
 const nombre = texto('Indica el nombre')
   .trim()
   .min(1, 'Indica el nombre')
@@ -45,6 +53,7 @@ const cargo = texto('Indica el cargo')
   .min(1, 'Indica el cargo')
   .max(MAX_AREA_Y_CARGO, `El cargo no puede superar los ${MAX_AREA_Y_CARGO} caracteres`);
 
+// La cédula se normaliza a mayúsculas antes de validar el formato.
 const cedula = texto('Indica la cédula')
   .trim()
   .toUpperCase()
@@ -55,9 +64,11 @@ const cedula = texto('Indica la cédula')
 
 /** Primer problema del salario, o `null` si es válido. Es texto: nunca pasa por un `number`. */
 function problemaDelSalario(valor: string): string | null {
+  // El salario viaja como texto con exactamente dos decimales; no se acepta número ni formato libre.
   if (!/^\d+\.\d{2}$/.test(valor)) {
     return 'El salario integral debe tener dos decimales, por ejemplo "1500.00"';
   }
+  // La posición del punto es la cantidad de cifras enteras.
   if (valor.indexOf('.') > MAX_ENTEROS_SALARIO) {
     return `El salario integral no puede superar ${SALARIO_MAXIMO}`;
   }
@@ -65,6 +76,7 @@ function problemaDelSalario(valor: string): string | null {
   return null;
 }
 
+// Esquema del salario integral mensual; reutiliza `problemaDelSalario` para el mensaje.
 const salarioIntegral = texto('Indica el salario integral').superRefine((valor, ctx) => {
   const problema = problemaDelSalario(valor);
   if (problema) ctx.addIssue({ code: 'custom', message: problema });
@@ -109,6 +121,7 @@ const errorDelCuerpo = (iss: { code: string; expected?: unknown; keys?: string[]
 export function crearEsquemasEmpleado(hoy: () => string = () => hoyEnCaracas()) {
   const fechaIngreso = fechaDeIngreso(hoy);
 
+  // Alta: todos los campos son obligatorios y no se aceptan campos desconocidos.
   const nuevo = z.object(
     {
       cedula,
@@ -123,6 +136,7 @@ export function crearEsquemasEmpleado(hoy: () => string = () => hoyEnCaracas()) 
     { error: errorDelCuerpo },
   );
 
+  // Modificación: todos los campos son opcionales, pero debe venir al menos uno.
   const cambios = z
     .object(
       {
@@ -145,6 +159,7 @@ export function crearEsquemasEmpleado(hoy: () => string = () => hoyEnCaracas()) 
   return { nuevo, cambios };
 }
 
+// Versión lista para usar, con la fecha de hoy real; las pruebas usan `crearEsquemasEmpleado` con otra fecha.
 export const { nuevo: esquemaEmpleadoNuevo, cambios: esquemaEmpleadoCambios } =
   crearEsquemasEmpleado();
 
@@ -167,6 +182,7 @@ export const esquemaFiltrosEmpleados = z.object({
     `La búsqueda no puede superar los ${MAX_BUSQUEDA} caracteres`,
   ),
   area: filtroDeTexto(MAX_BUSQUEDA, `El área no puede superar los ${MAX_BUSQUEDA} caracteres`),
+  // Los query params llegan como texto: "true" o "false" se convierten a booleano.
   activo: z
     .enum(['true', 'false'], { error: 'El filtro "activo" debe ser true o false' })
     .transform((valor) => valor === 'true')

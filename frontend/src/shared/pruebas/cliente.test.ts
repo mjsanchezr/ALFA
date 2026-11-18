@@ -1,9 +1,12 @@
+// Pruebas del cliente HTTP (api): token en los encabezados, errores con formato { codigo, mensaje }, 204 y cierre de sesión ante un 401.
 import { afterEach, vi } from 'vitest';
 import { api, CLAVE_USUARIO, ErrorDeApi, EVENTO_SESION, sesion } from '../api/cliente';
 
+/** Crea una respuesta HTTP falsa con cuerpo JSON (o vacía si el cuerpo es null). */
 const respuesta = (cuerpo: unknown, estado = 200) =>
   new Response(cuerpo === null ? null : JSON.stringify(cuerpo), { status: estado });
 
+// Tras cada prueba se restaura fetch y se borra el token.
 afterEach(() => {
   vi.unstubAllGlobals();
   sesion.cerrar();
@@ -65,6 +68,7 @@ describe('cliente de la API', () => {
 });
 
 describe('sesión vencida o revocada (401)', () => {
+  // Respuesta típica de la API cuando el token venció o fue revocado.
   const noAutenticado = () =>
     respuesta({ codigo: 'NO_AUTENTICADO', mensaje: 'Token inválido o expirado' }, 401);
 

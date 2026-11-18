@@ -1,3 +1,8 @@
+/**
+ * Ayudantes de las pruebas de integración de CU-01 (solicitudes): empleados de prueba, empresas
+ * con sus roles y tipo de anticipo, y una app con cliente HTTP por usuario para recorrer el flujo
+ * BORRADOR a PAGADA contra PostgreSQL real.
+ */
 import type { Pool } from 'pg';
 import request from 'supertest';
 import {
@@ -35,7 +40,9 @@ export const ARCHIVOS = {
  * configurable por empleado. Por defecto, garantía 1.000,00 → tope 750,00 (sección 15.1).
  */
 export class EmpleadosDePrueba implements ServicioEmpleados {
+  /** Tope disponible por empleado; si no hay entrada, se usa 750,00. */
   readonly topes = new Map<string, string>();
+  /** Empleados cuyo saldo se recalculó, para verificar que CU-01 lo pidió. */
   readonly recalculos: string[] = [];
 
   constructor(private readonly pool: Pool) {}
@@ -87,6 +94,7 @@ export class EmpleadosDePrueba implements ServicioEmpleados {
   }
 }
 
+/** Empresa de prueba con su tipo de anticipo de prestaciones y un usuario por rol de gestión. */
 export interface EmpresaPrueba {
   id: string;
   tipoId: string;
@@ -95,6 +103,7 @@ export interface EmpresaPrueba {
   finanzas: UsuarioPrueba;
 }
 
+/** Crea la empresa, su tipo PRESTACIONES (tope 75 %, Art. 144 LOTTT) y los usuarios RRHH, Tesorería y Finanzas. */
 export async function prepararEmpresa(
   pool: Pool,
   perfil: PerfilEmpresa = 'GRANDE',
@@ -131,6 +140,10 @@ export async function nuevoEmpleado(
   return u;
 }
 
+/**
+ * App de CU-01 con servicios reales de empresas y solicitudes, empleados de prueba y
+ * notificaciones simuladas. `como(usuario)` devuelve un cliente HTTP ya autenticado.
+ */
 export function appCu01(pool: Pool) {
   const empleados = new EmpleadosDePrueba(pool);
   const notificaciones = new ServicioNotificacionesMock();
@@ -142,6 +155,7 @@ export function appCu01(pool: Pool) {
     notificaciones,
   });
   const app = crearApp(env, deps, { db: pool, correo: correoFalso().enviador, almacen });
+  // Cliente HTTP del usuario: agrega su token (Bearer) y el prefijo /api a cada petición.
   const como = (u: UsuarioPrueba) => {
     const auth = { Authorization: `Bearer ${tokenDe(u)}` };
     return {

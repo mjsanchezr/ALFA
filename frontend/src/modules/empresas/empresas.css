@@ -1,8 +1,11 @@
+/* Estilos del módulo Empresas: se cargan con las pantallas de empresas, usuarios, tipos y consentimiento. */
 /* Estilos de las pantallas de CU-02. Botones, formularios y tablas están en estilos.css. */
+/* Separa una sección (por ejemplo «Registrar empresa») de la tabla anterior. */
 .bloque {
   margin-top: 2rem;
 }
 
+/* Si el bloque empieza con un título, este no suma otro margen. */
 .bloque > h2:first-child {
   margin-top: 0;
 }
@@ -16,7 +19,7 @@
 }
 
 .acceso-contenido .modulo li::marker {
-  color: var(--acento);
+  color: var(--gris-400);
 }
 
 /* RRHH consulta los tipos de anticipo: quién los configura (Brief v1.1). */

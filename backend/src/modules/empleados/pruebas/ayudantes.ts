@@ -42,10 +42,12 @@ export function congelarFecha(): void {
   jest.useFakeTimers({ now: MEDIODIA_CARACAS, doNotFake: [...NO_FALSEAR] });
 }
 
+/** Devuelve el reloj real; se llama al terminar cada suite que congeló la fecha. */
 export function descongelarFecha(): void {
   jest.useRealTimers();
 }
 
+/** Datos opcionales al crear un empleado de prueba; lo que falte toma el valor de GARANTIA_1000. */
 export interface DatosEmpleado {
   salario?: string;
   fechaIngreso?: string;
@@ -55,6 +57,7 @@ export interface DatosEmpleado {
 /** Garantía 1000,00 el día HOY: salario 500,00 y 12 meses exactos (4 trimestres = 60 días). */
 export const GARANTIA_1000 = { salario: '500.00', fechaIngreso: '2025-09-30' } as const;
 
+/** Inserta un empleado por SQL con cédula aleatoria y devuelve su id. */
 export async function crearEmpleado(
   pool: Pool,
   empresaId: string,
@@ -100,6 +103,7 @@ export async function insertarSolicitud(
   );
 }
 
+/** Lee de la base los saldos guardados de un empleado, para comprobar lo que quedó en `saldo_disponible`. */
 export async function filasDeSaldo(pool: Pool, empleadoId: string) {
   const { rows } = await pool.query<{
     tipo_id: string;
@@ -136,6 +140,7 @@ export function appCu03(
     correo: correoFalso().enviador,
     almacen: new AlmacenMemoria(),
   });
+  // `como(usuario)` devuelve un cliente HTTP que actúa con el token de ese usuario.
   const como = (u: UsuarioPrueba) => {
     const auth = { Authorization: `Bearer ${tokenDe(u)}` };
     return {

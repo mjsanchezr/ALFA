@@ -1,3 +1,5 @@
+// Pruebas del límite de intentos de las rutas públicas de autenticación: por correo y por IP,
+// ventana de tiempo, activación por configuración y saltos de proxy de confianza (TRUST_PROXY).
 import express from 'express';
 import request from 'supertest';
 import { crearApp } from '../../app';
@@ -10,6 +12,7 @@ import { env } from '../../../tests/ayudantes';
 const loginInvalido = (email: string) => ({ email, clave: '' });
 
 describe('límite de intentos en las rutas públicas de autenticación', () => {
+  // App con límites bajos (2 intentos de login por correo, 1 de recuperar y de restablecer) para alcanzarlos rápido.
   const conLimite = () =>
     crearApp(
       cargarEnv({

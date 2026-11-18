@@ -1,3 +1,8 @@
+/**
+ * Capa de servicios (reglas de negocio) de CU-02 para la gestión de empresas: registro,
+ * modificación, desactivación y configuración de tipos de anticipo. Solo ADMIN_PLATAFORMA las
+ * ejecuta (el rol se exige en las rutas). Cada cambio se audita dentro de su transacción.
+ */
 import {
   CANALES_NOTIFICACION,
   CAUSALES_PRESTACIONES,
@@ -32,6 +37,7 @@ import {
 } from '../datos/filas';
 import { ServicioAutenticacion } from './servicio-autenticacion';
 
+/** Datos para registrar una empresa y su primer Administrador de RRHH. */
 export interface EmpresaNueva {
   nombre: string;
   rif: string;
@@ -40,8 +46,10 @@ export interface EmpresaNueva {
   adminRrhh: { email: string };
 }
 
+/** Campos de la empresa que se pueden modificar. */
 export type EmpresaCambios = Partial<Pick<Empresa, 'nombre' | 'perfil' | 'moneda'>>;
 
+/** Configuración deseada de un tipo de anticipo. Los campos opcionales usan los valores por defecto del catálogo. */
 export interface TipoConfig {
   codigo: CodigoTipoAnticipo;
   activo: boolean;
@@ -80,8 +88,10 @@ const CATALOGO_TIPOS: Record<
   },
 };
 
+/** Error 400 con un código propio para una regla de negocio incumplida. */
 const reglaDeNegocio = (codigo: string, mensaje: string) => new ErrorHttp(400, codigo, mensaje);
 
+/** true si ambas listas tienen los mismos elementos, sin importar el orden. */
 const mismosElementos = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
@@ -93,7 +103,9 @@ export class ServicioGestionEmpresas {
     this.auth = new ServicioAutenticacion(ctx);
   }
 
+  /** Lista paginada de empresas, con filtro opcional por estado. `count(*) OVER ()` trae el total en la misma consulta. */
   async listar(p: Paginacion & { offset: number }, activa?: boolean): Promise<Paginado<Empresa>> {
+    // Los parámetros $1 y $2 son paginación; el filtro por estado, si existe, usa $3.
     const filtro = activa === undefined ? '' : 'WHERE activa = $3';
     const params: unknown[] = [p.tamanoPagina, p.offset];
     if (activa !== undefined) params.push(activa);
@@ -107,6 +119,7 @@ export class ServicioGestionEmpresas {
     return paginar(rows.map(aEmpresa), Number(rows[0]?.total ?? 0), p);
   }
 
+  /** Empresa por id; con `db` puede leerse dentro de una transacción. @throws 404 si no existe. */
   async obtener(id: string, db: Consultor = this.ctx.db): Promise<Empresa> {
     const { rows } = await db.query<FilaEmpresa>(
       `SELECT ${COLUMNAS_EMPRESA} FROM empresa WHERE id = $1`,
@@ -122,6 +135,7 @@ export class ServicioGestionEmpresas {
    * primer Administrador de RRHH, que recibe un correo para definir su clave.
    */
   async registrar(datos: EmpresaNueva, actor: UsuarioAutenticado): Promise<Empresa> {
+    // Clave aleatoria que nadie conoce: el administrador define la suya con el enlace del correo.
     const hash = await hashInutilizable();
     const { empresa, adminId } = await enTransaccion(this.ctx.db, async (c) => {
       const { rows } = await c
@@ -133,6 +147,7 @@ export class ServicioGestionEmpresas {
         .catch(traducirDuplicado);
       const empresa = aEmpresa(rows[0]);
 
+      // El tipo de anticipo de prestaciones (Art. 144 LOTTT, tope 75 %) siempre existe desde el inicio.
       const prestaciones = CATALOGO_TIPOS.PRESTACIONES;
       await c.query(
         `INSERT INTO tipo_anticipo
@@ -148,6 +163,7 @@ export class ServicioGestionEmpresas {
         ],
       );
 
+      // Reglas de aviso por defecto según el perfil de la empresa (RN-10): cada destinatario recibe aviso en la app y por correo.
       for (const evento of EVENTOS_DOMINIO) {
         for (const rol of DESTINATARIOS_POR_DEFECTO[empresa.perfil][evento]) {
           for (const canal of CANALES_NOTIFICACION) {
@@ -160,6 +176,7 @@ export class ServicioGestionEmpresas {
         }
       }
 
+      // Primer Administrador de RRHH de la empresa.
       const admin = await c
         .query<{ id: string }>(
           `INSERT INTO usuario (empresa_id, email, hash_clave, rol)
@@ -179,10 +196,12 @@ export class ServicioGestionEmpresas {
       return { empresa, adminId: admin.rows[0].id };
     });
 
+    // El correo se envía después de confirmar la transacción: así nunca se avisa de una empresa que no se creó.
     this.auth.enviarEnlaceCuentaNueva(adminId, datos.adminRrhh.email, hash);
     return empresa;
   }
 
+  /** Actualiza nombre, perfil o moneda. Los campos ausentes no cambian; se audita el antes y el después. */
   async modificar(
     id: string,
     cambios: EmpresaCambios,
@@ -190,6 +209,7 @@ export class ServicioGestionEmpresas {
   ): Promise<Empresa> {
     return enTransaccion(this.ctx.db, async (c) => {
       const antes = await this.obtener(id, c);
+      // COALESCE conserva el valor actual cuando el campo no viene en los cambios.
       const { rows } = await c.query<FilaEmpresa>(
         `UPDATE empresa SET
            nombre = COALESCE($2, nombre),
@@ -215,6 +235,7 @@ export class ServicioGestionEmpresas {
   async desactivar(id: string, actor: UsuarioAutenticado): Promise<void> {
     await enTransaccion(this.ctx.db, async (c) => {
       const empresa = await this.obtener(id, c);
+      // Desactivar una empresa ya desactivada no hace nada ni genera auditoría.
       if (!empresa.activa) return;
       await c.query(`UPDATE empresa SET activa = FALSE WHERE id = $1`, [id]);
       await registrarAuditoria(c, {
@@ -227,6 +248,7 @@ export class ServicioGestionEmpresas {
     });
   }
 
+  /** Tipos de anticipo de la empresa, ordenados por código. Falla con 404 si la empresa no existe. */
   async listarTipos(empresaId: string, db: Consultor = this.ctx.db): Promise<TipoDeAnticipo[]> {
     await this.obtener(empresaId, db);
     const { rows } = await db.query<FilaTipo>(
@@ -247,6 +269,7 @@ export class ServicioGestionEmpresas {
     config: TipoConfig[],
     actor: UsuarioAutenticado,
   ): Promise<TipoDeAnticipo[]> {
+    // Se valida todo antes de tocar la base: el código de tipo no puede repetirse y cada tipo cumple sus reglas.
     const codigos = config.map((t) => t.codigo);
     if (new Set(codigos).size !== codigos.length) {
       throw reglaDeNegocio('TIPO_DUPLICADO', 'Cada tipo de anticipo puede aparecer una sola vez');
@@ -254,9 +277,12 @@ export class ServicioGestionEmpresas {
     for (const t of config) this.validarTipo(t);
 
     return enTransaccion(this.ctx.db, async (c) => {
+      // Se guarda el estado anterior para dejarlo en la auditoría junto al nuevo.
       const antes = await this.listarTipos(empresaId, c);
       for (const t of config) {
+        // Upsert por (empresa, código): crea el tipo si no existe y si existe actualiza su configuración.
         const def = CATALOGO_TIPOS[t.codigo];
+        // Prestaciones usa siempre las causales y soportes legales (RN-06, RN-07); los demás tipos, los que se configuren.
         const causales =
           t.codigo === 'PRESTACIONES' ? [...CAUSALES_PRESTACIONES] : (t.causalesPermitidas ?? []);
         const soportes =
@@ -284,6 +310,7 @@ export class ServicioGestionEmpresas {
           ],
         );
       }
+      // Los tipos que la lista no menciona se desactivan; prestaciones nunca (RF-EMR-02).
       await c.query(
         `UPDATE tipo_anticipo SET activo = FALSE
           WHERE empresa_id = $1 AND codigo <> 'PRESTACIONES' AND NOT (codigo::text = ANY ($2))`,
@@ -302,6 +329,7 @@ export class ServicioGestionEmpresas {
     });
   }
 
+  /** Reglas de negocio de cada tipo de anticipo. @throws ErrorHttp 400 con el código de la regla incumplida. */
   private validarTipo(t: TipoConfig): void {
     if (t.codigo === 'PRESTACIONES') {
       if (!t.activo) {
@@ -332,6 +360,7 @@ export class ServicioGestionEmpresas {
         );
       }
     }
+    // Un reembolso por jornada extendida activo necesita un tope en monto (RN-11).
     if (t.codigo === 'JORNADA_EXTENDIDA' && t.activo && !t.topeMonto) {
       throw reglaDeNegocio(
         'TOPE_REQUERIDO',

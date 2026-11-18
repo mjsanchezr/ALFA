@@ -1,3 +1,8 @@
+/**
+ * Capa de datos: guarda el saldo disponible calculado (tabla `saldo_disponible`). Lo usan el alta y
+ * la modificación de empleados y el recálculo del saldo.
+ */
+
 import type { Empleado, SaldoDisponible } from '@alfa/shared';
 import type { Consultor } from '../../../shared/db/transaccion';
 import { calcularSaldo } from '../dominio/calculo';
@@ -24,6 +29,7 @@ export interface DatosSaldo {
  * de la transacción de quien llama (p. ej., el registro de un empleado).
  */
 export async function guardarSaldo(c: Consultor, datos: DatosSaldo): Promise<SaldoDisponible> {
+  // El cálculo (garantía, tope y disponible) es puro y está en dominio/calculo.ts.
   const r = calcularSaldo({
     salarioIntegral: datos.empleado.salarioIntegral,
     fechaIngreso: datos.empleado.fechaIngreso,
@@ -32,6 +38,7 @@ export async function guardarSaldo(c: Consultor, datos: DatosSaldo): Promise<Sal
     pagado: datos.pagado ?? '0.00',
     comprometido: datos.comprometido ?? '0.00',
   });
+  // Upsert: una sola fila por (empleado, tipo). Si ya existe se actualiza; RETURNING devuelve el saldo guardado.
   const { rows } = await c.query<FilaSaldo>(
     `INSERT INTO saldo_disponible
        (empresa_id, empleado_id, tipo_id, garantia_acumulada, tope, monto_anticipado,

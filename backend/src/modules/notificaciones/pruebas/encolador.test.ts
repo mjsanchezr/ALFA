@@ -1,3 +1,8 @@
+/**
+ * Suite unitaria de `EncoladorPgBoss`: arranque diferido y compartido, opciones de la cola
+ * (iguales a las del worker), reintento tras un arranque fallido y cierre ordenado. Usa un
+ * pg-boss falso, sin base de datos.
+ */
 import type { Pool } from 'pg';
 import { MAX_REINTENTOS_CORREO } from '@alfa/shared';
 import { COLA_CORREOS, type TrabajoCorreo } from '..';
@@ -52,6 +57,7 @@ function crearBossFalso() {
   return falso satisfies BossMinimo & Record<string, unknown>;
 }
 
+// El pool no se usa porque la fábrica falsa reemplaza a pg-boss.
 const sinPool = {} as Pool;
 
 describe('CU-04 EncoladorPgBoss', () => {

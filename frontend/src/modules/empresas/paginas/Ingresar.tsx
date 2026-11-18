@@ -1,3 +1,4 @@
+// Ruta /ingresar: formulario de inicio de sesión, dentro de LayoutAcceso.
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, Mail } from 'lucide-react';
@@ -8,11 +9,13 @@ import '../empresas.css';
 /** Inicio de sesión con correo y contraseña (RF-EMR-04). Es la entrada única a ALFA. */
 export function Ingresar() {
   const navegar = useNavigate();
+  // Dirección a la que el usuario quería ir antes de que RutaProtegida lo mandara a ingresar.
   const desde = (useLocation().state as { desde?: string } | null)?.desde;
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
   const [verClave, setVerClave] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Evita enviar dos veces el formulario mientras la API responde.
   const [enviando, setEnviando] = useState(false);
 
   async function enviar(e: FormEvent) {
@@ -24,9 +27,12 @@ export function Ingresar() {
       // RF-EMR-05: el empleado acepta la política de datos antes de su primera solicitud.
       const pendiente =
         usuario.rol === 'EMPLEADO' && !(await obtenerUsuarioActual()).consentimientoAceptado;
+      // replace: así Atrás no devuelve al formulario de ingreso. Si no hay dirección previa se va a "/", que redirige según el rol.
       navegar(pendiente ? '/consentimiento' : (desde ?? '/'), { replace: true });
     } catch (err) {
+      // Se muestra el mensaje de la API (por ejemplo, credenciales incorrectas) o uno genérico si no hubo conexión.
       setError(err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA');
+      // Solo se reactiva el botón si falló; si todo salió bien la pantalla se abandona.
       setEnviando(false);
     }
   }
@@ -74,6 +80,7 @@ export function Ingresar() {
             </button>
           </span>
         </label>
+        {/* Recuperar la clave se resuelve en otra pantalla pública. */}
         <div className="fila-enlace">
           <Link to="/recuperar-clave">¿Olvidaste tu contraseña?</Link>
         </div>

@@ -1,3 +1,5 @@
+// Pruebas de la autenticación en la web: ingresar, salir, credenciales inválidas, recuperar y restablecer la clave.
+// Se monta toda la App con un router en memoria y se simula la API reemplazando fetch.
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -5,6 +7,7 @@ import { afterEach, vi } from 'vitest';
 import { App } from '../../../App';
 import { cerrarSesion, usuarioEnSesion } from '../api';
 
+// Usuario de ejemplo que devuelve el login simulado (rol ADMIN_RRHH, de una empresa de prueba).
 const USUARIO = {
   id: 'u1',
   empresaId: 'e1',
@@ -14,9 +17,11 @@ const USUARIO = {
   activo: true,
 };
 
+/** Crea una respuesta HTTP falsa con cuerpo JSON (o vacía si el cuerpo es null). */
 const respuesta = (cuerpo: unknown, estado = 200) =>
   new Response(cuerpo === null ? null : JSON.stringify(cuerpo), { status: estado });
 
+/** Monta la aplicación completa en la ruta indicada, sin necesidad de un servidor real. */
 function renderizar(ruta: string) {
   return render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -25,6 +30,7 @@ function renderizar(ruta: string) {
   );
 }
 
+// Tras cada prueba se restaura fetch y se borra la sesión para que las pruebas no se afecten entre sí.
 afterEach(() => {
   vi.unstubAllGlobals();
   cerrarSesion();

@@ -1,3 +1,4 @@
+// Capa de servicios/datos de CU-02: consultas SQL que sirven de contrato público a CU-01, CU-03 y CU-04.
 import {
   VERSION_POLITICA_DATOS,
   type Empresa,
@@ -37,6 +38,7 @@ const sonUuids = (...ids: string[]) => ids.every(esUuid);
 export class ServicioEmpresasPg implements ServicioEmpresas {
   constructor(private readonly db: Pool) {}
 
+  /** Empresa por id; null si el id es inválido o no existe. */
   async obtenerEmpresa(empresaId: string): Promise<Empresa | null> {
     if (!sonUuids(empresaId)) return null;
     const { rows } = await this.db.query<FilaEmpresa>(
@@ -46,6 +48,7 @@ export class ServicioEmpresasPg implements ServicioEmpresas {
     return rows[0] ? aEmpresa(rows[0]) : null;
   }
 
+  /** Tipo de anticipo por id dentro de la empresa; el filtro `empresa_id` impide leer el de otra empresa (RN-13). */
   async obtenerTipoAnticipo(empresaId: string, tipoId: string): Promise<TipoDeAnticipo | null> {
     if (!sonUuids(empresaId, tipoId)) return null;
     const { rows } = await this.db.query<FilaTipo>(
@@ -65,6 +68,7 @@ export class ServicioEmpresasPg implements ServicioEmpresas {
     return rows.map(aTipo);
   }
 
+  /** Reglas de aviso de la empresa para un evento (a qué rol y por qué canal se notifica). */
   async listarReglas(empresaId: string, evento: EventoDominio): Promise<ReglaDeNotificacion[]> {
     if (!sonUuids(empresaId)) return [];
     const { rows } = await this.db.query<FilaRegla>(
@@ -86,6 +90,7 @@ export class ServicioEmpresasPg implements ServicioEmpresas {
     return rows.map(aUsuario);
   }
 
+  /** Cuenta de usuario vinculada al empleado de esa empresa, o null si no tiene. */
   async obtenerUsuarioDeEmpleado(empresaId: string, empleadoId: string): Promise<Usuario | null> {
     if (!sonUuids(empresaId, empleadoId)) return null;
     const { rows } = await this.db.query<FilaUsuario>(
@@ -106,6 +111,7 @@ export class ServicioEmpresasPg implements ServicioEmpresas {
     return (rowCount ?? 0) > 0;
   }
 
+  /** Registra la auditoría; con `consultor` se une a la transacción de quien llama. */
   async registrarAuditoria(entrada: EntradaAuditoria, consultor?: Consultor): Promise<void> {
     await registrarAuditoria(consultor ?? this.db, entrada);
   }

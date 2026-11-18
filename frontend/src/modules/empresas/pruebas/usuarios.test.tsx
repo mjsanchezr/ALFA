@@ -1,11 +1,15 @@
+// Pruebas de la sección de usuarios de la empresa: listado con etiquetas de pyme, alta, cambio de rol y de estado.
+// Se monta solo el componente UsuariosEmpresa, sin router.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, vi } from 'vitest';
 import { UsuariosEmpresa } from '../paginas/UsuariosEmpresa';
 
+/** Crea una respuesta HTTP falsa con cuerpo JSON. */
 const json = (cuerpo: unknown, estado = 200) =>
   new Response(JSON.stringify(cuerpo), { status: estado });
 
+/** Arma un usuario de ejemplo; solo los EMPLEADO tienen empleadoId. */
 const usuario = (id: string, email: string, rol: string, activo = true) => ({
   id,
   empresaId: 'e1',
@@ -15,11 +19,13 @@ const usuario = (id: string, email: string, rol: string, activo = true) => ({
   activo,
 });
 
+// Se restaura fetch al terminar cada prueba.
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe('CU-02 usuarios de la empresa', () => {
+  /** Simula la API con la función dada y monta el componente (empresa e1, perfil pyme, usuario actual "yo"). */
   function montar(respuestas: (url: string, init?: RequestInit) => Response) {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respuestas(url, init));
     vi.stubGlobal('fetch', fetchMock);

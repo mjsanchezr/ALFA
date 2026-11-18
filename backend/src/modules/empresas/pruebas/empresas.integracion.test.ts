@@ -1,3 +1,5 @@
+// Pruebas de integración (PostgreSQL temporal) de la gestión de empresas por el administrador de
+// la plataforma: registro con configuración inicial, modificación, desactivación y tipos de anticipo.
 import request from 'supertest';
 import { DESTINATARIOS_POR_DEFECTO, EVENTOS_DOMINIO } from '@alfa/shared';
 import {
@@ -12,6 +14,7 @@ import {
   type UsuarioPrueba,
 } from '../../../../tests/ayudantes-bd';
 
+// RIF aleatorio con el formato J-########-#, para no chocar con la restricción de RIF único.
 const rifUnico = () => `J-${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}-3`;
 
 /** Issue #10 — Registrar, modificar, desactivar y consultar empresas (UC-02.1, RF-EMR-01/02). */
@@ -28,6 +31,7 @@ describirConBd('CU-02 empresas (PostgreSQL)', () => {
     await bd?.cerrar();
   });
 
+  // Cuerpo válido para registrar una empresa; el correo del administrador va en mayúsculas para probar su normalización.
   const nuevaEmpresa = (perfil: 'GRANDE' | 'PYME' = 'GRANDE') => ({
     nombre: 'Industrias Prueba C.A.',
     rif: rifUnico(),
@@ -35,6 +39,7 @@ describirConBd('CU-02 empresas (PostgreSQL)', () => {
     adminRrhh: { email: `RRHH.${Math.floor(Math.random() * 1e9)}@prueba.demo` },
   });
 
+  // Registra una empresa con la API como ADMIN_PLATAFORMA y devuelve la respuesta, el contexto de la app y los datos enviados.
   async function registrar(perfil: 'GRANDE' | 'PYME' = 'GRANDE') {
     const ctx = appCu02(bd.pool);
     const datos = nuevaEmpresa(perfil);

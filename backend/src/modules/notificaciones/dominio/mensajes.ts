@@ -1,3 +1,8 @@
+/**
+ * Redacción de los avisos (título y texto) que reciben empleados y personal de la empresa.
+ * Capa de dominio puro: sin base de datos ni HTTP. Lo usa el servicio de notificaciones
+ * al crear cada aviso interno y cada correo.
+ */
 import {
   ETIQUETA_ROL,
   type Destinatario,
@@ -19,11 +24,13 @@ export interface DatosMensaje {
   motivo?: string | null;
 }
 
+/** Aviso ya redactado, listo para guardarse y mostrarse. */
 export interface Mensaje {
   titulo: string;
   mensaje: string;
 }
 
+/** Formato aceptado de un monto: hasta 15 enteros y, opcional, 1 o 2 decimales. */
 const MONTO = /^(\d{1,15})(?:\.(\d{1,2}))?$/;
 
 /**
@@ -37,6 +44,7 @@ export function formatearMonto(monto: string | null | undefined, moneda: string)
   return `${enteros},${(m[2] ?? '').padEnd(2, '0')} ${moneda}`;
 }
 
+/** Recorta espacios; devuelve null si el texto falta o queda vacío. */
 const limpio = (texto: string | null | undefined): string | null => {
   const t = texto?.trim();
   return t ? t : null;
@@ -62,6 +70,7 @@ export function construirMensaje(datos: DatosMensaje): Mensaje {
   const deQuien = nombre ? `de ${nombre}` : 'de un empleado';
   const porMonto = (monto: string | null) => (monto ? ` por ${monto}` : '');
 
+  // Un caso por evento de la solicitud; dentro de cada uno, el texto cambia según el destinatario.
   switch (datos.evento) {
     case 'solicitud_en_revision': {
       if (paraEmpleado) {

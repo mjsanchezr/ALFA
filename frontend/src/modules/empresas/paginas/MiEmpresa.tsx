@@ -1,3 +1,4 @@
+// Vista del Administrador de RRHH sobre su propia empresa. La muestra Empresas.tsx.
 import { useEffect, useState } from 'react';
 import type { Empresa } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
@@ -5,6 +6,7 @@ import { UsuariosEmpresa } from './UsuariosEmpresa';
 import { TiposDeAnticipo } from './TiposDeAnticipo';
 import { obtenerEmpresa } from '../api';
 
+/** Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión. */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
@@ -16,6 +18,7 @@ export function MiEmpresa({ empresaId, usuarioId }: { empresaId: string; usuario
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Carga la empresa una vez por id; mientras llega se muestra el título genérico.
   useEffect(() => {
     obtenerEmpresa(empresaId)
       .then(setEmpresa)
@@ -43,6 +46,7 @@ export function MiEmpresa({ empresaId, usuarioId }: { empresaId: string; usuario
         </p>
       )}
 
+      {/* editable={false}: RRHH solo consulta los tipos; los configura el administrador de la plataforma. */}
       <TiposDeAnticipo empresaId={empresaId} moneda={empresa?.moneda ?? 'VES'} editable={false} />
 
       {empresa && (

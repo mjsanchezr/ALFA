@@ -1,3 +1,4 @@
+// Pruebas de la pantalla de empresas: alta, errores, consulta de RRHH, modificación de la empresa y sus tipos de anticipo, baja con confirmación y acceso por rol.
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -6,6 +7,7 @@ import type { Usuario } from '@alfa/shared';
 import { App } from '../../../App';
 import { cerrarSesion } from '../api';
 
+// Empresa de ejemplo que devuelve la API simulada.
 const EMPRESA = {
   id: 'e1',
   nombre: 'Industrias Demo C.A.',
@@ -15,6 +17,7 @@ const EMPRESA = {
   activa: true,
 };
 
+// Tipo de anticipo de prestaciones sociales: su tope es un porcentaje de la garantía fijado por la ley.
 const PRESTACIONES = {
   id: 't1',
   empresaId: 'e1',
@@ -28,9 +31,11 @@ const PRESTACIONES = {
   activo: true,
 };
 
+/** Crea una respuesta HTTP falsa con cuerpo JSON (o vacía si el cuerpo es null). */
 const json = (cuerpo: unknown, estado = 200) =>
   new Response(cuerpo === null ? null : JSON.stringify(cuerpo), { status: estado });
 
+/** Deja una sesión guardada en sessionStorage como si el usuario ya hubiera ingresado; sirve para probar cada rol. */
 export function iniciarComo(usuario: Partial<Usuario>) {
   sessionStorage.setItem('alfa.token', 'jwt');
   sessionStorage.setItem(
@@ -39,6 +44,7 @@ export function iniciarComo(usuario: Partial<Usuario>) {
   );
 }
 
+/** Monta la aplicación completa en la ruta indicada. */
 const renderizar = (ruta: string) =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -46,6 +52,7 @@ const renderizar = (ruta: string) =>
     </MemoryRouter>,
   );
 
+// Tras cada prueba se restaura fetch y se borra la sesión.
 afterEach(() => {
   vi.unstubAllGlobals();
   cerrarSesion();

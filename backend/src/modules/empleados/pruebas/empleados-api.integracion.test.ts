@@ -33,9 +33,12 @@ describirConBd('CU-03 empleados (PostgreSQL)', () => {
     await bd?.cerrar();
   });
 
+  // La app se crea una sola vez y se reutiliza (la primera vez que se pide).
   let api: ReturnType<typeof appCu03>['app'];
   const app = () => (api ??= appCu03(bd.pool).app);
+  /** Encabezado Authorization con el token de prueba del usuario. */
   const auth = (u: UsuarioPrueba) => `Bearer ${tokenDe(u)}`;
+  /** Cuerpo válido de alta; `over` reemplaza campos concretos. */
   const nuevo = (over: Record<string, unknown> = {}) => ({
     cedula: 'V-20111222',
     nombre: 'Ana Pérez',
@@ -46,6 +49,7 @@ describirConBd('CU-03 empleados (PostgreSQL)', () => {
     ...over,
   });
 
+  /** POST /api/empleados como el usuario dado. */
   const registrar = (u: UsuarioPrueba, cuerpo: Record<string, unknown>) =>
     request(app()).post('/api/empleados').set('Authorization', auth(u)).send(cuerpo);
 

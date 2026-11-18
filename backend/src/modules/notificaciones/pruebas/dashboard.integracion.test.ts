@@ -1,3 +1,8 @@
+/**
+ * Suite de integración del dashboard de solicitudes (RF-REP-01): conteos y montos por estado
+ * y por tipo, exactitud al céntimo, aislamiento entre empresas, permisos por rol, orden estable
+ * de los resultados y conformidad con el esquema `Dashboard` de docs/api/openapi.yaml.
+ */
 import fs from 'node:fs';
 import type { Pool } from 'pg';
 import request from 'supertest';
@@ -58,6 +63,7 @@ interface Contrato {
     };
   };
 }
+// Esquemas del contrato OpenAPI, para validar que la respuesta tiene la forma publicada.
 const esquemas = (YAML.parse(fs.readFileSync(RUTA_OPENAPI, 'utf8')) as Contrato).components.schemas;
 
 describirConBd('CU-04 dashboard de solicitudes por estado y tipo (RF-REP-01)', () => {
@@ -75,6 +81,7 @@ describirConBd('CU-04 dashboard de solicitudes por estado y tipo (RF-REP-01)', (
   const ID_VIATICOS = '00000000-0000-4000-8000-000000000001';
   const ID_JORNADA = '00000000-0000-4000-8000-000000000002';
 
+  // Pide el dashboard como el usuario dado y devuelve el cuerpo de la respuesta.
   const dashboardDe = async (u: EmpresaPrueba['rrhh']) =>
     (await ctx.como(u).get('/reportes/dashboard')).body as RespuestaDashboard;
 
@@ -87,6 +94,7 @@ describirConBd('CU-04 dashboard de solicitudes por estado y tipo (RF-REP-01)', (
     return { cliente, id: r.body.id as string };
   }
 
+  /** Crea un empleado con una solicitud en BORRADOR (sin enviar). */
   async function borrador(empresa: EmpresaPrueba, monto: string) {
     const usuario = await nuevoEmpleado(pool, empresa.id);
     const r = await ctx
@@ -95,6 +103,7 @@ describirConBd('CU-04 dashboard de solicitudes por estado y tipo (RF-REP-01)', (
     expect(r.status).toBe(201);
   }
 
+  /** RRHH aprueba la solicitud con pago por CONTABILIDAD (queda PAGO_INSTRUIDO). */
   async function aprobar(empresa: EmpresaPrueba, id: string) {
     const r = await ctx
       .como(empresa.rrhh)
@@ -102,6 +111,7 @@ describirConBd('CU-04 dashboard de solicitudes por estado y tipo (RF-REP-01)', (
     expect(r.status).toBe(200);
   }
 
+  /** Tesorería confirma el pago (la solicitud queda PAGADA). */
   async function pagar(empresa: EmpresaPrueba, id: string) {
     const r = await ctx.como(empresa.tesoreria).post(`/solicitudes/${id}/confirmacion-pago`, {
       resultado: 'PAGADO',

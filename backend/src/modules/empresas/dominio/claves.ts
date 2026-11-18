@@ -1,3 +1,4 @@
+// Capa de dominio: reglas de contraseñas y del token de restablecimiento (bcrypt + JWT), sin acceso a la base de datos.
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -12,6 +13,7 @@ export const esquemaClave = z
   .min(8, 'La contraseña debe tener al menos 8 caracteres')
   .refine((c) => Buffer.byteLength(c, 'utf8') <= 72, 'La contraseña no puede superar 72 bytes');
 
+/** Genera el hash bcrypt de una contraseña; nunca se guarda la clave en claro. */
 export const hashearClave = (clave: string): Promise<string> => bcrypt.hash(clave, COSTO_BCRYPT);
 
 /** Hash de una clave aleatoria que nadie conoce: la cuenta nueva define la suya por correo. */
@@ -22,10 +24,15 @@ export const hashInutilizable = (): Promise<string> =>
 // mismo y no revela qué correos están registrados.
 const HASH_SIMULADO = bcrypt.hashSync('clave-que-nunca-coincide', COSTO_BCRYPT);
 
+/**
+ * Compara una clave con su hash. Si el usuario no existe (`hash` null) compara contra un hash
+ * simulado, para que el tiempo de respuesta no delate qué correos están registrados.
+ */
 export function verificarClave(clave: string, hash: string | null): Promise<boolean> {
   return bcrypt.compare(clave, hash ?? HASH_SIMULADO);
 }
 
+// Evita que un JWT de otra clase (por ejemplo, el de sesión) sirva para restablecer la clave.
 const PROPOSITO = 'restablecer-clave';
 
 /** Minutos de validez del enlace para recuperar la clave. */
@@ -57,6 +64,7 @@ export function usuarioDelToken(token: string): string | null {
   return payload.sub;
 }
 
+/** true si el token está firmado con el hash actual, no venció y es de restablecimiento. */
 export function tokenRestablecerValido(
   token: string,
   hashActual: string,

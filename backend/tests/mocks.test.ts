@@ -1,3 +1,7 @@
+/**
+ * Suite de los servicios simulados (mocks) de los módulos, definidos en el Sprint 0: saldos de la
+ * sección 15.1, reglas de notificación por perfil y eventos recibidos. Sirve de contrato de datos.
+ */
 import { DESTINATARIOS_POR_DEFECTO, ETIQUETA_ROL } from '@alfa/shared';
 import { crearDependencias } from '../src/dependencias';
 import { ServicioNotificacionesMock } from '../src/modules/notificaciones';

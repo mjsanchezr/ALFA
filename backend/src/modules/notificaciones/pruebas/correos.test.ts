@@ -1,3 +1,8 @@
+/**
+ * Suite unitaria de `procesarCorreo` (reintentos del worker): usa una base y un envío falsos
+ * para comprobar la secuencia exacta de consultas SQL y cuándo se relanza el error o se
+ * marca FALLIDO. La versión contra PostgreSQL real está en `correos-bd.integracion.test.ts`.
+ */
 import type { TrabajoCorreo } from '../contrato';
 import { procesarCorreo } from '../servicios/procesador-correos';
 
@@ -11,6 +16,7 @@ const TRABAJO: TrabajoCorreo = {
   evento: 'solicitud_aprobada',
 };
 
+/** Base falsa: anota cada consulta (SQL y parámetros) y responde la lectura con el estado indicado (null = fila inexistente). */
 function bdFalsa(estado: string | null = 'PENDIENTE') {
   const consultas: { sql: string; params: unknown[] }[] = [];
   return {
@@ -25,6 +31,7 @@ function bdFalsa(estado: string | null = 'PENDIENTE') {
   };
 }
 
+/** Envío falso que lanza "SMTP caído" las primeras `veces` llamadas y luego funciona. */
 const fallar = (veces: number) => {
   let n = 0;
   return jest.fn(async () => {

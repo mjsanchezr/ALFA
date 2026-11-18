@@ -1,3 +1,4 @@
+/** Punto de entrada de producción: valida el entorno, levanta la API y, si se configura, el worker de correos. */
 import { crearApp } from './app';
 import { cargarEnv } from './config/env';
 import { iniciarWorkerCorreos } from './worker-correos';

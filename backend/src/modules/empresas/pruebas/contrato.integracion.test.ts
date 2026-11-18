@@ -1,3 +1,5 @@
+// Pruebas de integración de `ServicioEmpresasPg` como contrato hacia otros módulos: orden de los
+// tipos de anticipo y aislamiento entre dos empresas (RN-13).
 import { ServicioEmpresasPg } from '..';
 import {
   crearBdTemporal,
@@ -13,6 +15,7 @@ describirConBd('CU-02 contrato: listarTiposAnticipo (PostgreSQL)', () => {
   let empresaA: string;
   let empresaB: string;
 
+  // Inserta un tipo de anticipo; JORNADA_EXTENDIDA lleva tope en monto, como exige RN-11.
   const insertarTipo = (
     empresaId: string,
     codigo: 'PRESTACIONES' | 'JORNADA_EXTENDIDA' | 'VIATICOS',
@@ -33,6 +36,7 @@ describirConBd('CU-02 contrato: listarTiposAnticipo (PostgreSQL)', () => {
   beforeAll(async () => {
     bd = await crearBdTemporal();
     servicio = new ServicioEmpresasPg(bd.pool);
+    // Dos empresas para comprobar que los datos de una no aparecen en la otra.
     empresaA = await insertarEmpresa(bd.pool);
     empresaB = await insertarEmpresa(bd.pool);
     // Se insertan fuera de orden a propósito: el resultado debe venir ordenado por código.

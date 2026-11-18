@@ -12,6 +12,7 @@ import '../empleados.css';
 export function Empleados() {
   const usuario = useSesion();
 
+  // Sin sesión no se sabe qué mostrar: se invita a iniciar sesión.
   if (!usuario) {
     return (
       <section className="modulo">
@@ -24,6 +25,7 @@ export function Empleados() {
       </section>
     );
   }
+  // Cada rol ve una pantalla distinta; el resto (Tesorería, Finanzas) no tiene datos de empleados aquí.
   if (usuario.rol === 'ADMIN_RRHH') return <GestionEmpleados />;
   if (usuario.rol === 'EMPLEADO') return <MiInformacion empleadoId={usuario.empleadoId} />;
   return (

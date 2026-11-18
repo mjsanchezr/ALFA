@@ -1,13 +1,17 @@
+// Pruebas de la bandeja de avisos: listado, filtro de no leídos, paginación, marcar como leído, errores y acceso por rol.
+// Se monta toda la App con un router en memoria y se simula la API reemplazando fetch.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, vi } from 'vitest';
 import type { Notificacion, Rol, Usuario } from '@alfa/shared';
 import { App } from '../../../App';
 
+// Ids fijos de prueba (empresa, usuario y solicitud).
 const EMPRESA = '11111111-1111-4111-8111-111111111111';
 const USUARIO = 'cccccccc-0000-4000-8000-000000000001';
 const SOLICITUD = '5a1c2e9b-7d41-4c1e-9a63-2f0b8f1d4c11';
 
+/** Deja una sesión guardada en sessionStorage como si el usuario ya hubiera ingresado con ese rol. */
 function iniciarSesionComo(rol: Rol) {
   const usuario: Usuario = {
     id: USUARIO,
@@ -21,6 +25,7 @@ function iniciarSesionComo(rol: Rol) {
   sessionStorage.setItem('alfa.usuario', JSON.stringify(usuario));
 }
 
+/** Aviso de ejemplo numerado (n) para distinguirlos; "cambios" sobrescribe campos. */
 const aviso = (n: number, cambios: Partial<Notificacion> = {}): Notificacion => ({
   id: `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`,
   usuarioId: USUARIO,
@@ -35,6 +40,7 @@ const aviso = (n: number, cambios: Partial<Notificacion> = {}): Notificacion => 
   ...cambios,
 });
 
+// Respuesta falsa: código HTTP (200 por defecto) y cuerpo JSON opcional.
 type Respuesta = { estado?: number; cuerpo?: unknown };
 
 /** fetch falso: responde según "MÉTODO /ruta" (sin la consulta) y guarda lo recibido. */
@@ -57,6 +63,7 @@ function simularApi(rutas: Record<string, (url: URL) => Respuesta>) {
   return llamadas;
 }
 
+/** Envuelve avisos en el formato de página de la API, con el contador de no leídos. */
 const pagina = (datos: Notificacion[], extra: object = {}) => ({
   datos,
   pagina: 1,
@@ -66,6 +73,7 @@ const pagina = (datos: Notificacion[], extra: object = {}) => ({
   ...extra,
 });
 
+/** Monta la aplicación completa en la ruta indicada. */
 const renderizar = (ruta = '/notificaciones') =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -73,6 +81,7 @@ const renderizar = (ruta = '/notificaciones') =>
     </MemoryRouter>,
   );
 
+// Cada prueba empieza sin sesión y termina restaurando fetch.
 beforeEach(() => sessionStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();

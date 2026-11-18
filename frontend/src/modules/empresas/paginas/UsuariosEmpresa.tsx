@@ -1,11 +1,14 @@
+// Sección de MiEmpresa para listar y crear los usuarios de la empresa y cambiar sus roles.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ETIQUETA_ROL, type PerfilEmpresa, type Usuario } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import { crearUsuario, listarUsuarios, modificarUsuario, type RolDeEmpresa } from '../api';
 import { useLatido } from '../../../shared/hooks/useLatido';
 
+// Roles que se pueden asignar desde esta pantalla; ADMIN_PLATAFORMA queda fuera a propósito.
 const ROLES_DE_EMPRESA: RolDeEmpresa[] = ['ADMIN_RRHH', 'TESORERIA', 'FINANZAS', 'EMPLEADO'];
 
+/** Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión. */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
@@ -19,12 +22,14 @@ export function UsuariosEmpresa({
   perfil: PerfilEmpresa;
   usuarioActualId: string;
 }) {
+  // Nombre visible de cada rol: cambia según el perfil de la empresa (grande o pyme).
   const etiquetas = ETIQUETA_ROL[perfil];
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [rol, setRol] = useState<RolDeEmpresa>('TESORERIA');
+  // Solo se usa al crear un usuario con rol EMPLEADO: enlaza la cuenta con un empleado ya registrado.
   const [empleadoId, setEmpleadoId] = useState('');
 
   const cargar = useCallback(() => {
@@ -33,6 +38,7 @@ export function UsuariosEmpresa({
       .catch((err: unknown) => setError(mensajeDe(err)));
   }, [empresaId]);
 
+  // Se refresca la lista cada pocos segundos para ver usuarios creados o cambiados por otra persona.
   const latido = useLatido();
   useEffect(cargar, [cargar, latido]);
 
@@ -55,6 +61,7 @@ export function UsuariosEmpresa({
     }
   }
 
+  /** Cambia el rol o el estado de un usuario y recarga la lista. */
   async function cambiar(u: Usuario, cambios: { rol?: RolDeEmpresa; activo?: boolean }) {
     setError(null);
     setAviso(null);
@@ -91,6 +98,7 @@ export function UsuariosEmpresa({
             </tr>
           </thead>
           <tbody>
+            {/* El rol de un EMPLEADO no se cambia aquí, ni el propio: se muestra como texto en vez de lista. */}
             {usuarios.map((u) => (
               <tr key={u.id}>
                 <td data-etiqueta="Correo">{u.email}</td>
@@ -113,6 +121,7 @@ export function UsuariosEmpresa({
                 </td>
                 <td data-etiqueta="Estado">{u.activo ? 'Activo' : 'Inactivo'}</td>
                 <td>
+                  {/* Nadie puede desactivarse a sí mismo. */}
                   {u.id !== usuarioActualId && (
                     <button
                       type="button"
@@ -145,6 +154,7 @@ export function UsuariosEmpresa({
             ))}
           </select>
         </label>
+        {/* El id del empleado solo se pide cuando el rol nuevo es EMPLEADO. */}
         {rol === 'EMPLEADO' && (
           <label>
             Id del empleado (módulo Empleados)

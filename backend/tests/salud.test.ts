@@ -1,3 +1,7 @@
+/**
+ * Suite de la API base: ruta de salud, publicación de OpenAPI, 404 con formato común de error
+ * y exigencia de token en las rutas de negocio.
+ */
 import request from 'supertest';
 import { appDePrueba } from './ayudantes';
 

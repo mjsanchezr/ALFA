@@ -1,3 +1,5 @@
+// Pruebas de los comunicados de RRHH: crear, corregir, eliminar, ver cuántos los leyeron y lo que ve el personal.
+// Se monta toda la App con un router en memoria y se simula la API reemplazando fetch.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -6,9 +8,11 @@ import type { ComunicadoEnviado, ComunicadoRecibido, Rol, Usuario } from '@alfa/
 import { App } from '../../../App';
 import { cerrarSesion } from '../../empresas/api';
 
+// Ids fijos de prueba (empresa y comunicado).
 const EMPRESA = '11111111-1111-4111-8111-111111111111';
 const ID = 'cccccccc-0000-4000-8000-000000000001';
 
+/** Deja una sesión guardada en sessionStorage como si el usuario ya hubiera ingresado con ese rol. */
 function iniciarSesionComo(rol: Rol) {
   const usuario: Usuario = {
     id: 'u1',
@@ -22,6 +26,7 @@ function iniciarSesionComo(rol: Rol) {
   sessionStorage.setItem('alfa.usuario', JSON.stringify(usuario));
 }
 
+/** Comunicado tal como lo ve RRHH (con destinatarios y lecturas); "cambios" sobrescribe campos. */
 const enviada = (cambios: Partial<ComunicadoEnviado> = {}): ComunicadoEnviado => ({
   id: ID,
   titulo: 'Pago de utilidades',
@@ -34,6 +39,7 @@ const enviada = (cambios: Partial<ComunicadoEnviado> = {}): ComunicadoEnviado =>
   ...cambios,
 });
 
+/** Comunicado tal como lo ve el personal (con la marca de leído); "cambios" sobrescribe campos. */
 const recibida = (cambios: Partial<ComunicadoRecibido> = {}): ComunicadoRecibido => ({
   id: ID,
   titulo: 'Pago de utilidades',
@@ -44,6 +50,7 @@ const recibida = (cambios: Partial<ComunicadoRecibido> = {}): ComunicadoRecibido
   ...cambios,
 });
 
+// Respuesta falsa: código HTTP (200 por defecto) y cuerpo JSON opcional.
 type Respuesta = { estado?: number; cuerpo?: unknown };
 
 /** fetch falso: responde según "MÉTODO /ruta" (sin /api ni la consulta) y guarda cada llamada. */
@@ -69,6 +76,7 @@ function simularApi(rutas: Record<string, Respuesta | ((cuerpo: unknown) => Resp
   return llamadas;
 }
 
+/** Envuelve datos en el formato de página que devuelve la API. */
 const pagina = (datos: unknown[], extra: object = {}) => ({
   datos,
   pagina: 1,
@@ -77,6 +85,7 @@ const pagina = (datos: unknown[], extra: object = {}) => ({
   ...extra,
 });
 
+/** Monta la aplicación completa en la ruta indicada. */
 const renderizar = (ruta: string) =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -84,6 +93,7 @@ const renderizar = (ruta: string) =>
     </MemoryRouter>,
   );
 
+// Tras cada prueba se restaura fetch y se borra la sesión.
 afterEach(() => {
   vi.unstubAllGlobals();
   cerrarSesion();

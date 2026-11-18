@@ -1,8 +1,10 @@
+// Tabla de tipos de anticipo de una empresa, con edición opcional. La usan DetalleEmpresa (editable) y MiEmpresa (solo consulta).
 import { useEffect, useState, type FormEvent } from 'react';
 import type { TipoDeAnticipo } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import { configurarTipos, listarTipos, type TipoConfig } from '../api';
 
+/** Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión. */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
@@ -20,11 +22,13 @@ export function TiposDeAnticipo({
   editable: boolean;
 }) {
   const [tipos, setTipos] = useState<TipoDeAnticipo[]>([]);
+  // Solo JORNADA_EXTENDIDA se edita en pantalla (activar y definir su tope); los demás tipos se conservan tal cual.
   const [jornadaActiva, setJornadaActiva] = useState(false);
   const [topeJornada, setTopeJornada] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  /** Guarda la lista recibida y sincroniza el formulario de jornada extendida con lo que dice la API. */
   function mostrarTipos(lista: TipoDeAnticipo[]) {
     setTipos(lista);
     const jornada = lista.find((t) => t.codigo === 'JORNADA_EXTENDIDA');
@@ -32,12 +36,14 @@ export function TiposDeAnticipo({
     setTopeJornada(jornada?.topeMonto ?? '');
   }
 
+  // Carga los tipos al abrir la pantalla o al cambiar de empresa.
   useEffect(() => {
     listarTipos(empresaId)
       .then(mostrarTipos)
       .catch((err: unknown) => setError(mensajeDe(err)));
   }, [empresaId]);
 
+  // El tope de PRESTACIONES lo define la ley (porcentaje de la garantía), por eso no se reenvía monto ni soportes.
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -72,6 +78,7 @@ export function TiposDeAnticipo({
         </p>
       )}
       <div className="tabla-contenedor">
+        {/* data-etiqueta: en pantallas angostas la tabla se apila y CSS usa este texto como título de cada celda. */}
         <table className="tabla tabla-apilable">
           <thead>
             <tr>
@@ -96,6 +103,7 @@ export function TiposDeAnticipo({
         </table>
       </div>
 
+      {/* Quien solo consulta ve una nota; quien edita ve el formulario. */}
       {!editable && (
         <p className="nota-consulta">
           Los tipos de anticipo los configura el administrador de la plataforma.

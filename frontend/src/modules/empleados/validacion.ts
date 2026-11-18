@@ -6,6 +6,8 @@ import { formatoMonto, hoy as hoyEnCaracas, normalizarMonto } from '../solicitud
  * Validación del formulario de empleados en el navegador. Usa los mismos criterios y casi los
  * mismos mensajes que la API (backend/src/modules/empleados/dominio/esquemas.ts), para que quien se
  * equivoca lo sepa antes de enviar; la API vuelve a validar todo.
+ *
+ * Los campos del formulario, en el orden en que se muestran; sirve también para ubicar errores de la API.
  */
 export const CAMPOS_EMPLEADO = [
   'cedula',
@@ -15,17 +17,22 @@ export const CAMPOS_EMPLEADO = [
   'salarioIntegral',
   'fechaIngreso',
 ] as const;
+/** Nombre de un campo del formulario (la unión de los textos de arriba). */
 export type CampoEmpleado = (typeof CAMPOS_EMPLEADO)[number];
 
 /** Lo que escribe la persona: todo texto, el salario tal como lo tecleó ("1.500,50"). */
 export type ValoresEmpleado = Record<CampoEmpleado, string>;
+/** Mensaje de error por campo; solo aparecen los campos con problema. */
 export type ErroresEmpleado = Partial<Record<CampoEmpleado, string>>;
 
+/** Fecha de ingreso más antigua que se acepta. */
 export const FECHA_INGRESO_MINIMA = '1950-01-01';
 /** Con 10 cifras enteras la garantía que se calcula del salario cabe en la base de datos. */
 export const MAX_ENTEROS_SALARIO = 10;
+/** Salario más alto permitido (se usa en el mensaje de error). */
 export const SALARIO_MAXIMO = `${'9'.repeat(MAX_ENTEROS_SALARIO)}.99`;
 
+// Cédula venezolana (V) o de extranjero (E), guion y de 6 a 9 dígitos.
 const FORMATO_CEDULA = /^[VE]-\d{6,9}$/;
 
 /** ¿`AAAA-MM-DD` es un día que existe en el calendario? (rechaza 30 de febrero, mes 13…) */
@@ -39,6 +46,7 @@ export function esFechaReal(texto: string): boolean {
   );
 }
 
+/** Revisa un campo de texto obligatorio con largo máximo. Devuelve el mensaje de error o `null` si está bien. */
 function problemaDeTexto(valor: string, falta: string, maximo: number, demasiado: string) {
   const limpio = valor.trim();
   if (!limpio) return falta;
@@ -46,6 +54,7 @@ function problemaDeTexto(valor: string, falta: string, maximo: number, demasiado
   return null;
 }
 
+/** Resultado de validar: o hay `errores` (y `datos` es `null`) o hay `datos` listos para enviar. */
 export interface ResultadoValidacion {
   errores: ErroresEmpleado;
   /** Los datos listos para enviar (cédula en mayúsculas, salario con punto); `null` si hay errores. */
@@ -63,6 +72,7 @@ export function validarEmpleado(
   const { cedulaEditable = true, hoy = hoyEnCaracas() } = opciones;
   const errores: ErroresEmpleado = {};
 
+  // La cédula se normaliza a mayúsculas (v-123 → V-123) antes de revisarla.
   const cedula = valores.cedula.trim().toUpperCase();
   if (cedulaEditable) {
     if (!cedula) errores.cedula = 'Indica la cédula';
@@ -71,6 +81,7 @@ export function validarEmpleado(
     }
   }
 
+  // Nombre, área y cargo se validan igual: obligatorio y con largo máximo. Cada fila: campo, mensaje si falta, máximo, mensaje si se pasa.
   const textos = [
     ['nombre', 'Indica el nombre', 200, 'El nombre no puede superar los 200 caracteres'],
     ['area', 'Indica el área', 100, 'El área no puede superar los 100 caracteres'],
@@ -81,6 +92,7 @@ export function validarEmpleado(
     if (problema) errores[campo] = problema;
   }
 
+  // El salario se escribe como lo teclea la persona ("1.500,50"); se convierte al formato de la API y se valida que no pase de 10 cifras enteras.
   let salario = '';
   if (!valores.salarioIntegral.trim()) {
     errores.salarioIntegral = 'Indica el salario integral';
@@ -96,6 +108,7 @@ export function validarEmpleado(
     }
   }
 
+  // La fecha debe existir en el calendario, no ser anterior a 1950 ni futura (comparar textos AAAA-MM-DD equivale a comparar fechas).
   const fecha = valores.fechaIngreso;
   if (!fecha) errores.fechaIngreso = 'Indica la fecha de ingreso';
   else if (!esFechaReal(fecha)) {
@@ -120,6 +133,7 @@ export function validarEmpleado(
   };
 }
 
+/** Errores de la API repartidos para mostrarlos en la pantalla. */
 export interface ErroresDelServidor {
   /** Mensajes que van junto a cada campo. */
   campos: ErroresEmpleado;
@@ -131,6 +145,7 @@ export interface ErroresDelServidor {
  * Reparte el error que devolvió la API: la cédula repetida (409) va junto a la cédula, los
  * campos inválidos de un 400 VALIDACION van junto a su campo y el resto es un mensaje general.
  */
+// Un error que no es de la API (por ejemplo, sin red) no trae detalles útiles: mensaje genérico.
 export function erroresDelServidor(err: unknown): ErroresDelServidor {
   if (!(err instanceof ErrorDeApi)) {
     return { campos: {}, general: 'No se pudo conectar con ALFA' };
@@ -147,6 +162,7 @@ export function erroresDelServidor(err: unknown): ErroresDelServidor {
       if (campo) campos[campo] ??= mensaje;
       else sueltos.push(mensaje);
     }
+    // Si la API no dio ningún detalle aprovechable, se muestra su mensaje general.
     const hayAlgo = Object.keys(campos).length > 0 || sueltos.length > 0;
     return { campos, general: hayAlgo ? sueltos.join(' ') || null : err.message };
   }

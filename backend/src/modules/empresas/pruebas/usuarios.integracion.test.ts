@@ -1,3 +1,5 @@
+// Pruebas de integración (PostgreSQL temporal) de usuarios y roles de una empresa: creación con
+// correo de activación, cambios de rol, desactivación, regla del último administrador y aislamiento por empresa.
 import request from 'supertest';
 import type { Pool } from 'pg';
 import type { Empleado } from '@alfa/shared';
@@ -50,7 +52,9 @@ describirConBd('CU-02 usuarios y roles (PostgreSQL)', () => {
     await bd?.cerrar();
   });
 
+  // Cada prueba arma su propia app con correo falso y empleados leídos de la base temporal.
   const app = () => appCu02(bd.pool, correoFalso(), empleadosDesdeBd(bd.pool));
+  // URL base de los usuarios de una empresa.
   const ruta = (empresa: string) => `/api/empresas/${empresa}/usuarios`;
 
   it('RRHH crea usuarios de Tesorería, Finanzas y empleados; cada uno recibe su correo', async () => {

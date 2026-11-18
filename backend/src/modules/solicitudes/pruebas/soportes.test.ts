@@ -1,3 +1,8 @@
+/**
+ * Pruebas unitarias de los soportes: cifrado AES-GCM (dominio/cifrado.ts), detección del tipo por
+ * contenido y nombre seguro (dominio/archivos.ts) y los almacenes de archivos en memoria y disco.
+ */
+
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';

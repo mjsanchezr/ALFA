@@ -1,5 +1,7 @@
+// Capa de datos: traduce errores de unicidad de PostgreSQL a respuestas 409 comprensibles.
 import { ErrorHttp } from '../../../shared/http/errores';
 
+// Nombre de la restricción UNIQUE de la base -> mensaje para el usuario.
 const MENSAJES_DUPLICADO: Record<string, string> = {
   empresa_rif_key: 'Ya existe una empresa con ese RIF',
   usuario_email_key: 'Ya existe un usuario con ese correo',

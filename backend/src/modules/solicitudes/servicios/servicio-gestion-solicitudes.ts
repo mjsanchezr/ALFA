@@ -1,3 +1,10 @@
+/**
+ * Capa de servicios de CU-01: aquí viven las reglas de negocio de la solicitud de anticipo (saldo y
+ * tope, máquina de estados, soportes cifrados, aprobación y pago). Las rutas lo llaman con el
+ * usuario autenticado; cada consulta filtra por empresa. Usa la capa de datos para el SQL y la de
+ * dominio para los cálculos puros.
+ */
+
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import {
@@ -40,6 +47,7 @@ import { aCentimos, aMonto, calcularAprobable } from '../dominio/montos';
 import { generarPlanilla } from '../dominio/planilla';
 import type { ContextoSolicitudes } from '../contexto';
 
+/** Filtros del listado; `desde` y `hasta` son fechas AAAA-MM-DD en hora de Caracas. */
 export interface FiltrosSolicitudes {
   estado?: EstadoSolicitud;
   tipoId?: string;
@@ -48,30 +56,36 @@ export interface FiltrosSolicitudes {
   hasta?: string;
 }
 
+/** Datos mínimos para abrir una solicitud: tipo de anticipo, causal y monto pedido (texto, ej. "1500.00"). */
 export interface DatosBorrador {
   tipoId: string;
   causal: string;
   montoSolicitado: string;
 }
 
+/** Decisión de RRHH sobre una solicitud EN_REVISION; rechazar exige motivo (RN-08). */
 export type Decision =
   { decision: 'APROBAR'; canalPago: CanalPago } | { decision: 'RECHAZAR'; motivo: string };
 
+/** Resultado de Tesorería: PAGADO cierra la solicitud; INCIDENCIA la deja en PAGO_INSTRUIDO. */
 export type ConfirmacionPago =
   | { resultado: 'PAGADO'; referenciaPago: string; fechaPago: string }
   | { resultado: 'INCIDENCIA'; incidencia: string };
 
+/** Archivo recibido por HTTP: nombre original y bytes sin cifrar. */
 export interface ArchivoSubido {
   nombre: string;
   contenido: Buffer;
 }
 
+/** Soporte ya descifrado y listo para enviarse al navegador. */
 export interface SoporteDescargado {
   nombre: string;
   mime: string;
   contenido: Buffer;
 }
 
+/** Solicitud completa: datos, soportes e instrucción de pago (null hasta que RRHH aprueba). */
 export type DetalleSolicitud = SolicitudDeAnticipo & {
   soportes: Soporte[];
   instruccionPago: ReturnType<typeof aInstruccion> | null;
@@ -83,9 +97,11 @@ const SOPORTES_ADJUNTABLES: readonly TipoSoporte[] = ['PRESUPUESTO', 'FACTURA', 
 /** En el MVP solo existe el anticipo de prestaciones; los demás tipos llegan en entregas siguientes. */
 const TIPOS_DEL_MVP = new Set(['PRESTACIONES']);
 
+/** Error 422: la petición es válida pero viola una regla de negocio. */
 const reglaDeNegocio = (codigo: string, mensaje: string, detalles?: unknown) =>
   new ErrorHttp(422, codigo, mensaje, detalles);
 
+/** Error 409: la acción no se permite desde el estado actual de la solicitud. */
 const transicionInvalida = (estado: EstadoSolicitud, accion: string) =>
   new ErrorHttp(
     409,
@@ -113,14 +129,17 @@ export class ServicioGestionSolicitudes {
   // Consultas
   // -------------------------------------------------------------------------
 
+  /** Lista paginada de la empresa; el empleado solo ve las suyas (RF-SOL-09) y los demás roles, con el resumen del empleado. */
   async listar(
     usuario: UsuarioAutenticado,
     filtros: FiltrosSolicitudes,
     p: Paginacion & { offset: number },
   ): Promise<Paginado<SolicitudDeAnticipo>> {
     const empresaId = this.empresaDe(usuario);
+    // Se arma el WHERE con parámetros numerados ($1, $2...) para que ningún valor se concatene al SQL.
     const condiciones = ['s.empresa_id = $1'];
     const params: unknown[] = [empresaId];
+    // Añade una condición cuyo `?` se reemplaza por el siguiente número de parámetro.
     const agregar = (condicion: string, valor: unknown) => {
       params.push(valor);
       condiciones.push(condicion.replace('?', `$${params.length}`));
@@ -136,6 +155,7 @@ export class ServicioGestionSolicitudes {
     if (filtros.desde) agregar(`${diaCreacion} >= ?::date`, filtros.desde);
     if (filtros.hasta) agregar(`${diaCreacion} <= ?::date`, filtros.hasta);
 
+    // count(*) OVER () trae el total de filas sin paginar en cada fila, para armar la paginación en una consulta.
     params.push(p.tamanoPagina, p.offset);
     const { rows } = await this.ctx.db.query<FilaSolicitud & { total: string }>(
       `SELECT ${COLUMNAS_SOLICITUD}, count(*) OVER () AS total
@@ -157,6 +177,7 @@ export class ServicioGestionSolicitudes {
     return paginar(solicitudes, Number(rows[0]?.total ?? 0), p);
   }
 
+  /** Detalle de una solicitud; 404 si es de otra empresa o, para el empleado, de otro empleado. */
   async obtener(usuario: UsuarioAutenticado, id: string): Promise<DetalleSolicitud> {
     const fila = await this.cargar(this.ctx.db, usuario, id);
     return this.detalle(this.ctx.db, fila);
@@ -173,6 +194,8 @@ export class ServicioGestionSolicitudes {
     await this.exigirConsentimiento(usuario);
     const tipo = await this.tipoDisponible(empresaId, datos.tipoId);
     await this.empleadoActivo(empresaId, empleadoId);
+    // El tope viene del saldo precalculado de CU-03 (75 % de la garantía); lo pagado y lo comprometido
+    // se calculan en vivo desde las solicitudes (RN-03).
     const saldoBase = await this.saldoBase(empresaId, empleadoId, tipo.id);
 
     const m = await montosDeEmpleado(this.ctx.db, empresaId, empleadoId, tipo.id);
@@ -185,6 +208,7 @@ export class ServicioGestionSolicitudes {
     // UC-01.1: precondición "saldo disponible mayor que cero" (RN-05).
     if (calculo.disponible === 0) throw saldoCero();
 
+    // Se guarda el monto aprobable desde el borrador: es la vista previa; se recalcula al enviar.
     const { rows } = await this.ctx.db.query<FilaSolicitud>(
       `INSERT INTO solicitud_anticipo AS s (empresa_id, empleado_id, tipo_id, causal, monto_solicitado, monto_aprobable)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNAS_SOLICITUD}`,
@@ -213,6 +237,7 @@ export class ServicioGestionSolicitudes {
     const empresaId = this.empresaDe(usuario);
     const actual = await this.cargar(this.ctx.db, usuario, id);
     if (actual.estado !== 'BORRADOR') throw transicionInvalida(actual.estado, 'editar');
+    // El estado se verificó arriba; el UPDATE de más abajo vuelve a exigir BORRADOR por si otra petición cambió la solicitud.
     const saldoBase = await this.saldoBase(empresaId, actual.empleado_id, actual.tipo_id);
     const monto = cambios.montoSolicitado ?? actual.monto_solicitado;
 
@@ -242,6 +267,7 @@ export class ServicioGestionSolicitudes {
   // Soportes (RF-SOL-03, RNF-03)
   // -------------------------------------------------------------------------
 
+  /** Adjunta un soporte (PDF, JPG o PNG) a un BORRADOR: valida tipo y contenido real, lo cifra y lo guarda. */
   async adjuntarSoporte(
     usuario: UsuarioAutenticado,
     id: string,
@@ -255,6 +281,7 @@ export class ServicioGestionSolicitudes {
         'La planilla la genera ALFA al enviar; adjunta el presupuesto u otro soporte',
       );
     }
+    // El tipo se deduce del contenido, no de la extensión ni del encabezado que manda el navegador.
     const mime = detectarMime(archivo.contenido);
     if (!mime) {
       throw new ErrorHttp(400, 'TIPO_ARCHIVO', 'Solo se aceptan archivos PDF, JPG o PNG');
@@ -265,6 +292,7 @@ export class ServicioGestionSolicitudes {
       if (solicitud.estado !== 'BORRADOR') {
         throw transicionInvalida(solicitud.estado, 'adjuntar soportes a');
       }
+      // `ruta` es interna del almacén y no se devuelve al cliente.
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { ruta, ...soporte } = await this.guardarSoporte(
         c,
@@ -278,6 +306,7 @@ export class ServicioGestionSolicitudes {
     });
   }
 
+  /** Quita un soporte de un BORRADOR: primero la fila (en transacción) y después el archivo del almacén. */
   async eliminarSoporte(usuario: UsuarioAutenticado, id: string, soporteId: string): Promise<void> {
     const clave = await enTransaccion(this.ctx.db, async (c) => {
       const solicitud = await this.cargar(c, usuario, id, true);
@@ -291,6 +320,7 @@ export class ServicioGestionSolicitudes {
       if (!rows[0]) throw noEncontrado('Soporte no encontrado');
       return rows[0].ruta_archivo;
     });
+    // Si falla el borrado del archivo solo se registra: la solicitud ya quedó consistente.
     await this.ctx.almacen.eliminar(clave).catch(registrarFallo('eliminar el soporte'));
   }
 
@@ -308,6 +338,7 @@ export class ServicioGestionSolicitudes {
     const soporte = rows[0];
     if (!soporte) throw noEncontrado('Soporte no encontrado');
 
+    // Se lee del almacén, se descifra y se compara la huella guardada para detectar archivos alterados.
     const contenido = this.ctx.cifrador.descifrar(
       await this.ctx.almacen.leer(soporte.ruta_archivo),
     );
@@ -341,12 +372,14 @@ export class ServicioGestionSolicitudes {
     const inicial = await this.cargar(this.ctx.db, usuario, id);
     if (inicial.estado !== 'BORRADOR') throw transicionInvalida(inicial.estado, 'enviar');
 
+    // Consultas independientes entre sí: se lanzan en paralelo.
     const [tipo, empleado, empresa, saldoBase] = await Promise.all([
       this.tipoDisponible(empresaId, inicial.tipo_id),
       this.empleadoActivo(empresaId, inicial.empleado_id),
       this.ctx.deps.empresas.obtenerEmpresa(empresaId),
       this.saldoBase(empresaId, inicial.empleado_id, inicial.tipo_id),
     ]);
+    // Archivos escritos durante la operación; si la transacción falla se borran (ver el catch).
     const clavesGuardadas: string[] = [];
 
     try {
@@ -354,6 +387,7 @@ export class ServicioGestionSolicitudes {
         const solicitud = await this.cargar(c, usuario, id, true);
         if (solicitud.estado !== 'BORRADOR') throw transicionInvalida(solicitud.estado, 'enviar');
 
+        // Tipos de soporte ya adjuntos; abajo se exigen los que pide el tipo de anticipo (la planilla no, la genera ALFA).
         const adjuntos = await c.query<{ tipo: TipoSoporte }>(
           `SELECT DISTINCT tipo FROM soporte_documental WHERE solicitud_id = $1`,
           [id],
@@ -368,6 +402,8 @@ export class ServicioGestionSolicitudes {
           });
         }
 
+        // Se serializa el saldo del empleado y se recalcula el aprobable con lo pagado y comprometido de
+        // este instante (RN-03, RN-04): dos envíos simultáneos no pueden comprometer el mismo dinero.
         await bloquearSaldo(c, solicitud.empleado_id, solicitud.tipo_id);
         const m = await montosDeEmpleado(c, empresaId, solicitud.empleado_id, solicitud.tipo_id);
         const calculo = calcularAprobable(
@@ -378,6 +414,7 @@ export class ServicioGestionSolicitudes {
         );
         if (calculo.disponible === 0) throw saldoCero();
 
+        // Si la causal no está permitida (RN-06) el sistema rechaza la solicitud en lugar de enviarla a RRHH.
         const causalPermitida = tipo.causalesPermitidas.includes(solicitud.causal);
         const aprobable = aMonto(calculo.aprobable);
 
@@ -403,6 +440,7 @@ export class ServicioGestionSolicitudes {
         );
         clavesGuardadas.push(soportePlanilla.ruta);
 
+        // Se auditan las dos transiciones (BORRADOR -> ENVIADA y ENVIADA -> destino) aunque ocurran juntas.
         const efectos: Efectos = {
           auditoria: [this.cambio(solicitud.estado, 'ENVIAR', 'ENVIADA')],
         };
@@ -429,6 +467,8 @@ export class ServicioGestionSolicitudes {
           );
           efectos.evento = { tipo: 'solicitud_rechazada', motivo };
         }
+        // Al enviar, solo si queda EN_REVISION pasa a comprometer saldo (RECHAZADA no compromete), por
+        // eso solo entonces se pide recalcular. También comprometen APROBADA y PAGO_INSTRUIDO.
         efectos.recalcularSaldo = causalPermitida;
         return { fila, efectos };
       });
@@ -448,11 +488,13 @@ export class ServicioGestionSolicitudes {
   async cancelar(usuario: UsuarioAutenticado, id: string): Promise<DetalleSolicitud> {
     const { fila, efectos } = await this.enTransaccionAuditada(usuario, async (c) => {
       const solicitud = await this.cargar(c, usuario, id, true);
+      // La máquina de estados decide si se puede cancelar y a qué estado pasa (CANCELADA).
       const t = this.transicion(solicitud.estado, 'CANCELAR', 'cancelar');
       const fila = await this.actualizarEstado(c, solicitud, t.destino);
       const efectos: Efectos = {
         auditoria: [this.cambio(solicitud.estado, 'CANCELAR', t.destino)],
         evento: t.evento ? { tipo: t.evento } : undefined,
+        // Solo si estaba EN_REVISION había saldo comprometido que liberar.
         recalcularSaldo: solicitud.estado === 'EN_REVISION',
       };
       return { fila, efectos };
@@ -465,12 +507,18 @@ export class ServicioGestionSolicitudes {
   // Decisión de RRHH (UC-01.3, RN-08, RN-09)
   // -------------------------------------------------------------------------
 
+  /**
+   * RRHH aprueba o rechaza una solicitud EN_REVISION.
+   * - Rechazar: pasa a RECHAZADA con motivo y libera el saldo comprometido.
+   * - Aprobar: pasa a APROBADA y, en la misma transacción, a PAGO_INSTRUIDO con su instrucción de pago.
+   */
   async decidir(usuario: UsuarioAutenticado, id: string, d: Decision): Promise<DetalleSolicitud> {
     const empresaId = this.empresaDe(usuario);
     const inicial = await this.cargar(this.ctx.db, usuario, id);
     if (inicial.estado !== 'EN_REVISION') {
       throw transicionInvalida(inicial.estado, d.decision === 'APROBAR' ? 'aprobar' : 'rechazar');
     }
+    // Solo aprobar necesita el tope del saldo; rechazar no valida dinero.
     const saldoBase =
       d.decision === 'APROBAR'
         ? await this.saldoBase(empresaId, inicial.empleado_id, inicial.tipo_id)
@@ -494,6 +542,7 @@ export class ServicioGestionSolicitudes {
         };
       }
 
+      // Aprobar encadena dos transiciones: APROBAR (-> APROBADA) y EMITIR_INSTRUCCION (-> PAGO_INSTRUIDO).
       const aprobar = this.transicion(solicitud.estado, 'APROBAR', 'aprobar');
       const emitir = this.transicion(
         aprobar.destino,
@@ -501,6 +550,7 @@ export class ServicioGestionSolicitudes {
         'emitir la instrucción de',
       );
       const aprobable = solicitud.monto_aprobable;
+      // Sin monto aprobable positivo no hay nada que pagar.
       if (!aprobable || aCentimos(aprobable) === 0) {
         throw reglaDeNegocio('SIN_MONTO_APROBABLE', 'La solicitud no tiene monto aprobable');
       }
@@ -515,6 +565,7 @@ export class ServicioGestionSolicitudes {
         solicitud.tipo_id,
         solicitud.id,
       );
+      // Se excluye esta solicitud de lo comprometido para no contarla dos veces.
       const { disponible } = calcularAprobable(
         aCentimos(saldoBase!.tope),
         m.pagado,
@@ -528,6 +579,7 @@ export class ServicioGestionSolicitudes {
         );
       }
 
+      // Orden: pasa a APROBADA, se crea la instrucción de pago y luego se pasa a PAGO_INSTRUIDO.
       await this.actualizarEstado(c, solicitud, aprobar.destino);
       const { rows } = await c.query<FilaInstruccion>(
         `INSERT INTO instruccion_pago (solicitud_id, monto, canal) VALUES ($1, $2, $3)
@@ -563,6 +615,11 @@ export class ServicioGestionSolicitudes {
   // Confirmación de pago (UC-01.4, RN-09)
   // -------------------------------------------------------------------------
 
+  /**
+   * Tesorería confirma el pago de una solicitud en PAGO_INSTRUIDO.
+   * PAGADO la pasa a PAGADA (el monto se vuelve "pagado" y sale de "comprometido");
+   * INCIDENCIA solo anota el problema y deja la solicitud en PAGO_INSTRUIDO.
+   */
   async confirmarPago(
     usuario: UsuarioAutenticado,
     id: string,
@@ -600,6 +657,7 @@ export class ServicioGestionSolicitudes {
         };
       }
 
+      // La fecha de pago no puede ser anterior a la emisión de la instrucción ni futura (día de Caracas).
       const emision = hoyEnCaracas(instruccion.fecha_emision);
       if (datos.fechaPago < emision || datos.fechaPago > hoyEnCaracas()) {
         throw new ErrorHttp(
@@ -636,11 +694,13 @@ export class ServicioGestionSolicitudes {
   // Auxiliares
   // -------------------------------------------------------------------------
 
+  /** Empresa del usuario; lanza 403 para quien no pertenece a una (por ejemplo, el administrador de la plataforma). */
   private empresaDe(usuario: UsuarioAutenticado): string {
     if (!usuario.empresaId) throw accesoDenegado('El usuario no pertenece a una empresa');
     return usuario.empresaId;
   }
 
+  /** Empleado vinculado al usuario; lanza 403 si no lo tiene. */
   private empleadoDe(usuario: UsuarioAutenticado): string {
     if (!usuario.empleadoId) throw accesoDenegado('El usuario no está vinculado a un empleado');
     return usuario.empleadoId;
@@ -668,6 +728,7 @@ export class ServicioGestionSolicitudes {
     return fila;
   }
 
+  /** Arma el detalle de una fila: soportes, instrucción de pago y resumen del empleado, en paralelo. */
   private async detalle(db: Consultor, fila: FilaSolicitud): Promise<DetalleSolicitud> {
     const [soportes, instruccion, resumenes] = await Promise.all([
       db.query<FilaSoporte>(
@@ -688,6 +749,7 @@ export class ServicioGestionSolicitudes {
     };
   }
 
+  /** El empleado debe haber aceptado la política de protección de datos antes de crear o enviar solicitudes. */
   private async exigirConsentimiento(usuario: UsuarioAutenticado): Promise<void> {
     if (!(await this.ctx.deps.empresas.tieneConsentimiento(usuario.id))) {
       throw new ErrorHttp(
@@ -698,6 +760,7 @@ export class ServicioGestionSolicitudes {
     }
   }
 
+  /** Obtiene el tipo de anticipo de la empresa; lo rechaza si está inactivo o aún no existe en el MVP. */
   private async tipoDisponible(empresaId: string, tipoId: string): Promise<TipoDeAnticipo> {
     const tipo = await this.ctx.deps.empresas.obtenerTipoAnticipo(empresaId, tipoId);
     if (!tipo || !tipo.activo) {
@@ -709,6 +772,7 @@ export class ServicioGestionSolicitudes {
     return tipo;
   }
 
+  /** Obtiene al empleado de la empresa; falla si no existe o está inactivo. */
   private async empleadoActivo(empresaId: string, empleadoId: string): Promise<Empleado> {
     const empleado = await this.ctx.deps.empleados.obtenerEmpleado(empresaId, empleadoId);
     if (!empleado) throw reglaDeNegocio('EMPLEADO_NO_ENCONTRADO', 'No se encontró el empleado');
@@ -748,6 +812,7 @@ export class ServicioGestionSolicitudes {
     };
   }
 
+  /** Datos básicos de varios empleados en un mapa por id; un empleado no encontrado simplemente no aparece. */
   private async resumenesDeEmpleados(
     empresaId: string,
     ids: string[],
@@ -763,12 +828,18 @@ export class ServicioGestionSolicitudes {
     return mapa;
   }
 
+  /** Pide a la máquina de estados (shared) la transición de origen + acción; lanza 409 si no existe. */
   private transicion(origen: EstadoSolicitud, accion: AccionSolicitud, verbo: string) {
     const t = buscarTransicion(origen, accion);
     if (!t) throw transicionInvalida(origen, verbo);
     return t;
   }
 
+  /**
+   * Cambia el estado de la solicitud. El WHERE exige que siga en el estado de origen, así dos
+   * peticiones simultáneas no pueden aplicar la misma transición dos veces (control optimista).
+   * `extra` fija opcionalmente el monto aprobable (puede ponerlo en null) o el motivo de rechazo.
+   */
   private async actualizarEstado(
     c: PoolClient,
     solicitud: FilaSolicitud,
@@ -795,6 +866,10 @@ export class ServicioGestionSolicitudes {
     return rows[0];
   }
 
+  /**
+   * Cifra el archivo, lo guarda en el almacén y registra su fila con la huella del contenido original.
+   * La clave es empresa/solicitud/soporte. Si el INSERT falla, borra el archivo recién guardado.
+   */
   private async guardarSoporte(
     c: PoolClient,
     solicitud: FilaSolicitud,
@@ -819,6 +894,7 @@ export class ServicioGestionSolicitudes {
     }
   }
 
+  /** Entrada de auditoría de un cambio de estado: de qué estado, con qué acción y a cuál. */
   private cambio(
     de: EstadoSolicitud,
     accion: AccionSolicitud,
@@ -881,9 +957,11 @@ export class ServicioGestionSolicitudes {
   }
 }
 
+/** Error 422 cuando el empleado no tiene saldo disponible (RN-05). */
 const saldoCero = () =>
   reglaDeNegocio('SALDO_CERO', 'No tienes saldo disponible para este tipo de anticipo (RN-05)');
 
+/** Manejador para tareas secundarias: registra el fallo en consola (salvo en pruebas) sin interrumpir. */
 function registrarFallo(que: string) {
   return (err: unknown) => {
     if (process.env.NODE_ENV !== 'test') console.error(`[cu-01] no se pudo ${que}`, err);

@@ -1,3 +1,4 @@
+// Pruebas del consentimiento de datos (RF-EMR-05): el empleado que no lo aceptó pasa por esa pantalla al ingresar.
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -6,6 +7,7 @@ import { VERSION_POLITICA_DATOS } from '@alfa/shared';
 import { App } from '../../../App';
 import { cerrarSesion } from '../api';
 
+// Empleado de ejemplo: es el único rol al que se le exige aceptar la política.
 const EMPLEADO = {
   id: 'u9',
   empresaId: 'e1',
@@ -15,9 +17,11 @@ const EMPLEADO = {
   activo: true,
 };
 
+/** Crea una respuesta HTTP falsa con cuerpo JSON (o vacía si el cuerpo es null). */
 const json = (cuerpo: unknown, estado = 200) =>
   new Response(cuerpo === null ? null : JSON.stringify(cuerpo), { status: estado });
 
+/** Monta la aplicación completa en la ruta indicada. */
 const renderizar = (ruta: string) =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -25,6 +29,7 @@ const renderizar = (ruta: string) =>
     </MemoryRouter>,
   );
 
+// Tras cada prueba se restaura fetch y se borra la sesión.
 afterEach(() => {
   vi.unstubAllGlobals();
   cerrarSesion();
