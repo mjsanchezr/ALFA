@@ -1,3 +1,7 @@
+/**
+ * Eventos de dominio que cruzan módulos: CU-01 Solicitudes los publica y CU-04 Notificaciones
+ * los consume para generar avisos y correos. También define quién recibe cada aviso por defecto.
+ */
 import type { PerfilEmpresa, Rol } from './dominio';
 
 /**
@@ -14,6 +18,7 @@ export const EVENTOS_DOMINIO = [
 ] as const;
 export type EventoDominio = (typeof EVENTOS_DOMINIO)[number];
 
+/** Mensaje que CU-01 publica en el bus cuando una solicitud cambia de estado; CU-04 lo convierte en avisos. */
 export interface EventoSolicitud {
   evento: EventoDominio;
   empresaId: string;

@@ -87,7 +87,7 @@ git push -u origin feature/CU-01-planilla-digital
 ## 3. Las 10 reglas para no tener conflictos
 
 1. **Trabaja solo en la carpeta de tu módulo.** Cada épica tiene la suya
-   (`backend/src/modules/<modulo>/`, y sus pantallas en `frontend/src/pages/<modulo>/`).
+   (`backend/src/modules/<modulo>/`, y sus pantallas en `frontend/src/modules/<modulo>/`).
    Si dos personas no tocan los mismos archivos, no hay conflicto. ESLint bloquea que un
    módulo importe archivos internos de otro: solo se usa su `index.ts` o `contrato.ts`.
 
