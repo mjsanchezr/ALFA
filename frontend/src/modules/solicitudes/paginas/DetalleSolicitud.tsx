@@ -1,10 +1,12 @@
 /**
  * Detalle de una solicitud de anticipo (CU-01) y las acciones que le tocan a cada rol según el
- * estado: el empleado dueño edita, adjunta soportes, envía o cancela; ADMIN_RRHH aprueba o rechaza
- * lo que está EN_REVISION; TESORERIA confirma el pago de lo que está en PAGO_INSTRUIDO. Los demás
- * roles la ven solo en lectura. Llama a los endpoints de `../api.ts`.
+ * estado: el empleado dueño edita, adjunta soportes, envía o cancela (enviar y descartar el
+ * borrador piden confirmar antes); ADMIN_RRHH aprueba o rechaza lo que está EN_REVISION;
+ * TESORERIA confirma el pago de lo que está en PAGO_INSTRUIDO. Los demás roles la ven solo en
+ * lectura. Llama a los endpoints de `../api.ts`.
  */
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation, useParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import {
@@ -16,6 +18,8 @@ import {
   type Usuario,
 } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
+import { ConfirmarAccion } from '../../../shared/componentes/ConfirmarAccion';
+import { listarTipos } from '../../empresas/api';
 import {
   adjuntarSoporte,
   cancelarSolicitud,
@@ -414,7 +418,11 @@ function Soportes({
   );
 }
 
-/** Acciones del borrador del dueño: cambiar el monto, enviar a RRHH o descartar (cancelar). */
+/**
+ * Acciones del borrador del dueño: cambiar el monto, enviar a RRHH o descartar (cancelar).
+ * Enviar y descartar piden confirmar antes; mientras tanto el resumen reemplaza al formulario,
+ * que conserva el monto escrito por si hay que corregir.
+ */
 function AccionesBorrador({
   solicitud,
   ocupado,
@@ -429,6 +437,21 @@ function AccionesBorrador({
   // El monto se muestra con coma decimal, como lo escribiría una persona.
   const [monto, setMonto] = useState(solicitud.montoSolicitado.replace('.', ','));
   const [errorMonto, setErrorMonto] = useState<string | null>(null);
+  // Acción que espera la confirmación del empleado: enviar a RRHH o descartar el borrador.
+  const [porConfirmar, setPorConfirmar] = useState<'enviar' | 'descartar' | null>(null);
+  // Nombre del tipo de anticipo para el resumen: la solicitud solo trae su id.
+  const [nombreTipo, setNombreTipo] = useState<string | null>(null);
+  // Referencias para devolver el foco al cerrar la confirmación sin hacer nada.
+  const campoMonto = useRef<HTMLInputElement>(null);
+  const botonDescartar = useRef<HTMLButtonElement>(null);
+
+  // Busca el nombre del tipo entre los tipos de anticipo de la empresa. Si no se puede cargar,
+  // el resumen muestra «—» en su lugar y el envío no se bloquea.
+  useEffect(() => {
+    listarTipos(solicitud.empresaId)
+      .then((tipos) => setNombreTipo(tipos.find((t) => t.id === solicitud.tipoId)?.nombre ?? null))
+      .catch(() => setNombreTipo(null));
+  }, [solicitud.empresaId, solicitud.tipoId]);
 
   // Al editar el monto la API devuelve la vista previa recalculada; se avisa al padre (`alEditar`)
   // y se arma la solicitud actualizada conservando soportes e instrucción, que esa respuesta no trae.
@@ -452,12 +475,85 @@ function AccionesBorrador({
     }, 'Monto actualizado');
   }
 
+  // Desde el resumen, «Sí, enviar»: la pasa a RRHH. Si sale bien deja de ser borrador y este bloque
+  // desaparece; si la API la rechaza (por ejemplo, falta un soporte) se vuelve a los botones con el error.
+  async function enviar() {
+    await ejecutar(() => enviarSolicitud(solicitud.id), 'Solicitud enviada a RRHH');
+    setPorConfirmar(null);
+  }
+
+  // Desde la confirmación, «Sí, descartar»: cancela el borrador.
+  async function descartar() {
+    await ejecutar(() => cancelarSolicitud(solicitud.id), 'Borrador cancelado');
+    setPorConfirmar(null);
+  }
+
+  // «Corregir» o «No»: cierra la confirmación sin llamar a la API y devuelve el foco al monto (para
+  // corregirlo) o al botón de descartar. `flushSync` muestra el formulario ya, para poder enfocarlo.
+  function cerrarConfirmacion() {
+    const accion = porConfirmar;
+    flushSync(() => setPorConfirmar(null));
+    if (accion === 'enviar') campoMonto.current?.focus();
+    else botonDescartar.current?.focus();
+  }
+
+  // Soportes del resumen: tipo y nombre del archivo de cada uno, o «Ninguno».
+  const soportesAdjuntos =
+    solicitud.soportes.length === 0
+      ? 'Ninguno'
+      : solicitud.soportes.map((s) => `${ETIQUETA_SOPORTE[s.tipo]}: ${s.nombreArchivo}`).join('; ');
+
+  if (porConfirmar === 'enviar') {
+    return (
+      <Bloque titulo="Enviar la solicitud">
+        <ConfirmarAccion
+          titulo="¿Enviar la solicitud a RRHH?"
+          texto="Revisa los datos. Después de enviarla ya no podrás cambiar el monto ni los soportes."
+          datos={[
+            { etiqueta: 'Tipo de anticipo', valor: nombreTipo ?? '—' },
+            { etiqueta: 'Causal', valor: etiquetaCausal(solicitud.causal) },
+            { etiqueta: 'Monto solicitado', valor: formatoMonto(solicitud.montoSolicitado) },
+            { etiqueta: 'Monto aprobable', valor: formatoMonto(solicitud.montoAprobable) },
+            { etiqueta: 'Soportes adjuntos', valor: soportesAdjuntos },
+          ]}
+          textoConfirmar="Sí, enviar"
+          textoCorregir="Corregir"
+          ocupado={ocupado}
+          textoOcupado="Enviando…"
+          onConfirmar={() => void enviar()}
+          onCorregir={cerrarConfirmacion}
+        />
+      </Bloque>
+    );
+  }
+  if (porConfirmar === 'descartar') {
+    return (
+      <Bloque titulo="Enviar la solicitud">
+        <ConfirmarAccion
+          titulo="¿Descartar este borrador?"
+          texto="La solicitud queda cancelada y no se envía a RRHH."
+          textoConfirmar="Sí, descartar"
+          textoCorregir="No"
+          ocupado={ocupado}
+          textoOcupado="Descartando…"
+          onConfirmar={() => void descartar()}
+          onCorregir={cerrarConfirmacion}
+        />
+      </Bloque>
+    );
+  }
+
   return (
     <Bloque titulo="Enviar la solicitud">
       <form className="formulario" onSubmit={guardar}>
         <label>
           Monto solicitado (Bs.)
-          <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
+          <input
+            ref={campoMonto}
+            inputMode="decimal"
+            value={monto}
+            onChange={(e) => setMonto(e.target.value)}
+          />
         </label>
         {errorMonto && (
           <p className="mensaje-error" role="alert">
@@ -474,20 +570,22 @@ function AccionesBorrador({
         Al enviar, ALFA verifica la causal, los soportes y tu saldo, y la pasa a RRHH para su
         revisión.
       </p>
+      {/* Ninguno de los dos llama a la API todavía: primero se pide confirmar. */}
       <div className="acciones">
         <button
           type="button"
           className="boton"
           disabled={ocupado}
-          onClick={() => ejecutar(() => enviarSolicitud(solicitud.id), 'Solicitud enviada a RRHH')}
+          onClick={() => setPorConfirmar('enviar')}
         >
           Enviar solicitud
         </button>
         <button
           type="button"
           className="boton boton-secundario"
+          ref={botonDescartar}
           disabled={ocupado}
-          onClick={() => ejecutar(() => cancelarSolicitud(solicitud.id), 'Borrador cancelado')}
+          onClick={() => setPorConfirmar('descartar')}
         >
           Descartar borrador
         </button>
