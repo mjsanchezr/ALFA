@@ -1,5 +1,6 @@
 // Ruta /comunicados: el Administrador de RRHH crea, corrige y elimina comunicados para todo el personal de su empresa.
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router';
 import type { ComunicadoEnviado } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
@@ -10,6 +11,7 @@ import {
   modificarComunicado,
 } from '../api';
 import { useLatido } from '../../../shared/hooks/useLatido';
+import { ConfirmarAccion } from '../../../shared/componentes/ConfirmarAccion';
 import { useSesion } from '../../empresas/useSesion';
 import { formatoFechaHora } from '../formatoFechaHora';
 import '../../empresas/empresas.css';
@@ -20,37 +22,93 @@ import '../notificaciones.css';
 const mensajeDe = (err: unknown, porDefecto: string) =>
   err instanceof ErrorDeApi ? err.message : porDefecto;
 
+/** Título y mensaje de una notificación, tal como se envían a la API. */
+type DatosComunicado = { titulo: string; mensaje: string };
+
+/** Textos del resumen que se muestra antes de guardar (solo al crear una notificación). */
+type Confirmacion = {
+  titulo: string;
+  texto: string;
+  textoConfirmar: string;
+  textoCorregir: string;
+};
+
 /** Formulario de título y mensaje: sirve para crear y para corregir una notificación. */
 // inicial: si viene, el formulario edita ese comunicado; si no, crea uno nuevo (y se vacía al guardar).
+// confirmacion: si viene, al enviar se muestra un resumen y solo se guarda al confirmar.
 function FormularioComunicado({
   inicial,
   textoBoton,
+  confirmacion,
   onGuardar,
   onCancelar,
 }: {
-  inicial?: { titulo: string; mensaje: string };
+  inicial?: DatosComunicado;
   textoBoton: string;
-  onGuardar: (datos: { titulo: string; mensaje: string }) => Promise<void>;
+  confirmacion?: Confirmacion;
+  /** Guarda en la API y devuelve `true` si salió bien; si falla, el padre ya mostró el error. */
+  onGuardar: (datos: DatosComunicado) => Promise<boolean>;
   onCancelar?: () => void;
 }) {
   const [titulo, setTitulo] = useState(inicial?.titulo ?? '');
   const [mensaje, setMensaje] = useState(inicial?.mensaje ?? '');
   // Evita enviar dos veces mientras la API responde.
   const [guardando, setGuardando] = useState(false);
+  // Datos ya recortados que esperan la confirmación (solo si hay `confirmacion`).
+  const [porConfirmar, setPorConfirmar] = useState<DatosComunicado | null>(null);
+  // Referencia al campo Título para devolverle el foco al volver del resumen.
+  const campoTitulo = useRef<HTMLInputElement>(null);
 
-  // Se recortan los espacios; si onGuardar falla, el padre muestra el error y el formulario conserva lo escrito.
-  async function enviar(e: FormEvent) {
+  // Se recortan los espacios. Con `confirmacion` todavía no se guarda: primero se muestra el resumen.
+  function enviar(e: FormEvent) {
     e.preventDefault();
+    const datos = { titulo: titulo.trim(), mensaje: mensaje.trim() };
+    if (confirmacion) setPorConfirmar(datos);
+    else void guardar(datos);
+  }
+
+  // Guarda y, si salió bien y es una notificación nueva, vacía el formulario. Si falla, el padre
+  // muestra el error y se conserva lo escrito para poder reintentar.
+  async function guardar(datos: DatosComunicado) {
     setGuardando(true);
     try {
-      await onGuardar({ titulo: titulo.trim(), mensaje: mensaje.trim() });
-      if (!inicial) {
+      const guardado = await onGuardar(datos);
+      if (guardado && !inicial) {
         setTitulo('');
         setMensaje('');
       }
     } finally {
       setGuardando(false);
+      volverAlFormulario();
     }
+  }
+
+  // Cierra el resumen (si estaba abierto) y enfoca el título. `flushSync` muestra el formulario ya,
+  // para que el foco no caiga en un elemento que aún no existe.
+  function volverAlFormulario() {
+    if (!porConfirmar) return;
+    flushSync(() => setPorConfirmar(null));
+    campoTitulo.current?.focus();
+  }
+
+  // Mientras se confirma, el resumen reemplaza al formulario; lo escrito se conserva en el estado.
+  if (confirmacion && porConfirmar) {
+    return (
+      <ConfirmarAccion
+        titulo={confirmacion.titulo}
+        texto={confirmacion.texto}
+        datos={[
+          { etiqueta: 'Título', valor: porConfirmar.titulo },
+          { etiqueta: 'Mensaje', valor: porConfirmar.mensaje },
+        ]}
+        textoConfirmar={confirmacion.textoConfirmar}
+        textoCorregir={confirmacion.textoCorregir}
+        ocupado={guardando}
+        textoOcupado="Enviando…"
+        onConfirmar={() => void guardar(porConfirmar)}
+        onCorregir={volverAlFormulario}
+      />
+    );
   }
 
   return (
@@ -58,6 +116,7 @@ function FormularioComunicado({
       <label>
         Título
         <input
+          ref={campoTitulo}
           required
           maxLength={200}
           value={titulo}
@@ -131,8 +190,9 @@ export function NotificacionesRrhh() {
     );
   }
 
-  // Tras enviar se informa a cuántas personas llegó (nueva.destinatarios).
-  async function crear(datos: { titulo: string; mensaje: string }) {
+  // Envía la notificación ya confirmada e informa a cuántas personas llegó (nueva.destinatarios).
+  // Devuelve si se envió: el formulario solo se vacía si salió bien; si falla, conserva lo escrito.
+  async function crear(datos: DatosComunicado) {
     setError(null);
     setAviso(null);
     try {
@@ -143,12 +203,15 @@ export function NotificacionesRrhh() {
         }.`,
       );
       cargar();
+      return true;
     } catch (err) {
       setError(mensajeDe(err, 'No se pudo enviar la notificación'));
+      return false;
     }
   }
 
-  async function modificar(id: string, datos: { titulo: string; mensaje: string }) {
+  // Guarda la corrección y cierra la edición; si falla, el formulario sigue abierto con lo escrito.
+  async function modificar(id: string, datos: DatosComunicado) {
     setError(null);
     setAviso(null);
     try {
@@ -156,8 +219,10 @@ export function NotificacionesRrhh() {
       setEditando(null);
       setAviso('Notificación corregida. El personal ve la versión nueva.');
       cargar();
+      return true;
     } catch (err) {
       setError(mensajeDe(err, 'No se pudo modificar la notificación'));
+      return false;
     }
   }
 
@@ -192,7 +257,17 @@ export function NotificacionesRrhh() {
       )}
 
       <h2 className="bloque">Nueva notificación</h2>
-      <FormularioComunicado textoBoton="Enviar a todo el personal" onGuardar={crear} />
+      <FormularioComunicado
+        textoBoton="Enviar a todo el personal"
+        confirmacion={{
+          titulo: '¿Enviar esta notificación a todo el personal?',
+          texto:
+            'Revisa el texto. Al confirmar, le llega a todo el personal de tu empresa en «Avisos».',
+          textoConfirmar: 'Sí, enviar',
+          textoCorregir: 'Corregir',
+        }}
+        onGuardar={crear}
+      />
 
       {/* Confirmación antes de eliminar: el comunicado dejaría de verse para todo el personal. */}
       {porEliminar && (

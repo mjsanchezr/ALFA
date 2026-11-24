@@ -1,5 +1,5 @@
-// Pruebas de la pantalla de empresas: alta, errores, consulta de RRHH, modificación de la empresa y sus tipos de anticipo, baja con confirmación y acceso por rol.
-import { render, screen, waitFor } from '@testing-library/react';
+// Pruebas de la pantalla de empresas: alta con confirmación, errores, consulta de RRHH, modificación de la empresa y sus tipos de anticipo, baja con confirmación y acceso por rol.
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, vi } from 'vitest';
@@ -52,6 +52,32 @@ const renderizar = (ruta: string) =>
     </MemoryRouter>,
   );
 
+/** Llena el formulario «Registrar empresa» con los datos de una empresa nueva. */
+async function llenarEmpresaNueva() {
+  await userEvent.type(screen.getByLabelText('Nombre'), 'Nueva C.A.');
+  await userEvent.type(screen.getByLabelText('RIF'), 'J-11111111-1');
+  await userEvent.selectOptions(screen.getByLabelText('Perfil'), 'PYME');
+  await userEvent.type(
+    screen.getByLabelText('Correo del primer Administrador de RRHH'),
+    'rrhh@nueva.demo',
+  );
+}
+
+/** API simulada del administrador de la plataforma: lista una empresa y registra la nueva. */
+function simularAltaDeEmpresa() {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith('/api/empresas?')) {
+      return json({ datos: [EMPRESA], pagina: 1, tamanoPagina: 20, total: 1 });
+    }
+    if (url === '/api/empresas' && init?.method === 'POST') {
+      return json({ ...EMPRESA, id: 'e2', nombre: 'Nueva C.A.' }, 201);
+    }
+    return json({ estado: 'ok' });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
 // Tras cada prueba se restaura fetch y se borra la sesión.
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -64,38 +90,72 @@ describe('CU-02 pantalla de empresas', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 
-  it('el administrador de la plataforma lista y registra empresas', async () => {
+  it('el administrador de la plataforma lista y registra empresas tras confirmar', async () => {
     iniciarComo({ rol: 'ADMIN_PLATAFORMA', empresaId: null });
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.startsWith('/api/empresas?')) {
-        return json({ datos: [EMPRESA], pagina: 1, tamanoPagina: 20, total: 1 });
-      }
-      if (url === '/api/empresas' && init?.method === 'POST') {
-        return json({ ...EMPRESA, id: 'e2', nombre: 'Nueva C.A.' }, 201);
-      }
-      return json({ estado: 'ok' });
-    });
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = simularAltaDeEmpresa();
     renderizar('/empresas');
 
     expect(await screen.findByText('Industrias Demo C.A.')).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Nombre'), 'Nueva C.A.');
-    await userEvent.type(screen.getByLabelText('RIF'), 'J-11111111-1');
-    await userEvent.selectOptions(screen.getByLabelText('Perfil'), 'PYME');
-    await userEvent.type(
-      screen.getByLabelText('Correo del primer Administrador de RRHH'),
-      'rrhh@nueva.demo',
-    );
+    await llenarEmpresaNueva();
     await userEvent.click(screen.getByRole('button', { name: 'Registrar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sí, registrar' }));
 
     expect(await screen.findByText(/Nueva C.A. registrada/)).toBeInTheDocument();
-    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!;
-    expect(JSON.parse(post[1]!.body as string)).toEqual({
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(JSON.parse(posts[0][1]!.body as string)).toEqual({
       nombre: 'Nueva C.A.',
       rif: 'J-11111111-1',
       perfil: 'PYME',
       adminRrhh: { email: 'rrhh@nueva.demo' },
     });
+    // El resumen se cierra y el formulario queda vacío para registrar otra empresa.
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre')).toHaveValue('');
+  });
+
+  it('antes de registrar muestra el resumen de la empresa sin llamar a la API', async () => {
+    iniciarComo({ rol: 'ADMIN_PLATAFORMA', empresaId: null });
+    const fetchMock = simularAltaDeEmpresa();
+    renderizar('/empresas');
+
+    await screen.findByText('Industrias Demo C.A.');
+    await llenarEmpresaNueva();
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar' }));
+
+    const resumen = within(
+      await screen.findByRole('alertdialog', { name: '¿Registrar la empresa Nueva C.A.?' }),
+    );
+    expect(resumen.getByText('Nombre').nextElementSibling).toHaveTextContent('Nueva C.A.');
+    expect(resumen.getByText('RIF').nextElementSibling).toHaveTextContent('J-11111111-1');
+    expect(resumen.getByText('Perfil').nextElementSibling).toHaveTextContent('Pyme');
+    expect(
+      resumen.getByText('Correo del primer Administrador de RRHH').nextElementSibling,
+    ).toHaveTextContent('rrhh@nueva.demo');
+    expect(resumen.getByRole('button', { name: 'Sí, registrar' })).toHaveFocus();
+    expect(resumen.getByRole('button', { name: 'Corregir datos' })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
+  it('«Corregir datos» vuelve al formulario con lo escrito, sin registrar', async () => {
+    iniciarComo({ rol: 'ADMIN_PLATAFORMA', empresaId: null });
+    const fetchMock = simularAltaDeEmpresa();
+    renderizar('/empresas');
+
+    await screen.findByText('Industrias Demo C.A.');
+    await llenarEmpresaNueva();
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Corregir datos' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Nueva C.A.');
+    expect(screen.getByLabelText('Nombre')).toHaveFocus();
+    expect(screen.getByLabelText('RIF')).toHaveValue('J-11111111-1');
+    expect(screen.getByLabelText('Perfil')).toHaveValue('PYME');
+    expect(screen.getByLabelText('Correo del primer Administrador de RRHH')).toHaveValue(
+      'rrhh@nueva.demo',
+    );
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
   it('muestra el error del servidor (RIF duplicado)', async () => {
@@ -118,7 +178,12 @@ describe('CU-02 pantalla de empresas', () => {
       'a@b.demo',
     );
     await userEvent.click(screen.getByRole('button', { name: 'Registrar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sí, registrar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe una empresa con ese RIF');
+    // Se vuelve al formulario con lo escrito para corregir el RIF.
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre')).toHaveValue('X');
+    expect(screen.getByLabelText('RIF')).toHaveValue('J-12345678-9');
   });
 
   it('RRHH consulta su empresa y sus tipos de anticipo, sin poder cambiarlos (Brief v1.1)', async () => {

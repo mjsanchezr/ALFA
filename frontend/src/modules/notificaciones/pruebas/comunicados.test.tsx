@@ -1,4 +1,4 @@
-// Pruebas de los comunicados de RRHH: crear, corregir, eliminar, ver cuántos los leyeron y lo que ve el personal.
+// Pruebas de los comunicados de RRHH: crear (con confirmación), corregir, eliminar, ver cuántos los leyeron y lo que ve el personal.
 // Se monta toda la App con un router en memoria y se simula la API reemplazando fetch.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -93,6 +93,21 @@ const renderizar = (ruta: string) =>
     </MemoryRouter>,
   );
 
+/** Escribe el título y el mensaje de una notificación nueva y presiona «Enviar a todo el personal». */
+async function escribirYEnviar() {
+  await userEvent.type(screen.getByLabelText('Título'), 'Pago de utilidades');
+  await userEvent.type(screen.getByLabelText('Mensaje'), 'Se pagan el 15 de diciembre.');
+  await userEvent.click(screen.getByRole('button', { name: 'Enviar a todo el personal' }));
+}
+
+/** El resumen que se muestra antes de enviar una notificación nueva. */
+const resumenDeEnvio = async () =>
+  within(
+    await screen.findByRole('alertdialog', {
+      name: '¿Enviar esta notificación a todo el personal?',
+    }),
+  );
+
 // Tras cada prueba se restaura fetch y se borra la sesión.
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -100,7 +115,7 @@ afterEach(() => {
 });
 
 describe('Gestión de notificaciones: RRHH al personal (Brief v1.1)', () => {
-  it('RRHH ve «Notificaciones» en su menú y envía una notificación a todo el personal', async () => {
+  it('RRHH ve «Notificaciones» en su menú y, tras confirmar, envía una notificación a todo el personal', async () => {
     iniciarSesionComo('ADMIN_RRHH');
     const llamadas = simularApi({
       'GET /comunicados': { cuerpo: pagina([]) },
@@ -118,15 +133,77 @@ describe('Gestión de notificaciones: RRHH al personal (Brief v1.1)', () => {
     );
     expect(await screen.findByText('Todavía no has enviado notificaciones.')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('Título'), 'Pago de utilidades');
-    await userEvent.type(screen.getByLabelText('Mensaje'), 'Se pagan el 15 de diciembre.');
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar a todo el personal' }));
+    await escribirYEnviar();
+    await userEvent.click((await resumenDeEnvio()).getByRole('button', { name: 'Sí, enviar' }));
 
     expect(await screen.findByText('Notificación enviada a 2 personas.')).toBeInTheDocument();
-    expect(llamadas.find((l) => l.clave === 'POST /comunicados')!.cuerpo).toEqual({
+    const envios = llamadas.filter((l) => l.clave === 'POST /comunicados');
+    expect(envios).toHaveLength(1);
+    expect(envios[0].cuerpo).toEqual({
       titulo: 'Pago de utilidades',
       mensaje: 'Se pagan el 15 de diciembre.',
     });
+    // Salió bien: el resumen se cierra y el formulario queda vacío para otra notificación.
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Título')).toHaveValue('');
+    expect(screen.getByLabelText('Mensaje')).toHaveValue('');
+  });
+
+  it('antes de enviar muestra el título y el mensaje sin llamar a la API', async () => {
+    iniciarSesionComo('ADMIN_RRHH');
+    const llamadas = simularApi({ 'GET /comunicados': { cuerpo: pagina([]) } });
+    renderizar('/comunicados');
+    await screen.findByText('Todavía no has enviado notificaciones.');
+
+    await escribirYEnviar();
+
+    const resumen = await resumenDeEnvio();
+    expect(resumen.getByText('Título').nextElementSibling).toHaveTextContent('Pago de utilidades');
+    expect(resumen.getByText('Mensaje').nextElementSibling).toHaveTextContent(
+      'Se pagan el 15 de diciembre.',
+    );
+    expect(resumen.getByRole('button', { name: 'Sí, enviar' })).toHaveFocus();
+    expect(resumen.getByRole('button', { name: 'Corregir' })).toBeInTheDocument();
+    expect(llamadas.some((l) => l.clave === 'POST /comunicados')).toBe(false);
+  });
+
+  it('«Corregir» vuelve al formulario con el título y el mensaje escritos, sin enviar', async () => {
+    iniciarSesionComo('ADMIN_RRHH');
+    const llamadas = simularApi({ 'GET /comunicados': { cuerpo: pagina([]) } });
+    renderizar('/comunicados');
+    await screen.findByText('Todavía no has enviado notificaciones.');
+
+    await escribirYEnviar();
+    await userEvent.click((await resumenDeEnvio()).getByRole('button', { name: 'Corregir' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Título')).toHaveValue('Pago de utilidades');
+    expect(screen.getByLabelText('Título')).toHaveFocus();
+    expect(screen.getByLabelText('Mensaje')).toHaveValue('Se pagan el 15 de diciembre.');
+    expect(llamadas.some((l) => l.clave === 'POST /comunicados')).toBe(false);
+  });
+
+  it('si el envío falla, muestra el error y conserva el título y el mensaje', async () => {
+    iniciarSesionComo('ADMIN_RRHH');
+    const llamadas = simularApi({
+      'GET /comunicados': { cuerpo: pagina([]) },
+      'POST /comunicados': {
+        estado: 500,
+        cuerpo: { codigo: 'ERROR_INTERNO', mensaje: 'Error interno del servidor' },
+      },
+    });
+    renderizar('/comunicados');
+    await screen.findByText('Todavía no has enviado notificaciones.');
+
+    await escribirYEnviar();
+    await userEvent.click((await resumenDeEnvio()).getByRole('button', { name: 'Sí, enviar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error interno del servidor');
+    expect(llamadas.filter((l) => l.clave === 'POST /comunicados')).toHaveLength(1);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Título')).toHaveValue('Pago de utilidades');
+    expect(screen.getByLabelText('Mensaje')).toHaveValue('Se pagan el 15 de diciembre.');
+    expect(screen.queryByText(/Notificación enviada/)).not.toBeInTheDocument();
   });
 
   it('RRHH ve cuántos la leyeron, la corrige y la elimina con confirmación', async () => {

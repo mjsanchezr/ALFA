@@ -1,14 +1,22 @@
 // Pantalla del administrador de la plataforma para gestionar las empresas cliente. La muestra Empresas.tsx según el rol.
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type { Empresa, PerfilEmpresa } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
-import { desactivarEmpresa, listarEmpresas, registrarEmpresa } from '../api';
+import { desactivarEmpresa, listarEmpresas, registrarEmpresa, type EmpresaNueva } from '../api';
 import { useLatido } from '../../../shared/hooks/useLatido';
+import { ConfirmarAccion } from '../../../shared/componentes/ConfirmarAccion';
 import { DetalleEmpresa } from './DetalleEmpresa';
 
 /** Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión. */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
+
+/** Nombre de cada perfil tal como aparece en el selector del formulario y en el resumen. */
+const ETIQUETA_PERFIL: Record<PerfilEmpresa, string> = {
+  GRANDE: 'Grande (más de 30 personas)',
+  PYME: 'Pyme',
+};
 
 /**
  * Confirmación de la historia «Eliminar empresa»: se escribe el nombre de la empresa para
@@ -65,6 +73,12 @@ export function AdministrarEmpresas() {
   const [emailRrhh, setEmailRrhh] = useState('');
   const [seleccionada, setSeleccionada] = useState<Empresa | null>(null);
   const [porDarDeBaja, setPorDarDeBaja] = useState<Empresa | null>(null);
+  // Datos del alta que esperan la confirmación del administrador (historia Registrar empresa).
+  const [porRegistrar, setPorRegistrar] = useState<EmpresaNueva | null>(null);
+  // Bloquea los botones del resumen mientras se espera a la API.
+  const [registrando, setRegistrando] = useState(false);
+  // Referencia al campo Nombre para devolverle el foco al corregir los datos.
+  const campoNombre = useRef<HTMLInputElement>(null);
 
   // useCallback mantiene la misma función entre renders para poder usarla como dependencia del efecto.
   const cargar = useCallback(() => {
@@ -77,20 +91,23 @@ export function AdministrarEmpresas() {
   const latido = useLatido();
   useEffect(cargar, [cargar, latido]);
 
-  // Registra la empresa; si la API rechaza (RIF repetido, por ejemplo) se muestra su mensaje y se conserva lo escrito.
-  async function registrar(e: FormEvent) {
+  // Al presionar «Registrar» (el navegador ya validó los campos) no se guarda todavía:
+  // se muestra el resumen para que el administrador confirme.
+  function revisar(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setAviso(null);
+    setPorRegistrar({ nombre, rif, perfil, adminRrhh: { email: emailRrhh } });
+  }
+
+  // Desde el resumen, «Sí, registrar»: registra la empresa y vacía el formulario. Si la API rechaza
+  // (RIF repetido, por ejemplo) se muestra su mensaje y se vuelve al formulario con lo escrito.
+  async function registrar(datos: EmpresaNueva) {
+    setRegistrando(true);
     try {
-      const empresa = await registrarEmpresa({
-        nombre,
-        rif,
-        perfil,
-        adminRrhh: { email: emailRrhh },
-      });
+      const empresa = await registrarEmpresa(datos);
       setAviso(
-        `${empresa.nombre} registrada. ${emailRrhh} recibirá un correo para definir su clave.`,
+        `${empresa.nombre} registrada. ${datos.adminRrhh.email} recibirá un correo para definir su clave.`,
       );
       setNombre('');
       setRif('');
@@ -98,7 +115,18 @@ export function AdministrarEmpresas() {
       cargar();
     } catch (err) {
       setError(mensajeDe(err));
+    } finally {
+      setRegistrando(false);
+      volverAlFormulario();
     }
+  }
+
+  // Cierra el resumen y enfoca el nombre: tras registrar (formulario vacío), si la API rechaza o con
+  // «Corregir datos» (con lo escrito). `flushSync` muestra el formulario ya, para que el foco no caiga
+  // en un elemento que aún no existe.
+  function volverAlFormulario() {
+    flushSync(() => setPorRegistrar(null));
+    campoNombre.current?.focus();
   }
 
   // Se cierra el panel antes de llamar a la API. Si la ficha abierta es de esta empresa, se cierra.
@@ -200,48 +228,72 @@ export function AdministrarEmpresas() {
         </table>
       </div>
 
-      {/* El RIF se valida con el patrón del navegador (letra-8 dígitos-dígito); la API vuelve a validarlo. */}
+      {/* El RIF se valida con el patrón del navegador (letra-8 dígitos-dígito); la API vuelve a validarlo.
+          Mientras se confirma, el resumen reemplaza al formulario; lo escrito se conserva en el estado. */}
       <h2 className="bloque">Registrar empresa</h2>
-      <form className="formulario" onSubmit={registrar}>
-        <label>
-          Nombre
-          <input
-            required
-            maxLength={200}
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-          />
-        </label>
-        <label>
-          RIF
-          <input
-            required
-            placeholder="J-12345678-9"
-            pattern="[JGVEPjgvep]-\d{8}-\d"
-            value={rif}
-            onChange={(e) => setRif(e.target.value)}
-          />
-        </label>
-        <label>
-          Perfil
-          <select value={perfil} onChange={(e) => setPerfil(e.target.value as PerfilEmpresa)}>
-            <option value="GRANDE">Grande (más de 30 personas)</option>
-            <option value="PYME">Pyme</option>
-          </select>
-        </label>
-        <label>
-          Correo del primer Administrador de RRHH
-          <input
-            type="email"
-            required
-            value={emailRrhh}
-            onChange={(e) => setEmailRrhh(e.target.value)}
-          />
-        </label>
-        <button className="boton" type="submit">
-          Registrar
-        </button>
-      </form>
+      {porRegistrar ? (
+        <ConfirmarAccion
+          titulo={`¿Registrar la empresa ${porRegistrar.nombre}?`}
+          texto="Revisa los datos. Al confirmar, ALFA crea la empresa y envía al Administrador de RRHH un correo para definir su clave."
+          datos={[
+            { etiqueta: 'Nombre', valor: porRegistrar.nombre },
+            { etiqueta: 'RIF', valor: porRegistrar.rif },
+            { etiqueta: 'Perfil', valor: ETIQUETA_PERFIL[porRegistrar.perfil] },
+            {
+              etiqueta: 'Correo del primer Administrador de RRHH',
+              valor: porRegistrar.adminRrhh.email,
+            },
+          ]}
+          textoConfirmar="Sí, registrar"
+          textoCorregir="Corregir datos"
+          ocupado={registrando}
+          textoOcupado="Registrando…"
+          onConfirmar={() => void registrar(porRegistrar)}
+          onCorregir={volverAlFormulario}
+        />
+      ) : (
+        <form className="formulario" onSubmit={revisar}>
+          <label>
+            Nombre
+            <input
+              ref={campoNombre}
+              required
+              maxLength={200}
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+            />
+          </label>
+          <label>
+            RIF
+            <input
+              required
+              placeholder="J-12345678-9"
+              pattern="[JGVEPjgvep]-\d{8}-\d"
+              value={rif}
+              onChange={(e) => setRif(e.target.value)}
+            />
+          </label>
+          <label>
+            Perfil
+            <select value={perfil} onChange={(e) => setPerfil(e.target.value as PerfilEmpresa)}>
+              <option value="GRANDE">{ETIQUETA_PERFIL.GRANDE}</option>
+              <option value="PYME">{ETIQUETA_PERFIL.PYME}</option>
+            </select>
+          </label>
+          <label>
+            Correo del primer Administrador de RRHH
+            <input
+              type="email"
+              required
+              value={emailRrhh}
+              onChange={(e) => setEmailRrhh(e.target.value)}
+            />
+          </label>
+          <button className="boton" type="submit">
+            Registrar
+          </button>
+        </form>
+      )}
     </section>
   );
 }
