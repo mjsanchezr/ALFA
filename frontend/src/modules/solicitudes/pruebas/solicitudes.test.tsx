@@ -226,7 +226,7 @@ describe('CU-01 pantallas de solicitudes', () => {
     ).toBeInTheDocument();
   });
 
-  it('en borrador, el empleado envía y ve qué soporte falta', async () => {
+  it('en borrador, el empleado envía, confirma y ve qué soporte falta', async () => {
     iniciarSesionComo('EMPLEADO');
     simularApi({
       [`GET /solicitudes/${SOLICITUD}`]: () => ({ cuerpo: solicitudBase({ estado: 'BORRADOR' }) }),
@@ -238,7 +238,136 @@ describe('CU-01 pantallas de solicitudes', () => {
     renderizar(`/solicitudes/${SOLICITUD}`);
     expect(await screen.findByLabelText('Archivo')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sí, enviar' }));
     expect(await screen.findByText('Falta adjuntar: PRESUPUESTO')).toBeInTheDocument();
+    // Se vuelve a los botones del borrador para adjuntar lo que falta y reintentar.
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeEnabled();
+  });
+
+  describe('confirmar antes de enviar o descartar el borrador', () => {
+    // Soporte ya adjunto al borrador, para verlo en el resumen.
+    const presupuesto = {
+      id: 's1',
+      solicitudId: SOLICITUD,
+      tipo: 'PRESUPUESTO' as const,
+      nombreArchivo: 'presupuesto.pdf',
+      tipoMime: 'application/pdf',
+      tamanoBytes: 2048,
+      hash: 'x',
+      fechaCarga: '2026-10-01T14:00:00.000Z',
+    };
+
+    /** Borrador con un presupuesto; la API responde también los tipos de la empresa, enviar y cancelar. */
+    function abrirBorrador() {
+      const llamadas = simularApi({
+        [`GET /solicitudes/${SOLICITUD}`]: () => ({
+          cuerpo: solicitudBase({ estado: 'BORRADOR', soportes: [presupuesto] }),
+        }),
+        [`GET /empresas/${EMPRESA}/tipos-anticipo`]: () => ({
+          cuerpo: [
+            {
+              id: TIPO,
+              empresaId: EMPRESA,
+              codigo: 'PRESTACIONES',
+              nombre: 'Anticipo de prestaciones sociales',
+              causalesPermitidas: ['VIVIENDA', 'SALUD'],
+              soportesRequeridos: ['PLANILLA', 'PRESUPUESTO'],
+              activo: true,
+            },
+          ],
+        }),
+        [`POST /solicitudes/${SOLICITUD}/enviar`]: () => ({
+          cuerpo: solicitudBase({ soportes: [presupuesto] }),
+        }),
+        [`POST /solicitudes/${SOLICITUD}/cancelar`]: () => ({
+          cuerpo: solicitudBase({ estado: 'CANCELADA', soportes: [presupuesto] }),
+        }),
+      });
+      iniciarSesionComo('EMPLEADO');
+      renderizar(`/solicitudes/${SOLICITUD}`);
+      return llamadas;
+    }
+
+    /** Cuántas veces se llamó a un endpoint (por ejemplo, `POST .../enviar`). */
+    const vecesQueSeLlamo = (llamadas: { clave: string }[], clave: string) =>
+      llamadas.filter((l) => l.clave === clave).length;
+
+    it('«Enviar solicitud» muestra el resumen con tipo, causal, montos y soportes, sin llamar a la API', async () => {
+      const llamadas = abrirBorrador();
+      fireEvent.click(await screen.findByRole('button', { name: 'Enviar solicitud' }));
+
+      const resumen = within(
+        await screen.findByRole('alertdialog', { name: '¿Enviar la solicitud a RRHH?' }),
+      );
+      await waitFor(() =>
+        expect(resumen.getByText('Tipo de anticipo').nextElementSibling).toHaveTextContent(
+          'Anticipo de prestaciones sociales',
+        ),
+      );
+      expect(resumen.getByText('Causal').nextElementSibling).toHaveTextContent(
+        'Atención médica y hospitalaria',
+      );
+      expect(resumen.getByText('Monto solicitado').nextElementSibling).toHaveTextContent(
+        'Bs. 900,00',
+      );
+      expect(resumen.getByText('Monto aprobable').nextElementSibling).toHaveTextContent(
+        'Bs. 750,00',
+      );
+      expect(resumen.getByText('Soportes adjuntos').nextElementSibling).toHaveTextContent(
+        'Presupuesto: presupuesto.pdf',
+      );
+      expect(resumen.getByRole('button', { name: 'Sí, enviar' })).toHaveFocus();
+      expect(resumen.getByRole('button', { name: 'Corregir' })).toBeInTheDocument();
+      expect(vecesQueSeLlamo(llamadas, `POST /solicitudes/${SOLICITUD}/enviar`)).toBe(0);
+    });
+
+    it('«Corregir» vuelve al borrador con el monto escrito, sin enviar', async () => {
+      const llamadas = abrirBorrador();
+      fireEvent.change(await screen.findByLabelText('Monto solicitado (Bs.)'), {
+        target: { value: '800,00' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Corregir' }));
+
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Monto solicitado (Bs.)')).toHaveValue('800,00');
+      expect(screen.getByLabelText('Monto solicitado (Bs.)')).toHaveFocus();
+      expect(vecesQueSeLlamo(llamadas, `POST /solicitudes/${SOLICITUD}/enviar`)).toBe(0);
+    });
+
+    it('«Sí, enviar» pasa la solicitud a RRHH', async () => {
+      const llamadas = abrirBorrador();
+      fireEvent.click(await screen.findByRole('button', { name: 'Enviar solicitud' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Sí, enviar' }));
+
+      expect(await screen.findByText('Solicitud enviada a RRHH')).toBeInTheDocument();
+      expect(screen.getByText('En revisión', { selector: '.estado' })).toBeInTheDocument();
+      expect(vecesQueSeLlamo(llamadas, `POST /solicitudes/${SOLICITUD}/enviar`)).toBe(1);
+    });
+
+    it('«Descartar borrador» pide confirmar: «No» no cancela y «Sí, descartar» sí', async () => {
+      const llamadas = abrirBorrador();
+      fireEvent.click(await screen.findByRole('button', { name: 'Descartar borrador' }));
+      let confirmacion = within(
+        await screen.findByRole('alertdialog', { name: '¿Descartar este borrador?' }),
+      );
+      expect(confirmacion.getByRole('button', { name: 'Sí, descartar' })).toHaveFocus();
+      expect(vecesQueSeLlamo(llamadas, `POST /solicitudes/${SOLICITUD}/cancelar`)).toBe(0);
+
+      fireEvent.click(confirmacion.getByRole('button', { name: 'No' }));
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Descartar borrador' })).toHaveFocus();
+      expect(vecesQueSeLlamo(llamadas, `POST /solicitudes/${SOLICITUD}/cancelar`)).toBe(0);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Descartar borrador' }));
+      confirmacion = within(
+        await screen.findByRole('alertdialog', { name: '¿Descartar este borrador?' }),
+      );
+      fireEvent.click(confirmacion.getByRole('button', { name: 'Sí, descartar' }));
+      expect(await screen.findByText('Borrador cancelado')).toBeInTheDocument();
+      expect(vecesQueSeLlamo(llamadas, `POST /solicitudes/${SOLICITUD}/cancelar`)).toBe(1);
+    });
   });
 
   it('RRHH aprueba eligiendo el canal y rechaza con motivo', async () => {
