@@ -17,10 +17,14 @@ import type {
 import type { EstadoSolicitud } from './estados';
 import type { EventoDominio, Destinatario } from './eventos';
 
+/** Monto en dinero como texto decimal con dos cifras ("1500.00"). */
 export type Monto = string;
+/** Identificador único (UUID) de cualquier registro. */
 export type Uuid = string;
+/** Fecha y hora en formato ISO 8601 (por ejemplo "2026-10-07T14:30:00.000Z"). */
 export type FechaIso = string;
 
+/** Envoltorio común de los listados: una página de datos más el total de registros. */
 export interface Paginado<T> {
   datos: T[];
   pagina: number;
@@ -28,12 +32,14 @@ export interface Paginado<T> {
   total: number;
 }
 
+/** Forma de todo error que devuelve la API; `codigo` es estable y sirve al frontend para decidir qué mostrar. */
 export interface ErrorApi {
   codigo: string;
   mensaje: string;
   detalles?: unknown;
 }
 
+/** Empresa cliente de ALFA. Cada empresa es un inquilino aislado de las demás (multiempresa). */
 export interface Empresa {
   id: Uuid;
   nombre: string;
@@ -43,6 +49,7 @@ export interface Empresa {
   activa: boolean;
 }
 
+/** Tipo de anticipo que una empresa ofrece (por ahora el de prestaciones, Art. 144 LOTTT), con su tope y soportes exigidos. */
 export interface TipoDeAnticipo {
   id: Uuid;
   empresaId: Uuid;
@@ -56,6 +63,7 @@ export interface TipoDeAnticipo {
   activo: boolean;
 }
 
+/** Regla que dice a qué rol y por qué canal se avisa cuando ocurre un evento en una empresa (RF-NOT-07). */
 export interface ReglaDeNotificacion {
   id: Uuid;
   empresaId: Uuid;
@@ -64,6 +72,7 @@ export interface ReglaDeNotificacion {
   canal: CanalNotificacion;
 }
 
+/** Cuenta de acceso al sistema. `empresaId` y `empleadoId` son null para el ADMIN_PLATAFORMA, que no pertenece a ninguna empresa. */
 export interface Usuario {
   id: Uuid;
   empresaId: Uuid | null;
@@ -73,6 +82,7 @@ export interface Usuario {
   activo: boolean;
 }
 
+/** Persona que trabaja en una empresa; `salarioIntegral` es la base del cálculo de su garantía de prestaciones. */
 export interface Empleado {
   id: Uuid;
   empresaId: Uuid;
@@ -85,6 +95,10 @@ export interface Empleado {
   activo: boolean;
 }
 
+/**
+ * Cuánto puede pedir un empleado: garantía acumulada, tope del 75 % (Art. 144 LOTTT),
+ * lo ya anticipado, lo comprometido en solicitudes en curso y el disponible resultante.
+ */
 export interface SaldoDisponible {
   empleadoId: Uuid;
   tipoId: Uuid;
@@ -96,6 +110,7 @@ export interface SaldoDisponible {
   fechaCalculo: FechaIso;
 }
 
+/** Documento que acompaña una solicitud (planilla, presupuesto, factura o recibo); `hash` permite detectar alteraciones. */
 export interface SoporteDocumental {
   id: Uuid;
   solicitudId: Uuid;
@@ -107,6 +122,7 @@ export interface SoporteDocumental {
   fechaCarga: FechaIso;
 }
 
+/** Orden de pago que se genera al aprobar la solicitud; Tesorería la confirma con la referencia del pago. */
 export interface InstruccionDePago {
   id: Uuid;
   solicitudId: Uuid;
@@ -118,6 +134,10 @@ export interface InstruccionDePago {
   incidencia: string | null;
 }
 
+/**
+ * Solicitud de anticipo de prestaciones de un empleado. `montoAprobable` es lo que el
+ * sistema permite pagar (puede ser menor al solicitado); `estado` sigue la máquina de estados.
+ */
 export interface SolicitudDeAnticipo {
   id: Uuid;
   empresaId: Uuid;
@@ -140,6 +160,7 @@ export interface SolicitudDeAnticipo {
   empleado?: ResumenEmpleado | null;
 }
 
+/** Datos mínimos de un empleado para mostrar en listados sin cargar todo su registro. */
 export interface ResumenEmpleado {
   id: Uuid;
   nombre: string;
@@ -154,6 +175,7 @@ export interface SolicitudConVistaPrevia extends SolicitudDeAnticipo {
   montoAjustado: boolean;
 }
 
+/** Aviso interno (de bandeja o de correo) que se genera cuando una solicitud cambia de estado. */
 export interface Notificacion {
   id: Uuid;
   usuarioId: Uuid;

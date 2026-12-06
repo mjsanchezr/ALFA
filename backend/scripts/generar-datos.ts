@@ -14,6 +14,11 @@
  * IMPORTANTE: el saldo que calcula este script es una APROXIMACIÓN para poblar la
  * base (15 días de salario por trimestre completo). El cálculo oficial de la
  * garantía (RN-01) lo implementa CU-03 y NO debe copiarse de aquí.
+ *
+ * Uso (desde backend/, con la base ya migrada y DATABASE_URL definida):
+ *   npm run datos -- --perfil demo
+ *   npm run datos -- --perfil carga --semilla 7
+ * Capa: script de apoyo para desarrollo y pruebas de carga; no forma parte de la API.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,9 +36,12 @@ import {
   type PerfilEmpresa,
 } from '@alfa/shared';
 
+/** Clave en texto plano de todos los usuarios generados; solo para entornos de demostración. */
 export const CLAVE_DEMO = 'Alfa2026!';
+/** Versión de la política de datos que los empleados generados ya aceptaron (igual a VERSION_POLITICA_DATOS). */
 const VERSION_POLITICA = '1.0';
 
+/** Áreas y cargos de ejemplo que se asignan al azar a los empleados. */
 const AREAS = [
   'Operaciones',
   'Ventas',
@@ -70,12 +78,14 @@ const PESOS_ESTADO: [EstadoSolicitud, number][] = [
   ['BORRADOR', 5],
 ];
 
+/** Motivos de rechazo de ejemplo para las solicitudes RECHAZADA. */
 const MOTIVOS_RECHAZO = [
   'El presupuesto no corresponde a la causal indicada.',
   'El presupuesto está ilegible.',
   'La planilla no está firmada.',
 ];
 
+/** Cuántas empresas, empleados y solicitudes por empleado se generan en cada perfil. */
 interface PlanEmpresa {
   nombre: string;
   perfil: PerfilEmpresa;
@@ -83,6 +93,7 @@ interface PlanEmpresa {
   solicitudesPorEmpleado: number;
 }
 
+/** Opciones leídas de la línea de comandos (ver `leerOpciones`). */
 export interface Opciones {
   perfil: 'demo' | 'carga';
   semilla: number;
@@ -97,6 +108,7 @@ export interface Opciones {
 /** Montos en céntimos enteros para no perder exactitud (RNF-08). */
 const aMonto = (centimos: number) => (centimos / 100).toFixed(2);
 
+/** Elige un valor al azar respetando su peso: un peso de 45 sale 45 veces por cada 10 de peso 10. */
 function elegirPonderado<T>(pares: [T, number][]): T {
   const total = pares.reduce((s, [, p]) => s + p, 0);
   let r = faker.number.int({ min: 1, max: total });
@@ -107,6 +119,7 @@ function elegirPonderado<T>(pares: [T, number][]): T {
   return pares[pares.length - 1][0];
 }
 
+/** Convierte un texto en minúsculas sin tildes ni símbolos, apto para correos ("Industrias Demo" a "industrias-demo"). */
 function slug(texto: string): string {
   return texto
     .normalize('NFD')
@@ -116,6 +129,7 @@ function slug(texto: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
+/** RIF aleatorio con formato J-########-#, distinto de los ya usados (la columna `rif` es única). */
 function rifAleatorio(usados: Set<string>): string {
   let rif: string;
   do {
@@ -138,8 +152,13 @@ function garantiaAproximadaCentimos(
   return Math.round((salarioCentimos / 30) * 15 * trimestres);
 }
 
+/** Una fila a insertar: los valores en el mismo orden que la lista de columnas. */
 type Fila = unknown[];
 
+/**
+ * Inserta muchas filas con un solo INSERT multifila por lote. Divide en lotes porque PostgreSQL
+ * admite como máximo 65.535 parámetros por consulta (aquí se usa un tope de 60.000).
+ */
 async function insertarLote(cliente: Client, tabla: string, columnas: string[], filas: Fila[]) {
   const maxFilas = Math.floor(60000 / columnas.length);
   for (let i = 0; i < filas.length; i += maxFilas) {
@@ -160,6 +179,7 @@ async function insertarLote(cliente: Client, tabla: string, columnas: string[], 
 // Generación en memoria
 // ---------------------------------------------------------------------------
 
+/** Todo lo generado, agrupado por tabla, listo para insertar o para volcar a CSV. */
 interface Datos {
   empresas: Fila[];
   tipos: Fila[];
@@ -176,6 +196,7 @@ interface Datos {
   credenciales: { email: string; rol: string; empresa: string }[];
 }
 
+/** Define las empresas a generar: 2 para el perfil demo; 10 (5.000 empleados, 50.000 solicitudes) para carga. */
 function planes(perfil: Opciones['perfil']): PlanEmpresa[] {
   if (perfil === 'demo') {
     return [
@@ -209,11 +230,16 @@ export interface Existentes {
   emails: Set<string>;
 }
 
+/**
+ * Genera en memoria todos los datos simulados sin tocar la base de datos. Con la misma semilla
+ * produce siempre los mismos datos. `existentes` evita repetir RIF y correos ya guardados.
+ */
 export function generar(
   opciones: Opciones,
   hashClave: string,
   existentes: Existentes = { rifs: new Set(), emails: new Set() },
 ): Datos {
+  // La semilla hace reproducible el resultado; `hoy` fijo evita que cambie con la fecha de ejecución.
   faker.seed(opciones.semilla);
   const hoy = new Date('2026-09-30T12:00:00Z');
   const d: Datos = {
@@ -234,6 +260,7 @@ export function generar(
   const rifs = new Set(existentes.rifs);
   const emails = new Set(existentes.emails);
 
+  // Devuelve un correo único: si ya existe agrega un número (ana@x, ana2@x, ana3@x...).
   const nuevoEmail = (base: string, dominio: string) => {
     let email = `${base}@${dominio}`;
     let n = 2;
@@ -242,6 +269,7 @@ export function generar(
     return email;
   };
 
+  // (ADMIN_PLATAFORMA no pertenece a ninguna empresa: empresa_id y empleado_id van en null.)
   // Administrador de la plataforma (solo si aún no existe)
   if (!emails.has('admin@alfa.demo')) {
     d.usuarios.push([
@@ -257,6 +285,7 @@ export function generar(
 
   for (const plan of planes(opciones.perfil)) {
     const empresaId = randomUUID();
+    // Dominio de correo de la empresa, derivado de su nombre sin el sufijo "C.A.".
     const dominio = `${slug(plan.nombre).replace(/-c-a$/, '')}.demo`;
     d.empresas.push([empresaId, plan.nombre, rifAleatorio(rifs), plan.perfil, 'VES']);
 
@@ -312,6 +341,7 @@ export function generar(
       const nombreCompleto = `${nombre} ${apellido}`;
       const area = faker.helpers.arrayElement(AREAS);
       const cargo = faker.helpers.arrayElement(CARGOS);
+      // Los montos se manejan en céntimos enteros y solo se pasan a texto decimal al guardar (RNF-08).
       const salarioCentimos = faker.number.int({ min: 20_000, max: 300_000 });
       const fechaIngreso = faker.date.between({ from: '2012-01-01', to: '2025-09-30' });
       const fechaIngresoIso = fechaIngreso.toISOString().slice(0, 10);
@@ -341,6 +371,7 @@ export function generar(
 
       // Saldo y solicitudes coherentes con RN-03 / RN-04
       const garantia = garantiaAproximadaCentimos(salarioCentimos, fechaIngreso, hoy);
+      // Tope del 75 % de la garantía (Art. 144 LOTTT). `pagado` y `comprometido` se acumulan para que el saldo sea coherente.
       const tope = Math.floor(garantia * 0.75);
       let pagado = 0;
       let comprometido = 0;
@@ -359,6 +390,7 @@ export function generar(
 
       for (const fecha of fechas) {
         const solicitudId = randomUUID();
+        // El estado sale al azar según PESOS_ESTADO; si no hay saldo disponible, la solicitud se rechaza (RN-05).
         let estado = elegirPonderado(PESOS_ESTADO);
         const disponible = tope - pagado - comprometido;
         const solicitado = Math.max(
@@ -373,6 +405,7 @@ export function generar(
             estado = 'RECHAZADA';
             motivo = 'Saldo disponible en cero (RN-05).';
           } else {
+            // El monto aprobable nunca supera lo disponible (RN-04).
             aprobable = Math.min(solicitado, disponible); // RN-04
             if (estado === 'PAGADA') pagado += aprobable;
             else if (ESTADOS_QUE_COMPROMETEN.includes(estado)) comprometido += aprobable;
@@ -394,6 +427,7 @@ export function generar(
           fecha.toISOString(),
         ]);
 
+        // Todo lo que salió de borrador tiene sus soportes obligatorios (simulados: la ruta no apunta a un archivo real).
         if (estado !== 'BORRADOR') {
           for (const tipo of SOPORTES_REQUERIDOS_PRESTACIONES) {
             d.soportes.push([
@@ -409,6 +443,7 @@ export function generar(
           }
         }
 
+        // Solo hay instrucción de pago si la solicitud llegó a PAGO_INSTRUIDO o PAGADA; la referencia y la fecha de confirmación existen solo si ya se pagó.
         if ((estado === 'PAGO_INSTRUIDO' || estado === 'PAGADA') && aprobable !== null) {
           const pagada = estado === 'PAGADA';
           d.instrucciones.push([
@@ -461,6 +496,7 @@ export function generar(
         }
       }
 
+      // Saldo final del empleado: lo anticipado, lo comprometido y lo que queda disponible.
       d.saldos.push([
         randomUUID(),
         empresaId,
@@ -482,6 +518,10 @@ export function generar(
 // Persistencia
 // ---------------------------------------------------------------------------
 
+/**
+ * Inserta todo en una sola transacción: si algo falla, no queda nada a medias.
+ * El orden de las tablas respeta las claves foráneas (primero las referenciadas).
+ */
 async function guardar(d: Datos, connectionString: string) {
   const cliente = new Client({ connectionString });
   await cliente.connect();
@@ -617,6 +657,7 @@ async function guardar(d: Datos, connectionString: string) {
   }
 }
 
+/** Escribe un CSV de empleados por empresa, con el formato de importación de RF-EML-05. */
 function escribirCsv(d: Datos, carpeta: string) {
   fs.mkdirSync(carpeta, { recursive: true });
   for (const [nombre, lineas] of d.csvPorEmpresa) {
@@ -626,6 +667,7 @@ function escribirCsv(d: Datos, carpeta: string) {
   }
 }
 
+/** Interpreta los argumentos --perfil, --semilla, --csv y --solo-csv; lanza error si --perfil no es válido. */
 export function leerOpciones(argv: string[]): Opciones {
   const valor = (flag: string) => {
     const i = argv.indexOf(flag);
@@ -642,6 +684,10 @@ export function leerOpciones(argv: string[]): Opciones {
   };
 }
 
+/**
+ * Punto de entrada: lee opciones, evita duplicar los datos demo, genera, guarda y muestra las
+ * credenciales de ejemplo.
+ */
 async function main() {
   const opciones = leerOpciones(process.argv.slice(2));
   const url = process.env.DATABASE_URL ?? 'postgres://alfa:alfa@localhost:5432/alfa';
@@ -692,6 +738,7 @@ async function main() {
   }
 }
 
+// Solo corre al ejecutar el archivo directamente; al importarlo desde las pruebas no hace nada.
 if (require.main === module) {
   main().catch((err: Error) => {
     console.error(err.message);

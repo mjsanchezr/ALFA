@@ -1,0 +1,299 @@
+// Pantalla del administrador de la plataforma para gestionar las empresas cliente. La muestra Empresas.tsx según el rol.
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
+import type { Empresa, PerfilEmpresa } from '@alfa/shared';
+import { ErrorDeApi } from '../../../shared/api/cliente';
+import { desactivarEmpresa, listarEmpresas, registrarEmpresa, type EmpresaNueva } from '../api';
+import { useLatido } from '../../../shared/hooks/useLatido';
+import { ConfirmarAccion } from '../../../shared/componentes/ConfirmarAccion';
+import { DetalleEmpresa } from './DetalleEmpresa';
+
+/** Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión. */
+const mensajeDe = (err: unknown) =>
+  err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
+
+/** Nombre de cada perfil tal como aparece en el selector del formulario y en el resumen. */
+const ETIQUETA_PERFIL: Record<PerfilEmpresa, string> = {
+  GRANDE: 'Grande (más de 30 personas)',
+  PYME: 'Pyme',
+};
+
+/**
+ * Confirmación de la historia «Eliminar empresa»: se escribe el nombre de la empresa para
+ * evitar dar de baja otra por error. No se borra nada: queda inactiva con su historial.
+ */
+function PanelBaja({
+  empresa,
+  onConfirmar,
+  onCancelar,
+}: {
+  empresa: Empresa;
+  onConfirmar: () => void;
+  onCancelar: () => void;
+}) {
+  // Texto que el administrador escribe; el botón se habilita solo si es igual al nombre.
+  const [escrito, setEscrito] = useState('');
+  const coincide = escrito.trim() === empresa.nombre;
+  return (
+    <section
+      className="panel panel-confirmacion"
+      role="alertdialog"
+      aria-labelledby="titulo-baja-empresa"
+      aria-describedby="texto-baja-empresa"
+    >
+      <h2 id="titulo-baja-empresa">¿Dar de baja a {empresa.nombre}?</h2>
+      <p id="texto-baja-empresa">
+        Sus usuarios ya no podrán ingresar. No se borra nada: se conservan sus solicitudes y su
+        historial.
+      </p>
+      <label>
+        Escribe el nombre de la empresa para confirmar
+        <input autoFocus value={escrito} onChange={(e) => setEscrito(e.target.value)} />
+      </label>
+      <div className="acciones">
+        <button type="button" className="boton" disabled={!coincide} onClick={onConfirmar}>
+          Sí, dar de baja
+        </button>
+        <button type="button" className="boton boton-secundario" onClick={onCancelar}>
+          Cancelar
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Registro, consulta y desactivación de empresas (UC-02.1). Solo el administrador de la plataforma. */
+export function AdministrarEmpresas() {
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [nombre, setNombre] = useState('');
+  const [rif, setRif] = useState('');
+  const [perfil, setPerfil] = useState<PerfilEmpresa>('GRANDE');
+  const [emailRrhh, setEmailRrhh] = useState('');
+  const [seleccionada, setSeleccionada] = useState<Empresa | null>(null);
+  const [porDarDeBaja, setPorDarDeBaja] = useState<Empresa | null>(null);
+  // Datos del alta que esperan la confirmación del administrador (historia Registrar empresa).
+  const [porRegistrar, setPorRegistrar] = useState<EmpresaNueva | null>(null);
+  // Bloquea los botones del resumen mientras se espera a la API.
+  const [registrando, setRegistrando] = useState(false);
+  // Referencia al campo Nombre para devolverle el foco al corregir los datos.
+  const campoNombre = useRef<HTMLInputElement>(null);
+
+  // useCallback mantiene la misma función entre renders para poder usarla como dependencia del efecto.
+  const cargar = useCallback(() => {
+    listarEmpresas()
+      .then((p) => setEmpresas(p.datos))
+      .catch((err: unknown) => setError(mensajeDe(err)));
+  }, []);
+
+  // El efecto vuelve a cargar la lista al montar y cada vez que cambia el latido (actualización automática).
+  const latido = useLatido();
+  useEffect(cargar, [cargar, latido]);
+
+  // Al presionar «Registrar» (el navegador ya validó los campos) no se guarda todavía:
+  // se muestra el resumen para que el administrador confirme.
+  function revisar(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setAviso(null);
+    setPorRegistrar({ nombre, rif, perfil, adminRrhh: { email: emailRrhh } });
+  }
+
+  // Desde el resumen, «Sí, registrar»: registra la empresa y vacía el formulario. Si la API rechaza
+  // (RIF repetido, por ejemplo) se muestra su mensaje y se vuelve al formulario con lo escrito.
+  async function registrar(datos: EmpresaNueva) {
+    setRegistrando(true);
+    try {
+      const empresa = await registrarEmpresa(datos);
+      setAviso(
+        `${empresa.nombre} registrada. ${datos.adminRrhh.email} recibirá un correo para definir su clave.`,
+      );
+      setNombre('');
+      setRif('');
+      setEmailRrhh('');
+      cargar();
+    } catch (err) {
+      setError(mensajeDe(err));
+    } finally {
+      setRegistrando(false);
+      volverAlFormulario();
+    }
+  }
+
+  // Cierra el resumen y enfoca el nombre: tras registrar (formulario vacío), si la API rechaza o con
+  // «Corregir datos» (con lo escrito). `flushSync` muestra el formulario ya, para que el foco no caiga
+  // en un elemento que aún no existe.
+  function volverAlFormulario() {
+    flushSync(() => setPorRegistrar(null));
+    campoNombre.current?.focus();
+  }
+
+  // Se cierra el panel antes de llamar a la API. Si la ficha abierta es de esta empresa, se cierra.
+  async function desactivar(empresa: Empresa) {
+    setPorDarDeBaja(null);
+    try {
+      await desactivarEmpresa(empresa.id);
+      setAviso(`${empresa.nombre} quedó dada de baja.`);
+      if (seleccionada?.id === empresa.id) setSeleccionada(null);
+      cargar();
+    } catch (err) {
+      setError(mensajeDe(err));
+    }
+  }
+
+  return (
+    <section className="modulo">
+      <span className="etiqueta">Gestión de empresas</span>
+      <h1>Empresas cliente</h1>
+
+      {error && (
+        <p className="mensaje-error" role="alert">
+          {error}
+        </p>
+      )}
+      {aviso && (
+        <p className="mensaje-ok" role="status">
+          {aviso}
+        </p>
+      )}
+
+      {/* Solo uno de los dos paneles (ficha o confirmación de baja) está abierto a la vez. */}
+      {seleccionada && (
+        <DetalleEmpresa
+          key={seleccionada.id}
+          empresa={seleccionada}
+          onGuardada={(e) => {
+            setSeleccionada(e);
+            cargar();
+          }}
+          onCerrar={() => setSeleccionada(null)}
+        />
+      )}
+      {porDarDeBaja && (
+        <PanelBaja
+          empresa={porDarDeBaja}
+          onConfirmar={() => desactivar(porDarDeBaja)}
+          onCancelar={() => setPorDarDeBaja(null)}
+        />
+      )}
+
+      <div className="tabla-contenedor">
+        <table className="tabla">
+          <thead>
+            <tr>
+              <th>Empresa</th>
+              <th>RIF</th>
+              <th>Perfil</th>
+              <th>Estado</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {empresas.map((e) => (
+              <tr key={e.id}>
+                <td>{e.nombre}</td>
+                <td>{e.rif}</td>
+                <td>{e.perfil === 'GRANDE' ? 'Grande' : 'Pyme'}</td>
+                <td>{e.activa ? 'Activa' : 'Inactiva'}</td>
+                <td className="acciones-fila">
+                  <button
+                    type="button"
+                    className="boton boton-secundario"
+                    aria-label={`Ver y modificar ${e.nombre}`}
+                    onClick={() => {
+                      setPorDarDeBaja(null);
+                      setSeleccionada(e);
+                    }}
+                  >
+                    Ver y modificar
+                  </button>
+                  {/* Una empresa ya inactiva no se puede desactivar de nuevo. */}
+                  {e.activa && (
+                    <button
+                      type="button"
+                      className="boton boton-secundario"
+                      onClick={() => {
+                        setSeleccionada(null);
+                        setPorDarDeBaja(e);
+                      }}
+                    >
+                      Desactivar
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* El RIF se valida con el patrón del navegador (letra-8 dígitos-dígito); la API vuelve a validarlo.
+          Mientras se confirma, el resumen reemplaza al formulario; lo escrito se conserva en el estado. */}
+      <h2 className="bloque">Registrar empresa</h2>
+      {porRegistrar ? (
+        <ConfirmarAccion
+          titulo={`¿Registrar la empresa ${porRegistrar.nombre}?`}
+          texto="Revisa los datos. Al confirmar, ALFA crea la empresa y envía al Administrador de RRHH un correo para definir su clave."
+          datos={[
+            { etiqueta: 'Nombre', valor: porRegistrar.nombre },
+            { etiqueta: 'RIF', valor: porRegistrar.rif },
+            { etiqueta: 'Perfil', valor: ETIQUETA_PERFIL[porRegistrar.perfil] },
+            {
+              etiqueta: 'Correo del primer Administrador de RRHH',
+              valor: porRegistrar.adminRrhh.email,
+            },
+          ]}
+          textoConfirmar="Sí, registrar"
+          textoCorregir="Corregir datos"
+          ocupado={registrando}
+          textoOcupado="Registrando…"
+          onConfirmar={() => void registrar(porRegistrar)}
+          onCorregir={volverAlFormulario}
+        />
+      ) : (
+        <form className="formulario" onSubmit={revisar}>
+          <label>
+            Nombre
+            <input
+              ref={campoNombre}
+              required
+              maxLength={200}
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+            />
+          </label>
+          <label>
+            RIF
+            <input
+              required
+              placeholder="J-12345678-9"
+              pattern="[JGVEPjgvep]-\d{8}-\d"
+              value={rif}
+              onChange={(e) => setRif(e.target.value)}
+            />
+          </label>
+          <label>
+            Perfil
+            <select value={perfil} onChange={(e) => setPerfil(e.target.value as PerfilEmpresa)}>
+              <option value="GRANDE">{ETIQUETA_PERFIL.GRANDE}</option>
+              <option value="PYME">{ETIQUETA_PERFIL.PYME}</option>
+            </select>
+          </label>
+          <label>
+            Correo del primer Administrador de RRHH
+            <input
+              type="email"
+              required
+              value={emailRrhh}
+              onChange={(e) => setEmailRrhh(e.target.value)}
+            />
+          </label>
+          <button className="boton" type="submit">
+            Registrar
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}

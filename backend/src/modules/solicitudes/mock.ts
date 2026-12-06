@@ -1,3 +1,8 @@
+/**
+ * Implementación falsa del contrato de CU-01, con datos fijos, para desarrollar y probar CU-03 y CU-04
+ * sin base de datos. La usan las dependencias en modo mock.
+ */
+
 import { IDS, SALDOS } from '../../shared/mocks/datos-fijos';
 import type { SolicitudDeAnticipo } from '@alfa/shared';
 import type { MontosDeEmpleado, ResumenSolicitudes, ServicioSolicitudes } from './contrato';
@@ -6,6 +11,7 @@ import type { MontosDeEmpleado, ResumenSolicitudes, ServicioSolicitudes } from '
 export class ServicioSolicitudesMock implements ServicioSolicitudes {
   readonly solicitudes: SolicitudDeAnticipo[] = [];
 
+  /** Toma los montos del saldo fijo del empleado; si no hay, devuelve cero. */
   async montosPorEmpleado(
     _empresaId: string,
     empleadoId: string,
@@ -18,6 +24,7 @@ export class ServicioSolicitudesMock implements ServicioSolicitudes {
     };
   }
 
+  /** Busca en la lista en memoria respetando la empresa, igual que la versión real. */
   async obtenerSolicitud(empresaId: string, solicitudId: string) {
     return this.solicitudes.find((s) => s.id === solicitudId && s.empresaId === empresaId) ?? null;
   }

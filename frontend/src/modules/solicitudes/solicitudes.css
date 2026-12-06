@@ -1,0 +1,361 @@
+/* Estilos de las pantallas de CU-01 (solicitudes). Usa también los de empresas.css. */
+/* Cabecera de cada pantalla de módulo: título a la izquierda y la acción principal a la derecha; se apilan si no caben. */
+.encabezado-modulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.encabezado-modulo h1 {
+  margin: 0;
+}
+
+/* Pestañas de filtro por estado (en solicitudes y en empleados), con aspecto de control segmentado. */
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1.25rem 0;
+  padding: 0.3rem;
+  border-radius: 10px;
+  background: var(--gris-100);
+  list-style: none;
+}
+
+.pestanas button {
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--transicion),
+    color var(--transicion),
+    box-shadow var(--transicion);
+}
+
+.pestanas button:hover {
+  color: var(--tinta);
+}
+
+/* La pestaña activa se marca con `aria-pressed` (así lo leen también los lectores de pantalla). */
+.pestanas button[aria-pressed='true'] {
+  background: var(--superficie);
+  box-shadow:
+    0 0 0 1px var(--linea),
+    var(--sombra-s);
+  color: var(--tinta);
+}
+
+/* Etiqueta de estado con su punto de color. */
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--info-suave);
+  color: var(--info);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.estado::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+/* Colores de la etiqueta de estado. Verde: terminado bien (PAGADA, empleado ACTIVO). */
+.estado-PAGADA,
+.estado-ACTIVO {
+  background: var(--ok-suave);
+  color: var(--ok);
+}
+
+/* Rojo: terminó sin pago (RECHAZADA, CANCELADA). */
+.estado-RECHAZADA,
+.estado-CANCELADA {
+  background: var(--error-suave);
+  color: var(--error);
+}
+
+/* Gris: aún no está en marcha (BORRADOR, empleado INACTIVO). */
+.estado-BORRADOR,
+.estado-INACTIVO {
+  background: var(--gris-100);
+  color: var(--gris-600);
+}
+
+/* Ámbar: falta una acción de Tesorería (APROBADA, PAGO_INSTRUIDO). El resto (ENVIADA, EN_REVISION) usa el color base azul. */
+.estado-PAGO_INSTRUIDO,
+.estado-APROBADA {
+  background: var(--alerta-suave);
+  color: var(--alerta);
+}
+
+/* Cifras de dinero: números del mismo ancho para que las columnas se alineen, sin partirse en dos líneas. */
+.monto {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Tarjetas de cifras (monto solicitado, aprobable, saldo): tantas columnas como quepan, de al menos 11 rem. */
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.85rem;
+  margin: 1.25rem 0;
+}
+
+.cifra {
+  position: relative;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+
+.cifra dt {
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+
+.cifra dd {
+  margin: 0.3rem 0 0;
+  color: var(--tinta);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fila de botones de un formulario o bloque; bajan de línea si no caben. */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+/* Lista de soportes adjuntos a la solicitud: una tarjeta por archivo. */
+.lista-soportes {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lista-soportes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  justify-content: space-between;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--superficie-2);
+}
+
+/* Cajas de texto largo (motivo de rechazo, incidencia): solo se estiran hacia abajo. */
+.formulario textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+/* Controles Anterior / Página X de Y, alineados a la derecha. */
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+/* Por debajo de 1100 px la tabla de solicitudes se convierte en tarjetas: la fecha y el estado quedan en dos columnas y el empleado ocupa toda la fila. */
+@media (max-width: 1099px) {
+  .tabla-solicitudes thead {
+    display: none;
+  }
+
+  .tabla-contenedor:has(.tabla-solicitudes) {
+    border: 0;
+    background: transparent;
+  }
+
+  .tabla-solicitudes tbody {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .tabla-solicitudes tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.2rem 0.75rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    background: var(--superficie);
+  }
+
+  .tabla-solicitudes tbody tr:hover {
+    background: var(--superficie);
+  }
+
+  .tabla-solicitudes td,
+  .tabla-solicitudes tbody tr:last-child td {
+    border: 0;
+    padding: 0.1rem 0;
+  }
+
+  .tabla-solicitudes .celda-persona {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+}
+
+/* Teléfonos: las pestañas ocupan todo el ancho y se reparten por igual. */
+@media (max-width: 640px) {
+  .pestanas {
+    width: 100%;
+  }
+
+  .pestanas li {
+    flex: 1 1 auto;
+  }
+
+  .pestanas button {
+    width: 100%;
+  }
+}
+
+/* Indicadores de «Consultar solicitudes»: los tiempos del recorrido (Sprint 2). */
+.indicadores {
+  margin-top: 1.25rem;
+}
+
+.indicadores h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.indicadores .cifras {
+  margin: 0.75rem 0 0.4rem;
+}
+
+.cifra-nota {
+  margin: 0.25rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.78rem;
+}
+
+.cifra-alerta {
+  border-color: var(--alerta);
+  background: var(--alerta-suave);
+}
+
+.cifra-alerta dd {
+  color: var(--alerta);
+}
+
+.indicadores-contexto {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+
+.acciones-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Recorrido de la solicitud: línea de tiempo con cada paso y cuánto tardó. */
+.recorrido {
+  margin: 1.25rem 0;
+}
+
+.recorrido h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.recorrido-pasos {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recorrido-pasos li {
+  position: relative;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.35rem 0 0.6rem 1.5rem;
+  border-left: 2px solid var(--linea);
+}
+
+.recorrido-pasos li::before {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  left: -0.45rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid var(--linea);
+  background: var(--superficie);
+}
+
+.recorrido-pasos .paso-hecho::before {
+  border-color: var(--marca-600);
+  background: var(--marca-600);
+}
+
+.recorrido-pasos .paso-hecho {
+  border-left-color: var(--marca-200);
+}
+
+.paso-titulo {
+  font-weight: 600;
+}
+
+.paso-pendiente .paso-titulo {
+  color: var(--tinta-suave);
+  font-weight: 500;
+}
+
+.paso-fecha,
+.paso-nota {
+  color: var(--tinta-2);
+  font-size: 0.9rem;
+}
+
+.paso-tardo {
+  color: var(--tinta-suave);
+}
+
+.texto-secundario {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
