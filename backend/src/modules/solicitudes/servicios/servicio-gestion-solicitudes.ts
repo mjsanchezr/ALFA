@@ -8,10 +8,13 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import {
+  CODIGOS_TIPO_ANTICIPO,
+  ESTADOS_SOLICITUD,
   SOPORTES_GENERADOS,
   buscarTransicion,
   type AccionSolicitud,
   type CanalPago,
+  type CodigoTipoAnticipo,
   type Empleado,
   type EstadoSolicitud,
   type EventoDominio,
@@ -54,6 +57,15 @@ export interface FiltrosSolicitudes {
   empleadoId?: string;
   desde?: string;
   hasta?: string;
+}
+
+/**
+ * Historia «Consultar solicitudes» (Brief v1.1): cantidades y montos por estado y por tipo, con
+ * los mismos filtros de la lista. Reemplaza al antiguo «dashboard» de reportes.
+ */
+export interface TotalesSolicitudes {
+  porEstado: { estado: EstadoSolicitud; cantidad: number; monto: string }[];
+  porTipo: { codigo: CodigoTipoAnticipo; cantidad: number; monto: string }[];
 }
 
 /** Datos mínimos para abrir una solicitud: tipo de anticipo, causal y monto pedido (texto, ej. "1500.00"). */
@@ -175,6 +187,65 @@ export class ServicioGestionSolicitudes {
       for (const s of solicitudes) s.empleado = resumenes.get(s.empleadoId) ?? null;
     }
     return paginar(solicitudes, Number(rows[0]?.total ?? 0), p);
+  }
+
+  /** Totales por estado y por tipo de la empresa, con los filtros de la lista (sin paginar). */
+  async totales(
+    usuario: UsuarioAutenticado,
+    filtros: FiltrosSolicitudes,
+  ): Promise<TotalesSolicitudes> {
+    const empresaId = this.empresaDe(usuario);
+    const condiciones = ['s.empresa_id = $1'];
+    const params: unknown[] = [empresaId];
+    const agregar = (condicion: string, valor: unknown) => {
+      params.push(valor);
+      condiciones.push(condicion.replace('?', `$${params.length}`));
+    };
+    if (usuario.rol === 'EMPLEADO') agregar('s.empleado_id = ?', this.empleadoDe(usuario));
+    else if (filtros.empleadoId) agregar('s.empleado_id = ?', filtros.empleadoId);
+    if (filtros.estado) agregar('s.estado = ?', filtros.estado);
+    if (filtros.tipoId) agregar('s.tipo_id = ?', filtros.tipoId);
+    const diaCreacion = `(s.fecha_creacion AT TIME ZONE '${ZONA_CARACAS}')::date`;
+    if (filtros.desde) agregar(`${diaCreacion} >= ?::date`, filtros.desde);
+    if (filtros.hasta) agregar(`${diaCreacion} <= ?::date`, filtros.hasta);
+
+    // El monto se suma en PostgreSQL (NUMERIC) y se lee como texto: exacto al céntimo (RNF-08).
+    const monto =
+      'coalesce(sum(coalesce(s.monto_aprobable, s.monto_solicitado)), 0)::numeric(14,2)::text';
+    const donde = condiciones.join(' AND ');
+    const [estados, tipos] = await Promise.all([
+      this.ctx.db.query<{ estado: EstadoSolicitud; cantidad: number; monto: string }>(
+        `SELECT s.estado, count(*)::int AS cantidad, ${monto} AS monto
+           FROM solicitud_anticipo s WHERE ${donde}
+          GROUP BY s.estado`,
+        params,
+      ),
+      this.ctx.db.query<{ tipo_id: string; cantidad: number; monto: string }>(
+        `SELECT s.tipo_id, count(*)::int AS cantidad, ${monto} AS monto
+           FROM solicitud_anticipo s WHERE ${donde}
+          GROUP BY s.tipo_id`,
+        params,
+      ),
+    ]);
+
+    // El código de cada tipo es dato de CU-02: se pide por su contrato.
+    const porTipo: TotalesSolicitudes['porTipo'] = [];
+    for (const fila of tipos.rows) {
+      const tipo = await this.ctx.deps.empresas.obtenerTipoAnticipo(empresaId, fila.tipo_id);
+      if (tipo) porTipo.push({ codigo: tipo.codigo, cantidad: fila.cantidad, monto: fila.monto });
+    }
+    const orden =
+      <T>(lista: readonly T[]) =>
+      (x: T) =>
+        lista.indexOf(x);
+    return {
+      porEstado: estados.rows.sort(
+        (a, b) => orden(ESTADOS_SOLICITUD)(a.estado) - orden(ESTADOS_SOLICITUD)(b.estado),
+      ),
+      porTipo: porTipo.sort(
+        (a, b) => orden(CODIGOS_TIPO_ANTICIPO)(a.codigo) - orden(CODIGOS_TIPO_ANTICIPO)(b.codigo),
+      ),
+    };
   }
 
   /** Detalle de una solicitud; 404 si es de otra empresa o, para el empleado, de otro empleado. */

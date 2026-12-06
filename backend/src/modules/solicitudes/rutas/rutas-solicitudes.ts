@@ -128,6 +128,12 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
     res.status(201).json(await servicio.crear(req.usuario!, esquemaBorrador.parse(req.body)));
   });
 
+  // Historia «Consultar solicitudes» (Brief v1.1): totales por estado y tipo con los filtros de
+  // la lista. Va antes de /:id para que «totales» no se tome como un id.
+  r.get('/totales', requerirRol('ADMIN_RRHH', 'TESORERIA', 'FINANZAS'), async (req, res) => {
+    res.json(await servicio.totales(req.usuario!, esquemaFiltros.parse(req.query)));
+  });
+
   // Detalle con soportes e instrucción de pago.
   r.get('/:id', deLaEmpresa, async (req, res) => {
     res.json(await servicio.obtener(req.usuario!, idDeRuta(req)));

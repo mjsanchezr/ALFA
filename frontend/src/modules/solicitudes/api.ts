@@ -5,6 +5,7 @@
  */
 import type {
   CanalPago,
+  CodigoTipoAnticipo,
   EstadoSolicitud,
   InstruccionDePago,
   Paginado,
@@ -126,3 +127,23 @@ export const confirmarPago = (id: string, datos: ConfirmacionPago) =>
     method: 'POST',
     body: JSON.stringify(datos),
   });
+
+/**
+ * Historia «Consultar solicitudes» (Brief v1.1): totales por estado y por tipo con los mismos
+ * filtros de la lista. Reemplaza al dashboard de reportes.
+ */
+export interface TotalesSolicitudes {
+  porEstado: { estado: EstadoSolicitud; cantidad: number; monto: string }[];
+  porTipo: { codigo: CodigoTipoAnticipo; cantidad: number; monto: string }[];
+}
+
+export function obtenerTotales(f: Omit<FiltrosSolicitudes, 'pagina' | 'tamanoPagina'> = {}) {
+  const q = new URLSearchParams();
+  if (f.estado) q.set('estado', f.estado);
+  if (f.tipoId) q.set('tipoId', f.tipoId);
+  if (f.empleadoId) q.set('empleadoId', f.empleadoId);
+  if (f.desde) q.set('desde', f.desde);
+  if (f.hasta) q.set('hasta', f.hasta);
+  const consulta = q.toString();
+  return api<TotalesSolicitudes>(`/solicitudes/totales${consulta ? `?${consulta}` : ''}`);
+}
