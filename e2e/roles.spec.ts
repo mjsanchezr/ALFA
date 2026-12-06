@@ -21,6 +21,10 @@ test('RRHH envía una notificación a todo el personal, la corrige y el trabajad
   await page.getByLabel('Título').fill(titulo);
   await page.getByLabel('Mensaje').fill('El 15 de diciembre se pagan las utilidades.');
   await page.getByRole('button', { name: 'Enviar a todo el personal' }).click();
+  await page
+    .getByRole('alertdialog', { name: '¿Enviar esta notificación a todo el personal?' })
+    .getByRole('button', { name: 'Sí, enviar' })
+    .click();
   await expect(page.getByText(/Notificación enviada a \d+ personas?\./)).toBeVisible();
   await expect(page.getByText(titulo)).toBeVisible();
   await salir(page);

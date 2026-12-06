@@ -132,6 +132,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LIMITE_AUTH: 'false'
+      # Los soportes van a PostgreSQL, como en producción (sin MinIO).
+      S3_ENDPOINT: ''
+      ALMACEN_SOPORTES: postgres
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

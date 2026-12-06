@@ -41,6 +41,10 @@ test('el trabajador pide el anticipo desde el navegador y lo envía con su presu
   await expect(page.getByText('presupuesto.pdf')).toBeVisible();
 
   await page.getByRole('button', { name: 'Enviar solicitud' }).click();
+  // Antes de enviarla, ALFA muestra el resumen y pide confirmar.
+  const confirmacion = page.getByRole('alertdialog', { name: '¿Enviar la solicitud a RRHH?' });
+  await expect(confirmacion.getByText('Presupuesto: presupuesto.pdf')).toBeVisible();
+  await confirmacion.getByRole('button', { name: 'Sí, enviar' }).click();
   await expect(page.getByText('En revisión', { exact: true }).first()).toBeVisible();
   // La planilla la generó ALFA al enviar.
   await expect(page.getByText(/Planilla de solicitud/)).toBeVisible();
