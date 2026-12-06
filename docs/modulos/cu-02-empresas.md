@@ -102,7 +102,7 @@ registra así los cambios de estado de las solicitudes y las descargas de soport
 
 ## 6. Contrato para los demás módulos
 
-`ServicioEmpresasPg` (`backend/src/modules/empresas/servicio.ts`) implementa el contrato
+`ServicioEmpresasPg` (`backend/src/modules/empresas/servicios/servicio-empresas-pg.ts`) implementa el contrato
 `ServicioEmpresas` sobre PostgreSQL y está registrado en `dependencias.ts`.
 
 | Método                                                                            | Lo usa                                        |
@@ -149,14 +149,14 @@ Registradas en la revisión del PR #16, para atender en un PR aparte:
 
 ## 10. Archivos
 
-| Archivo                                                    | Contenido                                                                   |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `backend/src/modules/empresas/rutas.ts`                    | Endpoints, validación (zod) y roles                                         |
-| `servicio-autenticacion.ts`, `claves.ts`, `correo.ts`      | Login, bcrypt, enlaces de un solo uso y correos propios                     |
-| `servicio-empresas.ts`                                     | Registro con configuración por defecto, modificación, desactivación y tipos |
-| `servicio-usuarios.ts`                                     | Usuarios y roles                                                            |
-| `servicio-consentimiento.ts`                               | `/auth/yo` y consentimiento                                                 |
-| `servicio.ts`                                              | Contrato para los demás módulos                                             |
-| `auditoria.ts`, `contexto.ts`, `filas.ts`                  | Auditoría, transacciones y conversión de filas                              |
-| `frontend/src/pages/empresas/`                             | Pantallas de CU-02 y el hook de sesión                                      |
-| `frontend/src/api/auth.ts`, `frontend/src/api/empresas.ts` | Cliente de la API                                                           |
+| Archivo                                                                           | Contenido                                                                   |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `backend/src/modules/empresas/rutas/rutas-empresas.ts`                            | Endpoints, validación (zod) y roles                                         |
+| `servicios/servicio-autenticacion.ts`, `dominio/claves.ts`, `servicios/correo.ts` | Login, bcrypt, enlaces de un solo uso y correos propios                     |
+| `servicios/servicio-gestion-empresas.ts`                                          | Registro con configuración por defecto, modificación, desactivación y tipos |
+| `servicios/servicio-usuarios.ts`                                                  | Usuarios y roles                                                            |
+| `servicios/servicio-consentimiento.ts`                                            | `/auth/yo` y consentimiento                                                 |
+| `servicios/servicio-empresas-pg.ts`                                               | Contrato para los demás módulos                                             |
+| `datos/auditoria.ts`, `contexto.ts`, `datos/filas.ts`                             | Auditoría, contexto de las rutas y conversión de filas                      |
+| `frontend/src/modules/empresas/`                                                  | Pantallas de CU-02 y el hook de sesión                                      |
+| `frontend/src/modules/empresas/api.ts`                                            | Cliente de la API                                                           |

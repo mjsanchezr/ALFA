@@ -8,8 +8,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Client } from 'pg';
 
+/** Carpeta con los archivos .sql numerados (001_..., 002_...). */
 export const CARPETA_MIGRACIONES = path.resolve(__dirname, '../db/migrations');
 
+/** Ubica la carpeta de migraciones tanto en desarrollo (src) como en el build compilado (dist). */
 function carpetaMigraciones(): string {
   // En el build (dist/scripts) las migraciones quedan dos niveles arriba.
   const candidatos = [CARPETA_MIGRACIONES, path.resolve(__dirname, '../../db/migrations')];
@@ -18,6 +20,11 @@ function carpetaMigraciones(): string {
   return encontrada;
 }
 
+/**
+ * Aplica las migraciones pendientes y devuelve los nombres de las aplicadas.
+ * El control de qué ya corrió está en la tabla `schema_migraciones`, así que es seguro
+ * ejecutarla varias veces. Si una migración falla, se revierte y se lanza el error.
+ */
 export async function migrar(connectionString: string, log = console.log): Promise<string[]> {
   const cliente = new Client({ connectionString });
   await cliente.connect();
@@ -31,11 +38,13 @@ export async function migrar(connectionString: string, log = console.log): Promi
     const { rows } = await cliente.query<{ nombre: string }>(
       'SELECT nombre FROM schema_migraciones',
     );
+    // Nombres ya registrados: esas migraciones se saltan.
     const yaAplicadas = new Set(rows.map((r) => r.nombre));
 
     const carpeta = carpetaMigraciones();
     const archivos = fs
       .readdirSync(carpeta)
+      // Solo archivos con el formato NNN_nombre.sql, y en orden numérico (el nombre ordena).
       .filter((f) => /^\d{3}_.+\.sql$/.test(f))
       .sort();
 
@@ -43,6 +52,7 @@ export async function migrar(connectionString: string, log = console.log): Promi
       if (yaAplicadas.has(archivo)) continue;
       const sql = fs.readFileSync(path.join(carpeta, archivo), 'utf8');
       log(`→ aplicando ${archivo}`);
+      // Cada migración y su registro en schema_migraciones van en una sola transacción: o ambas o ninguna.
       await cliente.query('BEGIN');
       try {
         await cliente.query(sql);
@@ -65,6 +75,7 @@ export async function migrar(connectionString: string, log = console.log): Promi
   }
 }
 
+// Solo se ejecuta al lanzar el archivo directamente (npm run db:migrate), no al importarlo desde las pruebas.
 if (require.main === module) {
   const url = process.env.DATABASE_URL ?? 'postgres://alfa:alfa@localhost:5432/alfa';
   migrar(url).catch((err: Error) => {
