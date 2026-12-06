@@ -6,9 +6,10 @@
 #   api      http://localhost:3000/api    API REST  ·  documentación en /api/docs
 #   worker   —                            worker de notificaciones (pg-boss)
 #   db       localhost:5432               PostgreSQL (usuario/clave/base: alfa)
-#   minio    http://localhost:9001        almacén de soportes S3 (consola; alfa / alfa-minio-secret)
 #   mailpit  http://localhost:8025        bandeja donde llegan los correos de prueba
 #   mock     http://localhost:4010        mock de la API generado desde docs/api/openapi.yaml
+#
+# Los soportes (presupuestos y planillas) se guardan cifrados en PostgreSQL, como en producción.
 #
 # Datos simulados:  docker compose run --rm api node dist/scripts/generar-datos.js --perfil demo
 # Empezar de cero:  docker compose down -v
@@ -19,13 +20,9 @@ x-backend-env: &backend-env
   JWT_SECRET: ${JWT_SECRET:-secreto-solo-para-desarrollo-local-cambiar-en-produccion}
   JWT_EXPIRA_MINUTOS: 60
   CORS_ORIGEN: http://localhost:8080
-  # Soportes en MinIO. Con S3_ENDPOINT vacío y ALMACEN_SOPORTES=postgres se guardan en la base, como
-  # en producción (Render); así los guardan las pruebas de punta a punta del CI.
-  S3_ENDPOINT: ${S3_ENDPOINT-http://minio:9000}
-  ALMACEN_SOPORTES: ${ALMACEN_SOPORTES:-disco}
-  S3_BUCKET: alfa-soportes
-  S3_ACCESS_KEY: alfa
-  S3_SECRET_KEY: alfa-minio-secret
+  # Soportes cifrados en PostgreSQL, igual que en producción (Render). Antes iban a MinIO, pero su
+  # imagen ya no está en Docker Hub. Con ALMACEN_SOPORTES=disco van a una carpeta del contenedor.
+  ALMACEN_SOPORTES: ${ALMACEN_SOPORTES:-postgres}
   # Clave de cifrado de soportes SOLO para desarrollo local (RNF-03)
   SOPORTES_CLAVE: ${SOPORTES_CLAVE:-6b1f0d7a3c2e4f5a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a}
   SMTP_HOST: mailpit
@@ -88,28 +85,6 @@ services:
       api:
         condition: service_healthy
 
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: alfa
-      MINIO_ROOT_PASSWORD: alfa-minio-secret
-    ports:
-      - '9000:9000'
-      - '9001:9001'
-    volumes:
-      - datos-minio:/data
-
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      - minio
-    entrypoint: >
-      sh -c "until mc alias set local http://minio:9000 alfa alfa-minio-secret; do sleep 1; done;
-             mc mb --ignore-existing local/alfa-soportes;
-             mc encrypt set sse-s3 local/alfa-soportes || true"
-    restart: 'no'
-
   mailpit:
     image: axllent/mailpit:latest
     ports:
@@ -128,4 +103,3 @@ services:
 
 volumes:
   datos-db:
-  datos-minio:
