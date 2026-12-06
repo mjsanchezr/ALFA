@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { EstadoSolicitud, Paginado, Rol, SolicitudDeAnticipo } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
-import { listarSolicitudes } from '../api';
+import { exportarSolicitudes, guardarArchivo, listarSolicitudes } from '../api';
 import { useSesion } from '../../empresas/useSesion';
 import { ListaSolicitudes } from './ListaSolicitudes';
 import '../../empresas/empresas.css';
@@ -63,10 +63,25 @@ export function Solicitudes() {
   // Última página recibida de la API y el error de la consulta, si lo hubo.
   const [datos, setDatos] = useState<Paginado<SolicitudDeAnticipo> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [exportando, setExportando] = useState(false);
   // El estado a filtrar sale de la pestaña elegida.
   const estado = vista?.pestanas[pestana]?.estado;
   // `latido` repite la consulta cada cierto tiempo para que la bandeja se actualice sola.
   const latido = useLatido();
+
+  /** Lo que hay en la pestaña, completo, como CSV para Excel (por ejemplo, los pagos pendientes). */
+  async function exportar() {
+    setExportando(true);
+    setError(null);
+    try {
+      const { blob, nombre } = await exportarSolicitudes({ estado });
+      guardarArchivo(blob, nombre);
+    } catch (err) {
+      setError(err instanceof ErrorDeApi ? err.message : 'No se pudo exportar');
+    } finally {
+      setExportando(false);
+    }
+  }
 
   // Pide el listado cuando cambia la pestaña, la página o el latido. `activo` evita aplicar
   // la respuesta de una consulta vieja si ya cambió el filtro o se salió de la pantalla.
@@ -120,11 +135,20 @@ export function Solicitudes() {
           <span className="etiqueta">CU-01</span>
           <h1>{vista.titulo}</h1>
         </div>
-        {/* Solo el empleado crea solicitudes. */}
-        {usuario.rol === 'EMPLEADO' && (
+        {/* Solo el empleado crea solicitudes; los demás roles pueden exportar lo que ven. */}
+        {usuario.rol === 'EMPLEADO' ? (
           <Link className="boton" to="/solicitudes/nueva">
             Nueva solicitud
           </Link>
+        ) : (
+          <button
+            type="button"
+            className="boton boton-secundario"
+            disabled={exportando || !datos}
+            onClick={() => void exportar()}
+          >
+            {exportando ? 'Exportando…' : 'Exportar a Excel (CSV)'}
+          </button>
         )}
       </div>
 

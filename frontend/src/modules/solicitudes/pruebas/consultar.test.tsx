@@ -37,6 +37,15 @@ function simularApi() {
           ? {
               porEstado: [{ estado: 'EN_REVISION', cantidad: 2, monto: '800.00' }],
               porTipo: [{ codigo: 'PRESTACIONES', cantidad: 2, monto: '800.00' }],
+              tiempos: {
+                respuestaHoras: 6.5,
+                pagoHoras: 20,
+                totalHoras: 60,
+                decididas: 40,
+                decididasEn48h: 38,
+                pendientes: 3,
+                pendientesMasDe48h: 1,
+              },
             }
           : ruta === `/empresas/${EMPRESA}/tipos-anticipo`
             ? [{ id: TIPO, nombre: 'Anticipo de prestaciones sociales', codigo: 'PRESTACIONES' }]
@@ -108,6 +117,39 @@ describe('Gestión de solicitudes: consultar solicitudes (Brief v1.1)', () => {
         expect(consulta.get('hasta')).toBeNull();
       }
     });
+  });
+
+  it('muestra los tiempos de respuesta como indicadores', async () => {
+    iniciarSesionComo('ADMIN_RRHH');
+    simularApi();
+    renderizar('/consultas');
+    const indicadores = within(await screen.findByRole('region', { name: 'Tiempos de respuesta' }));
+    expect(indicadores.getByText('6,5 h')).toBeInTheDocument();
+    expect(indicadores.getByText('2,5 días')).toBeInTheDocument();
+    expect(indicadores.getByText('95 %')).toBeInTheDocument();
+    expect(indicadores.getByText('38 de 40 decididas')).toBeInTheDocument();
+    expect(indicadores.getByText('Pendientes con más de 48 h').closest('.cifra')).toHaveClass(
+      'cifra-alerta',
+    );
+    expect(indicadores.getByText(/más de dos semanas/)).toBeInTheDocument();
+  });
+
+  it('exporta la consulta a Excel con los mismos filtros', async () => {
+    iniciarSesionComo('FINANZAS');
+    const llamadas = simularApi();
+    const crearUrl = vi.fn(() => 'blob:consulta');
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: crearUrl, revokeObjectURL: vi.fn() }),
+    );
+    renderizar('/consultas');
+    await screen.findByRole('region', { name: 'Tiempos de respuesta' });
+    await userEvent.selectOptions(screen.getByLabelText('Estado'), 'PAGADA');
+    await userEvent.click(screen.getByRole('button', { name: 'Consultar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Exportar a Excel (CSV)' }));
+    await waitFor(() => expect(crearUrl).toHaveBeenCalled());
+    const exportacion = llamadas.find((l) => l.ruta === '/solicitudes/exportar')!;
+    expect(exportacion.consulta.get('estado')).toBe('PAGADA');
   });
 
   it('el empleado no tiene esta consulta', () => {
