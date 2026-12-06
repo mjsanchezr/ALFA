@@ -234,7 +234,7 @@ Para la demo con Docker, después de `docker compose up --build`:
 - **Exportar a Excel** (PR #85): `GET /solicitudes/exportar` devuelve la lista filtrada como CSV
   (`;`, decimales con coma, BOM; hasta 5000 filas) y audita `EXPORTACION_SOLICITUDES`.
 - **Constancia del anticipo pagado** (PR #85): `GET /solicitudes/{id}/constancia`, PDF generado con
-  `constancia.ts`; 409 si no está pagada; la descargan el dueño, RRHH, Tesorería y Finanzas y se
+  `backend/src/modules/solicitudes/dominio/constancia.ts`; 409 si no está pagada; la descargan el dueño, RRHH, Tesorería y Finanzas y se
   audita `DESCARGA_CONSTANCIA`.
 - **Recorrido** en el detalle: cada paso con fecha y cuánto tardó.
 - Pruebas: `backend/src/modules/solicitudes/pruebas/consultas.integracion.test.ts`,
