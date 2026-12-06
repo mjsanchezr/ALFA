@@ -14,6 +14,7 @@ export interface ServicioNotificaciones {
 /** Nombre de la cola de pg-boss donde se encolan los correos (RF-NOT-06). */
 export const COLA_CORREOS = 'correos';
 
+/** Datos de un correo en la cola `correos`; `notificacionId` enlaza con la fila de `notificacion` que se actualiza al enviar. */
 export interface TrabajoCorreo {
   notificacionId: string;
   para: string;

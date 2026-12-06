@@ -1,3 +1,8 @@
+/**
+ * Contrato público de CU-03 Empleados: lo único que otros módulos (sobre todo CU-01) pueden usar de
+ * este módulo. No pertenece a una capa: es la frontera entre módulos.
+ */
+
 import type { Empleado, SaldoDisponible } from '@alfa/shared';
 
 /**
@@ -6,6 +11,7 @@ import type { Empleado, SaldoDisponible } from '@alfa/shared';
  * Consumidores: CU-01 Solicitudes (saldo disponible para fijar el monto aprobable).
  */
 export interface ServicioEmpleados {
+  /** El empleado de esa empresa o null; nunca devuelve uno de otra empresa. */
   obtenerEmpleado(empresaId: string, empleadoId: string): Promise<Empleado | null>;
   /** Saldo precalculado (sección 11.6). null si el empleado no tiene saldo para ese tipo. */
   obtenerSaldo(

@@ -1,8 +1,10 @@
+// Punto de entrada del módulo CU-01: solo se exporta lo que otros módulos y el arranque pueden usar.
+
 export * from './contrato';
 export { ServicioSolicitudesMock } from './mock';
-export { ServicioSolicitudesPg } from './servicio';
-export { crearRutasSolicitudes } from './rutas';
-export { type ContextoSolicitudes } from './servicio-solicitudes';
+export { ServicioSolicitudesPg } from './servicios/servicio-solicitudes-pg';
+export { crearRutasSolicitudes } from './rutas/rutas-solicitudes';
+export { type ContextoSolicitudes } from './contexto';
 export {
   AlmacenDisco,
   AlmacenMemoria,
@@ -10,5 +12,5 @@ export {
   AlmacenS3,
   crearAlmacen,
   type AlmacenSoportes,
-} from './almacen';
-export { Cifrador } from './cifrado';
+} from './datos/almacen';
+export { Cifrador } from './dominio/cifrado';

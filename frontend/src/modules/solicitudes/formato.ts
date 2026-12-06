@@ -1,0 +1,52 @@
+/**
+ * Funciones de formato y conversión compartidas por solicitudes y empleados: montos en bolívares,
+ * fechas, tamaños de archivo y etiquetas legibles de estados y causales.
+ */
+import {
+  ETIQUETA_CAUSAL,
+  ETIQUETA_ESTADO,
+  type CausalPrestaciones,
+  type EstadoSolicitud,
+} from '@alfa/shared';
+
+/** "1234567.50" → "1.234.567,50". Sin pasar por número, para no perder céntimos. */
+export function formatoMonto(monto: string | null | undefined, moneda = 'Bs.'): string {
+  if (monto === null || monto === undefined) return '—';
+  const [enteros, decimales = '00'] = monto.split('.');
+  return `${moneda} ${enteros.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decimales.padEnd(2, '0')}`;
+}
+
+/** Acepta "1.500,50", "1500,5" o "1500.50" y devuelve el formato de la API ("1500.50"). */
+export function normalizarMonto(texto: string): string | null {
+  const limpio = texto.trim().replace(/\s|Bs\.?/gi, '');
+  const conPunto = limpio.includes(',') ? limpio.replace(/\./g, '').replace(',', '.') : limpio;
+  const m = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(conPunto);
+  if (!m) return null;
+  const normalizado = `${Number(m[1])}.${(m[2] ?? '').padEnd(2, '0')}`;
+  return /^0\.00$/.test(normalizado) ? null : normalizado;
+}
+
+/** Nombre legible del estado (BORRADOR → "Borrador"); si no se conoce, muestra el código tal cual. */
+export const etiquetaEstado = (e: EstadoSolicitud) => ETIQUETA_ESTADO[e] ?? e;
+
+/** Nombre legible de la causal de la solicitud; si no se conoce, muestra el código. */
+export const etiquetaCausal = (c: string) => ETIQUETA_CAUSAL[c as CausalPrestaciones] ?? c;
+
+/** Fecha corta en español de Venezuela. Las fechas sin hora se fijan a mediodía para que la zona horaria no las corra un día. */
+export function formatoFecha(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00`) : new Date(iso);
+  return fecha.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+/** Tamaño de archivo legible: bytes, KB o MB. */
+export function formatoTamano(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** Fecha de hoy (`AAAA-MM-DD`) en la hora de Caracas, no la del navegador. El formato `en-CA` da justo ese orden. */
+export function hoy(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Caracas' });
+}

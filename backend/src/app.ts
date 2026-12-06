@@ -1,3 +1,9 @@
+/**
+ * Fábrica de la aplicación Express (capa de arranque HTTP). Aquí se configuran los
+ * middleware de seguridad, se monta cada módulo bajo `/api` y se instalan los manejadores de
+ * errores. La usan `server.ts` (producción) y las pruebas de integración (con infraestructura
+ * falsa).
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 import cors from 'cors';
@@ -27,10 +33,16 @@ import {
   crearRutasSolicitudes,
   type AlmacenSoportes,
 } from './modules/solicitudes';
-import { crearRutasNotificaciones, crearRutasReportes } from './modules/notificaciones';
+import {
+  crearRutasComunicados,
+  crearRutasNotificaciones,
+  crearRutasReportes,
+} from './modules/notificaciones';
 
+/** Ruta de la especificación OpenAPI del proyecto (el contrato de la API). */
 export const RUTA_OPENAPI = path.resolve(__dirname, '../../docs/api/openapi.yaml');
 
+/** Lee y convierte a objeto el YAML de OpenAPI; devuelve null si el archivo no existe. */
 function cargarOpenApi(): object | null {
   // En Docker la especificación se copia junto al build; en local está en docs/api.
   const candidatos = [RUTA_OPENAPI, path.resolve(__dirname, '../../../docs/api/openapi.yaml')];
@@ -46,11 +58,18 @@ export interface Infraestructura {
   almacen?: AlmacenSoportes;
 }
 
+/**
+ * Construye la aplicación Express completa.
+ * @param env configuración ya validada (ver `config/env.ts`).
+ * @param deps servicios de cada módulo; por defecto los reales.
+ * @param infra piezas de infraestructura que las pruebas reemplazan (BD, correo, soportes).
+ */
 export function crearApp(
   env: Env,
   deps: Dependencias = crearDependencias(),
   infra: Infraestructura = {},
 ): Express {
+  // Los cuatro objetos siguientes son el "contexto" que reciben las rutas de cada módulo.
   const app = express();
   // CU-02: el pool no se conecta hasta la primera consulta.
   const cu02 = {
@@ -67,17 +86,23 @@ export function crearApp(
     almacen: infra.almacen ?? crearAlmacen(env, cu02.db),
     cifrador: Cifrador.desdeEntorno(env.SOPORTES_CLAVE, env.JWT_SECRET),
   };
+  // No revelar la tecnología del servidor en las cabeceras de respuesta.
   app.disable('x-powered-by');
   // Detrás de un proxy (nginx en docker-compose, Render): req.ip es la IP real del cliente,
-  // necesaria para el límite de intentos de las rutas públicas de autenticación.
-  app.set('trust proxy', 1);
+  // necesaria para el límite de intentos de las rutas públicas de autenticación. El número de
+  // saltos de confianza se ajusta con TRUST_PROXY (por defecto 1) sin tocar el código.
+  app.set('trust proxy', env.TRUST_PROXY);
+  // Cabeceras de seguridad HTTP y política CORS limitada al origen del frontend.
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGEN }));
+  // Cuerpos JSON de hasta 1 MB; los soportes de CU-01 se suben por otra vía.
   app.use(express.json({ limit: '1mb' }));
   app.locals.deps = deps;
 
+  // Todo cuelga de un router común montado en /api.
   const api = express.Router();
 
+  // Comprobación de vida para el balanceador y Docker; no requiere autenticación.
   api.get('/salud', (_req, res) => {
     res.json({
       estado: 'ok',
@@ -95,14 +120,17 @@ export function crearApp(
   }
 
   // Rutas públicas
+  // Login y recuperación de clave: son las únicas rutas que no exigen token.
   api.use('/auth', crearRutasAuthPublicas(cu02));
 
   // A partir de aquí todo requiere JWT (RNF-01). Cada petición comprueba además que el
   // usuario y su empresa sigan activos; las pruebas unitarias, sin base de datos, solo la firma.
+  // Con base de datos real se consulta en cada petición si el usuario sigue activo (revocación).
   const verificarActivo =
     infra.db || env.NODE_ENV !== 'test'
       ? (id: string) => usuarioHabilitado(cu02.db, id)
       : undefined;
+  // Desde aquí, cualquier ruta sin un JWT válido responde 401. Cada módulo luego exige su rol.
   api.use(autenticar(env.JWT_SECRET, verificarActivo));
   api.use('/auth', crearRutasAuthPrivadas(cu02));
   api.use('/empresas', crearRutasEmpresas(cu02));
@@ -111,10 +139,13 @@ export function crearApp(
   api.use('/solicitudes', crearRutasSolicitudes(cu01));
   api.use('/notificaciones', crearRutasNotificaciones({ db: cu02.db, deps }));
   api.use('/reportes', crearRutasReportes(deps));
+  // Épica Gestión de notificaciones (Brief v1.1): notificaciones de RRHH para todo el personal.
+  api.use('/comunicados', crearRutasComunicados({ db: cu02.db, deps, correo: cu02.correo }));
 
   app.use('/api', api);
 
   // Despliegue en un solo servicio (Render): la API sirve también la aplicación web compilada.
+  // Modo "un solo servicio": la API también entrega la web compilada (SPA).
   if (env.WEB_DIR) {
     const web = path.resolve(env.WEB_DIR);
     app.use(express.static(web, { index: false, maxAge: '1h' }));
@@ -124,6 +155,7 @@ export function crearApp(
     });
   }
 
+  // Siempre al final: primero el 404 para rutas desconocidas y luego el manejador central de errores.
   app.use(rutaNoEncontrada);
   app.use(manejadorDeErrores);
   return app;
