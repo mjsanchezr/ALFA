@@ -1,3 +1,4 @@
+// Capa de seguridad compartida: JWT, control de acceso por rol y aislamiento por empresa (RN-13).
 import type { RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
 import { ROLES, type Rol } from '@alfa/shared';
@@ -12,12 +13,17 @@ export interface UsuarioAutenticado {
   empleadoId: string | null;
 }
 
+// Agrega `req.usuario` al tipo Request de Express para poder leerlo en las rutas.
 declare module 'express-serve-static-core' {
   interface Request {
     usuario?: UsuarioAutenticado;
   }
 }
 
+/**
+ * Emite el JWT de sesión. El id del usuario va en `sub`; rol, empresa y empleado van en el cuerpo.
+ * @param minutos vigencia del token (RNF-01: máximo 60).
+ */
 export function firmarToken(usuario: UsuarioAutenticado, secreto: string, minutos: number): string {
   return jwt.sign(
     { rol: usuario.rol, empresaId: usuario.empresaId, empleadoId: usuario.empleadoId },
@@ -35,6 +41,7 @@ export type VerificarActivo = (usuarioId: string) => Promise<boolean>;
  */
 export function autenticar(secreto: string, verificarActivo?: VerificarActivo): RequestHandler {
   return (req, _res, next) => {
+    // Solo se acepta el esquema "Bearer <token>".
     const encabezado = req.headers.authorization;
     if (!encabezado?.startsWith('Bearer ')) {
       next(noAutenticado());
@@ -42,6 +49,7 @@ export function autenticar(secreto: string, verificarActivo?: VerificarActivo): 
     }
     let usuario: UsuarioAutenticado;
     try {
+      // `verify` comprueba la firma y la expiración; lanza si alguna falla.
       const payload = jwt.verify(encabezado.slice(7), secreto);
       if (typeof payload === 'string' || !payload.sub || !ROLES.includes(payload.rol as Rol)) {
         next(noAutenticado('Token inválido'));
@@ -57,6 +65,7 @@ export function autenticar(secreto: string, verificarActivo?: VerificarActivo): 
       next(noAutenticado('Token inválido o expirado'));
       return;
     }
+    // Sin verificador (pruebas unitarias) basta con la firma; con él se consulta si el usuario sigue activo.
     if (!verificarActivo) {
       req.usuario = usuario;
       next();
@@ -80,6 +89,7 @@ export function requerirRol(...roles: Rol[]): RequestHandler {
       next(noAutenticado());
       return;
     }
+    // Autorización: solo pasan los usuarios cuyo rol está en la lista; si no, 403.
     if (!roles.includes(req.usuario.rol)) {
       next(accesoDenegado(`Esta acción requiere uno de estos roles: ${roles.join(', ')}`));
       return;

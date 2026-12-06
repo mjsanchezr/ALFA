@@ -20,6 +20,7 @@ import {
  * (garantía 1.000,00 → tope 750,00).
  * IDs fijos para que las pruebas y el frontend puedan referenciarlos.
  */
+// Cada empresa, tipo, empleado y usuario de demostración tiene un id fijo y reconocible.
 export const IDS = {
   empresaGrande: '11111111-1111-4111-8111-111111111111',
   empresaPyme: '22222222-2222-4222-8222-222222222222',
@@ -36,6 +37,7 @@ export const IDS = {
   usuarioRrhhPyme: 'cccccccc-0000-4000-8000-000000000005',
 } as const;
 
+/** Dos empresas de demostración: una de perfil GRANDE y una PYME. */
 export const EMPRESAS: Empresa[] = [
   {
     id: IDS.empresaGrande,
@@ -55,6 +57,7 @@ export const EMPRESAS: Empresa[] = [
   },
 ];
 
+/** Tipo de anticipo de prestaciones (Art. 144 LOTTT, tope del 75 %) con sus causales y soportes legales. */
 const tipoPrestaciones = (id: string, empresaId: string): TipoDeAnticipo => ({
   id,
   empresaId,
@@ -68,11 +71,13 @@ const tipoPrestaciones = (id: string, empresaId: string): TipoDeAnticipo => ({
   activo: true,
 });
 
+/** Un tipo de prestaciones por cada empresa de demostración. */
 export const TIPOS_ANTICIPO: TipoDeAnticipo[] = [
   tipoPrestaciones(IDS.tipoPrestacionesGrande, IDS.empresaGrande),
   tipoPrestaciones(IDS.tipoPrestacionesPyme, IDS.empresaPyme),
 ];
 
+/** Crea un empleado de demostración con salario integral y fecha de ingreso fijos. */
 const empleado = (
   id: string,
   empresaId: string,
@@ -91,6 +96,7 @@ const empleado = (
   activo: true,
 });
 
+/** Empleados de demostración; los de la empresa grande cubren distintos escenarios de saldo. */
 export const EMPLEADOS: Empleado[] = [
   empleado(IDS.empleadoSinAnticipos, IDS.empresaGrande, 'V-20111222', 'Ana Pérez', 'Operaciones'),
   empleado(IDS.empleadoConPagoPrevio, IDS.empresaGrande, 'V-18333444', 'Luis Rojas', 'Ventas'),
@@ -98,6 +104,7 @@ export const EMPLEADOS: Empleado[] = [
   empleado(IDS.empleadoPyme, IDS.empresaPyme, 'V-22777888', 'Pedro Gil', 'Administración'),
 ];
 
+/** Crea un saldo de demostración: garantía 1.000,00 y tope 750,00 (75 %), según la sección 15.1. */
 const saldo = (
   empleadoId: string,
   tipoId: string,
@@ -115,6 +122,7 @@ const saldo = (
   fechaCalculo: '2026-09-30T00:00:00.000Z',
 });
 
+/** Saldos de ejemplo: sin anticipos, con un pago previo y con el tope agotado. */
 export const SALDOS: SaldoDisponible[] = [
   saldo(IDS.empleadoSinAnticipos, IDS.tipoPrestacionesGrande, '0.00', '0.00', '750.00'),
   saldo(IDS.empleadoConPagoPrevio, IDS.tipoPrestacionesGrande, '300.00', '0.00', '450.00'),
@@ -122,6 +130,7 @@ export const SALDOS: SaldoDisponible[] = [
   saldo(IDS.empleadoPyme, IDS.tipoPrestacionesPyme, '0.00', '0.00', '750.00'),
 ];
 
+/** Un usuario por rol en la empresa grande y un RRHH en la PYME. */
 export const USUARIOS: Usuario[] = [
   {
     id: IDS.usuarioRrhhGrande,
@@ -186,6 +195,7 @@ export function reglasPorDefecto(empresaId: string, perfil: PerfilEmpresa): Regl
   return reglas;
 }
 
+/** Reglas de notificación de todas las empresas de demostración. */
 export const REGLAS_NOTIFICACION: ReglaDeNotificacion[] = EMPRESAS.flatMap((e) =>
   reglasPorDefecto(e.id, e.perfil),
 );

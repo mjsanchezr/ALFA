@@ -163,7 +163,7 @@ _Figura 1. Diagrama de casos de uso inicial (v3.1)._
 - Trámites distintos de los anticipos (vacaciones, préstamos): son visión futura ([Anexo B](#anexo-b--visión-a-futuro-alfa-autogestión)).
 
 > **En el repo:** los roles están en `shared/src/dominio.ts` (`ROLES`, `ETIQUETA_ROL`); la matriz
-> de impacto está aplicada con `requerirRol(...)` en `backend/src/modules/*/rutas.ts`.
+> de impacto está aplicada con `requerirRol(...)` en `backend/src/modules/*/rutas/`.
 
 ---
 

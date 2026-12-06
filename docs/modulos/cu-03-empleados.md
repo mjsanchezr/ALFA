@@ -43,7 +43,7 @@ Queda para la **iteración 2** (3 de noviembre):
 
 ## 2. El cálculo de la garantía y del saldo (UC-03.3)
 
-Todo se calcula en **céntimos enteros** (`BigInt`, `backend/src/modules/empleados/calculo.ts`):
+Todo se calcula en **céntimos enteros** (`BigInt`, `backend/src/modules/empleados/dominio/calculo.ts`):
 no hay punto flotante en ninguna cuenta con dinero, así que los resultados son exactos al céntimo
 (RNF-08). En la API y en la base los montos son texto con dos decimales (`"2853.33"`,
 `NUMERIC(14,2)`).
@@ -99,7 +99,7 @@ opinión legal). Mientras tanto, el código asume:
 1. **Art. 142 LOTTT como lo resume RN-01:** 15 días por trimestre completo y 2 días adicionales por
    cada año de servicio a partir del primero, acumulativos hasta 30. Esos tres números son
    constantes (`DIAS_POR_TRIMESTRE`, `DIAS_ADICIONALES_POR_ANIO`, `TOPE_DIAS_ADICIONALES`) en
-   `calculo.ts`, el único lugar donde viven: si la verificación cambia alguno, se corrige ahí.
+   `dominio/calculo.ts`, el único lugar donde viven: si la verificación cambia alguno, se corrige ahí.
 2. **El salario integral es mensual** y el salario diario es `salario / 30`.
 3. **Tope del 75 %** (Art. 144 LOTTT, RN-02) cuando el tipo de anticipo no define un porcentaje.
 4. **Cómo se cuenta un mes de servicio** (regla del día de ingreso de la tabla anterior) y el
@@ -221,7 +221,7 @@ responde.
 
 ## 5. Cómo lo usan CU-01 y CU-02 (contrato)
 
-`ServicioEmpleadosPg` (`backend/src/modules/empleados/servicio.ts`) implementa el contrato
+`ServicioEmpleadosPg` (`backend/src/modules/empleados/servicios/servicio-empleados-pg.ts`) implementa el contrato
 `ServicioEmpleados` (`contrato.ts`) sobre PostgreSQL y está registrado en `dependencias.ts`. Las
 rutas reciben `{ db, deps }` desde `app.ts`. `ServicioEmpleadosMock` queda para las pruebas.
 
@@ -279,17 +279,17 @@ npm test -w frontend -- empleados
 ```
 
 - **Backend, 447 pruebas** de CU-03:
-  - 169 de integración con PostgreSQL de la gestión (`cu03-empleados.test.ts`): alta, validación
+  - 169 de integración con PostgreSQL de la gestión (`pruebas/empleados.integracion.test.ts`): alta, validación
     campo por campo, cédula duplicada (también simultánea), listado, búsqueda y comodines, RN-13,
     roles, modificación con recálculo del saldo con montos reales, desactivación idempotente y
     con historial, y la atomicidad (una auditoría caída revierte el alta, el cambio y la
     desactivación).
-  - 47 de integración del saldo (`cu03-saldos.test.ts`) y 89 unitarias del cálculo
-    (`cu03-calculo.test.ts`).
-  - 142 unitarias de la validación de la entrada (`cu03-esquemas.test.ts`).
+  - 47 de integración del saldo (`pruebas/saldos.integracion.test.ts`) y 89 unitarias del cálculo
+    (`pruebas/calculo.test.ts`).
+  - 142 unitarias de la validación de la entrada (`pruebas/esquemas.test.ts`).
 - **Frontend, 92 pruebas** de las pantallas de empleados (RRHH, empleado, sin sesión y roles sin
   acceso, y la validación del formulario) y una del cliente de la API.
-- **Cobertura del módulo** `empleados`: 99,4 % de líneas (`calculo.ts` al 100 %, con un umbral de
+- **Cobertura del módulo** `empleados`: 99,4 % de líneas (`dominio/calculo.ts` al 100 %, con un umbral de
   90 % en `jest.config.js`).
 
 ## 8. Decisiones y límites conocidos
@@ -302,26 +302,26 @@ npm test -w frontend -- empleados
 | CU03-4 | La fila se bloquea con `FOR NO KEY UPDATE`                                                    | Serializa dos modificaciones o una desactivación, sin frenar a CU-01, que solo referencia al empleado por clave foránea                                                                                                                                                                                                                                               |
 | CU03-5 | Un empleado de otra empresa → `403` (y no `404`)                                              | Lo pide el caso "Aislamiento" de la sección 9.1                                                                                                                                                                                                                                                                                                                       |
 | CU03-6 | El filtro por área es una coincidencia exacta (distingue mayúsculas)                          | Filtrar por área es elegir una de las áreas ya registradas; la búsqueda flexible (por parte del texto y sin mayúsculas) es `buscar`                                                                                                                                                                                                                                   |
-| CU03-7 | `ErrorDeApi` (`frontend/src/api/cliente.ts`) conserva ahora los `detalles` del error          | Sin ellos, la pantalla no podía mostrar los errores `400` junto a cada campo. El cambio es opcional y no afecta a las demás pantallas                                                                                                                                                                                                                                 |
+| CU03-7 | `ErrorDeApi` (`frontend/src/shared/api/cliente.ts`) conserva ahora los `detalles` del error   | Sin ellos, la pantalla no podía mostrar los errores `400` junto a cada campo. El cambio es opcional y no afecta a las demás pantallas                                                                                                                                                                                                                                 |
 | CU03-8 | Al modificar, lo pagado y lo comprometido se leen de CU-01 antes de abrir la transacción      | No se retiene una conexión mientras CU-01 responde. Si en ese instante un cambio de estado de CU-01 confirma, el saldo guardado puede quedar un momento con los montos anteriores hasta el siguiente recálculo. CU-01 no depende de ellos (calcula lo pagado y lo comprometido en vivo y solo toma de CU-03 el tope) y `GET /empleados/{id}/saldos` siempre recalcula |
 
 ## 9. Archivos
 
-| Archivo                                  | Contenido                                                                                                                            |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `backend/src/modules/empleados/rutas.ts` | Endpoints y roles                                                                                                                    |
-| `esquemas.ts`                            | Validación de la entrada (zod) y escape de los comodines de la búsqueda                                                              |
-| `servicio-empleados.ts`                  | Listado, consulta, alta, modificación y desactivación, con su transacción y su auditoría                                             |
-| `calculo.ts`                             | Garantía, tope y disponible en céntimos                                                                                              |
-| `servicio.ts`                            | Contrato para los demás módulos, `guardarSaldo` y el saldo por tipo                                                                  |
-| `acceso.ts`, `contexto.ts`, `filas.ts`   | 404 y 403 de un empleado, contexto de las rutas y conversión de filas                                                                |
-| `frontend/src/pages/empleados/`          | `Empleados` (por rol), `GestionEmpleados`, `FormularioEmpleado`, `SaldoEmpleado`, `MiInformacion`, `validacion.ts` y `empleados.css` |
-| `frontend/src/api/empleados.ts`          | Cliente de la API                                                                                                                    |
+| Archivo                                                  | Contenido                                                                                                                              |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend/src/modules/empleados/rutas/rutas-empleados.ts` | Endpoints y roles                                                                                                                      |
+| `dominio/esquemas.ts`                                    | Validación de la entrada (zod) y escape de los comodines de la búsqueda                                                                |
+| `servicios/servicio-gestion-empleados.ts`                | Listado, consulta, alta, modificación y desactivación, con su transacción y su auditoría                                               |
+| `dominio/calculo.ts`                                     | Garantía, tope y disponible en céntimos                                                                                                |
+| `servicios/servicio-empleados-pg.ts`                     | Contrato para los demás módulos y el saldo por tipo (`datos/saldos.ts` lo calcula y lo guarda)                                         |
+| `contexto.ts`, `datos/filas.ts`                          | Contexto de las rutas y conversión de filas (el 404 y 403 de un empleado es `cargarEmpleadoAutorizado`, de `ServicioGestionEmpleados`) |
+| `frontend/src/modules/empleados/`                        | `Empleados` (por rol), `GestionEmpleados`, `FormularioEmpleado`, `SaldoEmpleado`, `MiInformacion`, `validacion.ts` y `empleados.css`   |
+| `frontend/src/modules/empleados/api.ts`                  | Cliente de la API                                                                                                                      |
 
 ## 10. Sprint 2 (Brief v1.1)
 
 - **Modificar empleado:** ya cumplida desde el MVP. Al cambiar el salario o la fecha de ingreso el
   saldo se recalcula en la misma transacción y se audita `EMPLEADO_MODIFICADO` con
-  `saldoRecalculado` (pruebas en `cu03-empleados.test.ts`).
+  `saldoRecalculado` (pruebas en `backend/src/modules/empleados/pruebas/empleados.integracion.test.ts`).
 - **Eliminar empleado:** la confirmación de «Desactivar» cuenta las solicitudes del empleado en
   revisión o con el pago instruido y lo advierte antes de darlo de baja.

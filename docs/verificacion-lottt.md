@@ -6,7 +6,7 @@
 artículos 142 y 144, en el PDF que publica el Ministerio del Poder Popular para el Proceso Social
 de Trabajo ([mpppst.gob.ve](https://www.mpppst.gob.ve/mpppstweb/wp-content/uploads/2014/03/LEY_ORGANICA_DEL_TRABAJO_LOS_TRABAJADORES_Y_LAS_TRABAJADORAS.pdf)).
 
-**Código revisado:** `backend/src/modules/empleados/calculo.ts` (garantía y tope) y
+**Código revisado:** `backend/src/modules/empleados/dominio/calculo.ts` (garantía y tope) y
 `shared/src/dominio.ts` (causales).
 
 ## Resultado

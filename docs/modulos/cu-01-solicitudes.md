@@ -80,7 +80,7 @@ Todo ocurre en **una transacción**. La solicitud nunca queda en `ENVIADA`.
 ## 3. Montos y saldo
 
 - Los montos viajan como string con dos decimales (`"1500.00"`) y se calculan en
-  **céntimos enteros** (`backend/src/modules/solicitudes/montos.ts`). Nunca se usa punto
+  **céntimos enteros** (`backend/src/modules/solicitudes/dominio/montos.ts`). Nunca se usa punto
   flotante: `0,10 + 0,20` da exactamente `0,30` (RNF-08).
 - **De dónde sale cada parte del saldo:**
   - **Tope:** lo aporta CU-03 (`obtenerSaldo`, el 75% de la garantía, RN-02).
@@ -184,7 +184,7 @@ npm test -w frontend -- solicitudes
 - **68 pruebas del backend:** 31 de integración y 37 unitarias. Cubren los casos de la sección
   15.1 que aplican a CU-01, dos envíos simultáneos, cifrado, permisos y aislamiento.
 - **19 pruebas del frontend:** las pantallas de cada rol.
-- **Cobertura:** 100% en `montos.ts`, `cifrado.ts` y `consultas.ts` (RNF-11).
+- **Cobertura:** 100% en `dominio/montos.ts`, `dominio/cifrado.ts` y `datos/consultas.ts` (RNF-11).
 
 Para la demo con Docker, después de `docker compose up --build`:
 
@@ -196,17 +196,17 @@ Para la demo con Docker, después de `docker compose up --build`:
 
 ## 9. Archivos
 
-| Archivo                                                                   | Contenido                                                 |
-| ------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `backend/src/modules/solicitudes/rutas.ts`                                | Endpoints, validación (zod), roles y subida de archivos   |
-| `backend/src/modules/solicitudes/servicio-solicitudes.ts`                 | Todo el flujo de la solicitud                             |
-| `backend/src/modules/solicitudes/servicio.ts`                             | Implementación del contrato para CU-03 y CU-04            |
-| `backend/src/modules/solicitudes/montos.ts`                               | Aritmética en céntimos y cálculo del aprobable            |
-| `backend/src/modules/solicitudes/consultas.ts`                            | Pagado y comprometido en vivo, y bloqueo del saldo        |
-| `backend/src/modules/solicitudes/planilla.ts`                             | Planilla en PDF (pdf-lib)                                 |
-| `backend/src/modules/solicitudes/cifrado.ts`, `almacen.ts`, `archivos.ts` | Cifrado, S3/disco/memoria y detección del tipo de archivo |
-| `frontend/src/pages/solicitudes/`                                         | Bandejas, planilla y detalle con las acciones de cada rol |
-| `frontend/src/api/solicitudes.ts`                                         | Cliente de la API                                         |
+| Archivo                                                                                         | Contenido                                                 |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `backend/src/modules/solicitudes/rutas/rutas-solicitudes.ts`                                    | Endpoints, validación (zod), roles y subida de archivos   |
+| `backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts`                     | Todo el flujo de la solicitud                             |
+| `backend/src/modules/solicitudes/servicios/servicio-solicitudes-pg.ts`                          | Implementación del contrato para CU-03 y CU-04            |
+| `backend/src/modules/solicitudes/dominio/montos.ts`                                             | Aritmética en céntimos y cálculo del aprobable            |
+| `backend/src/modules/solicitudes/datos/consultas.ts`                                            | Pagado y comprometido en vivo, y bloqueo del saldo        |
+| `backend/src/modules/solicitudes/dominio/planilla.ts`                                           | Planilla en PDF (pdf-lib)                                 |
+| `backend/src/modules/solicitudes/dominio/cifrado.ts`, `datos/almacen.ts`, `dominio/archivos.ts` | Cifrado, S3/disco/memoria y detección del tipo de archivo |
+| `frontend/src/modules/solicitudes/`                                                             | Bandejas, planilla y detalle con las acciones de cada rol |
+| `frontend/src/modules/solicitudes/api.ts`                                                       | Cliente de la API                                         |
 
 ## 10. Decisiones del módulo
 
@@ -237,6 +237,7 @@ Para la demo con Docker, después de `docker compose up --build`:
   `constancia.ts`; 409 si no está pagada; la descargan el dueño, RRHH, Tesorería y Finanzas y se
   audita `DESCARGA_CONSTANCIA`.
 - **Recorrido** en el detalle: cada paso con fecha y cuánto tardó.
-- Pruebas: `backend/tests/integracion/cu01-consultas.test.ts`, `backend/tests/unit/cu01-csv.test.ts`,
-  `frontend/src/pages/solicitudes/consultar.test.tsx` y `solicitudes.test.tsx`; de punta a punta,
+- Pruebas: `backend/src/modules/solicitudes/pruebas/consultas.integracion.test.ts`,
+  `csv.test.ts` (en `backend/src/modules/solicitudes/pruebas/`),
+  `frontend/src/modules/solicitudes/pruebas/consultar.test.tsx` y `solicitudes.test.tsx`; de punta a punta,
   `e2e/anticipo.spec.ts`.

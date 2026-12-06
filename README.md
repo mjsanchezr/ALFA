@@ -171,7 +171,7 @@ npm run dev:mock -w frontend     # frontend usando el mock
 ALFA/
 ├── backend/
 │   ├── src/
-│   │   ├── modules/            # un módulo por épica: rutas, contrato, servicio y mock
+│   │   ├── modules/            # un módulo por épica: rutas/, servicios/, datos/, dominio/, pruebas/, contrato y mock
 │   │   │   ├── solicitudes/    # CU-01 · Mario Sánchez
 │   │   │   ├── empresas/       # CU-02 · Marcel Garavito
 │   │   │   ├── empleados/      # CU-03 · Miguel Goncalves
@@ -184,13 +184,12 @@ ALFA/
 │   │   └── worker-correos.ts   # el worker de correos (pg-boss), usado por los dos
 │   ├── db/migrations/          # 001 = modelo (congelado en el Sprint 0), 002 = contenido de soportes
 │   ├── scripts/                # migrador y generador de datos simulados
-│   └── tests/                  # unitarias e integración
+│   └── tests/                  # pruebas de toda la aplicación y ayudantes comunes (las de cada módulo, en su carpeta pruebas/)
 ├── frontend/
 │   ├── public/favicon.svg      # logo de ALFA
 │   └── src/
-│       ├── components/         # barra lateral, acceso, logo y navegación por rol
-│       ├── hooks/useLatido.ts  # actualización en tiempo real
-│       ├── pages/<modulo>/     # pantallas de cada módulo
+│       ├── shared/             # cliente de la API, barra lateral, logo, navegación por rol y useLatido
+│       ├── modules/<modulo>/   # api.ts, paginas/ y pruebas/ de cada módulo
 │       └── estilos.css         # sistema de diseño
 ├── shared/                     # tipos y constantes de dominio compartidos
 ├── docs/

@@ -16,15 +16,15 @@ consentimiento y auditoría. Dueño de `empresa`, `tipo_anticipo`, `regla_notifi
 
 ### MVP implementado (v1.0)
 
-| Archivo                      | Qué hace                                                                           |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| `servicio.ts`                | `ServicioEmpresasPg`: el contrato para los demás módulos, incluida la auditoría    |
-| `servicio-autenticacion.ts`  | Login con bcrypt, recuperar y restablecer clave (enlace de un solo uso)            |
-| `servicio-empresas.ts`       | Registro con configuración por defecto, modificación, desactivación y tipos        |
-| `servicio-usuarios.ts`       | Usuarios y roles de la empresa; siempre queda un Administrador de RRHH activo      |
-| `servicio-consentimiento.ts` | `GET /auth/yo` y `POST /auth/consentimiento` (versión en `VERSION_POLITICA_DATOS`) |
-| `auditoria.ts`               | Escritura en `registro_auditoria` (inmutable, RNF-09)                              |
-| `claves.ts`, `correo.ts`     | bcrypt, tokens de restablecimiento y correos propios de CU-02                      |
+| Archivo                                    | Qué hace                                                                           |
+| ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `servicios/servicio-empresas-pg.ts`        | `ServicioEmpresasPg`: el contrato para los demás módulos, incluida la auditoría    |
+| `servicios/servicio-autenticacion.ts`      | Login con bcrypt, recuperar y restablecer clave (enlace de un solo uso)            |
+| `servicios/servicio-gestion-empresas.ts`   | Registro con configuración por defecto, modificación, desactivación y tipos        |
+| `servicios/servicio-usuarios.ts`           | Usuarios y roles de la empresa; siempre queda un Administrador de RRHH activo      |
+| `servicios/servicio-consentimiento.ts`     | `GET /auth/yo` y `POST /auth/consentimiento` (versión en `VERSION_POLITICA_DATOS`) |
+| `datos/auditoria.ts`                       | Escritura en `registro_auditoria` (inmutable, RNF-09)                              |
+| `dominio/claves.ts`, `servicios/correo.ts` | bcrypt, tokens de restablecimiento y correos propios de CU-02                      |
 
 Acciones que CU-02 escribe en la auditoría: `LOGIN`, `LOGIN_FALLIDO`, `RECUPERAR_CLAVE`,
 `RESTABLECER_CLAVE`, `EMPRESA_REGISTRADA`, `EMPRESA_MODIFICADA`, `EMPRESA_DESACTIVADA`,

@@ -54,7 +54,7 @@ Para escenas cortas, al final, se reutiliza una ventana (cerrando sesión y entr
   - en Mac, con el botón verde de la ventana (_Mosaico_) o la app Rectangle;
   - en Windows, con **Win + ←/→/↑/↓**.
 - Pon el zoom en **80 %** (**Cmd/Ctrl + −**). Las pantallas son responsive: con menos ancho,
-  las tablas se vuelven tarjetas y la barra lateral pasa al botón ☰.
+  las tablas se vuelven tarjetas y el menú pasa a una barra inferior.
 
 **Opción alternativa: cada integrante con su equipo y su rol**, y el proyector mostrando la ventana
 de quien está actuando:
@@ -142,13 +142,15 @@ Señala la cuadrícula: Empleado, RRHH, Tesorería y Finanzas, cada uno con su p
 
    > "No la rechaza por pedir de más: la ajusta a lo que la ley le permite (RN-04)."
 
-3. Pulsa **Enviar solicitud** **sin adjuntar nada** → error: falta el presupuesto.
+3. Pulsa **Enviar solicitud** **sin adjuntar nada**. ALFA muestra el resumen y pide confirmar →
+   **Sí, enviar** → error: falta el presupuesto.
 
    > "Antes el rechazo más común era por requisitos incompletos. Ahora no deja enviar sin el
    > presupuesto (RN-07)."
 
 4. En **Soportes**: _Tipo de soporte_ Presupuesto · _Archivo_ el PDF del escritorio → **Adjuntar**.
-5. **Enviar solicitud** → queda **En revisión**, y ALFA genera la **planilla en PDF**.
+5. **Enviar solicitud** → **Sí, enviar** → queda **En revisión**, y ALFA genera la **planilla en
+   PDF**.
 
 **Debe cambiar solo:**
 
@@ -204,7 +206,8 @@ anotada.
 ### Escena 6 — Rechazo con motivo (1,5 min) · ventanas A y B
 
 1. En **A**, **Salir** y entra como `carmen.espinosa.ochoa@industrias-demo.demo`.
-2. Crea una solicitud corta (monto pequeño), adjunta el presupuesto y **Enviar solicitud**.
+2. Crea una solicitud corta (monto pequeño), adjunta el presupuesto y **Enviar solicitud** →
+   **Sí, enviar**.
 3. En **B** aparece sola en **Por revisar**. Ábrela y, en _Motivo del rechazo (obligatorio)_,
    escribe "El presupuesto no corresponde a la causal" → **Rechazar**.
 
@@ -220,7 +223,7 @@ RRHH le llega "Solicitud cancelada por el empleado".
 
 1. **Empleados** → **Registrar empleado**: _Cédula_ `V-31000001`, _Nombre completo_ "Empleado
    Demo", _Área_ Ventas, _Cargo_ Analista, _Salario integral mensual (Bs.)_ 1.500,00, _Fecha de ingreso_ hace
-   unos años → **Guardar empleado**.
+   unos años → **Guardar empleado**. ALFA muestra el resumen y pide confirmar → **Sí, registrar**.
 2. Aparece en la lista. Pulsa el ícono **Ver saldo**: ALFA **ya calculó** su garantía, su tope y su
    disponible.
 3. Pulsa **Editar**, sube el salario → **Guardar cambios** → el saldo se **recalcula** solo.
@@ -255,7 +258,7 @@ pero ya no puede pedir anticipos.
 Muestra la aplicación en un celular, o en Chrome con **DevTools → modo dispositivo**:
 
 - el login se adapta;
-- la barra lateral pasa al botón **☰**;
+- el menú pasa a una **barra inferior**;
 - las tablas se vuelven tarjetas;
 - nada se sale de la pantalla.
 

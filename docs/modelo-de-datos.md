@@ -10,7 +10,7 @@ Cualquier cambio posterior va en una migración nueva (ver [CONTRIBUTING.md](../
 | [`002_soporte_contenido.sql`](../backend/db/migrations/002_soporte_contenido.sql) | `soporte_contenido` (clave, contenido cifrado, fecha): los bytes de los soportes cuando no hay S3 (`ALMACEN_SOPORTES=postgres`, producción en Render). No cambia ninguna tabla de la 001                                                |
 | [`003_comunicados.sql`](../backend/db/migrations/003_comunicados.sql)             | `comunicado` y `comunicado_lectura`: las notificaciones que RRHH envía a todo el personal (épica Gestión de notificaciones, Brief v1.1) y quién las leyó. Eliminar una solo marca `fecha_eliminacion`. No cambia ninguna tabla anterior |
 
-La prueba `backend/tests/unit/modelo-congelado.test.ts` verifica que los valores enumerados
+La prueba `backend/tests/modelo-congelado.test.ts` verifica que los valores enumerados
 (estados, roles, eventos, etc.) sean idénticos en la migración SQL, en `shared/src` y en el
 contrato OpenAPI.
 

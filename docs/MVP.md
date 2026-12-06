@@ -75,8 +75,8 @@ En una pyme, Tesorería se llama **Administración** y Finanzas se llama **Geren
 
 La aplicación abre siempre en el **inicio de sesión** y, al entrar, cada rol cae directo en su pantalla
 principal. A la izquierda hay una **barra lateral** con íconos que muestra solo lo que ese rol usa.
-En el celular la barra se abre con el botón ☰ y se cierra al elegir una opción o con Escape. Abajo
-de la barra están el usuario, su rol y el botón **Salir**.
+En el celular el menú pasa a una barra inferior. En la computadora, abajo
+de la barra lateral están el usuario, su rol y el botón **Salir**.
 
 | Rol                            | Barra lateral (la primera opción es la que abre al entrar)  |
 | ------------------------------ | ----------------------------------------------------------- |
@@ -190,7 +190,7 @@ Las variables `NODE_ENV`, `WEB_DIR`, `WORKER_EN_PROCESO` y `ALMACEN_SOPORTES` ya
 ## 6. La aplicación se actualiza en tiempo real
 
 Cada pantalla vuelve a pedir sus datos **cada 5 segundos** mientras está a la vista, y **al instante**
-cuando vuelves a la pestaña ([`useLatido`](../frontend/src/hooks/useLatido.ts)). Con la pestaña oculta no
+cuando vuelves a la pestaña ([`useLatido`](../frontend/src/shared/hooks/useLatido.ts)). Con la pestaña oculta no
 consulta, así que no gasta. Lo que hace otro usuario aparece solo, sin recargar:
 
 | Si…                               | …lo ve sin recargar                        | Medido en producción |
@@ -279,16 +279,16 @@ ALFA/
 ├── Dockerfile.render          ← imagen única de producción (Render)
 ├── docker-compose.yml         ← entorno local completo
 ├── backend/                   ← API Express + TypeScript
-│   ├── src/modules/
+│   ├── src/modules/           ← cada módulo con rutas/, servicios/, datos/, dominio/ y pruebas/
 │   │   ├── solicitudes/       ← CU-01: planilla, soportes, decisión, pago
 │   │   ├── empresas/          ← CU-02: empresas, usuarios, roles, ingreso, auditoría
 │   │   ├── empleados/         ← CU-03: empleados, garantía y saldo
 │   │   └── notificaciones/    ← CU-04: avisos, correos y dashboard
 │   ├── db/migrations/         ← 001 (modelo) y 002 (contenido de los soportes)
-│   └── tests/                 ← unitarias e integración con PostgreSQL
+│   └── tests/                 ← pruebas de toda la aplicación (las de cada módulo, en su pruebas/)
 ├── frontend/                  ← React + Vite
-│   ├── src/components/        ← barra lateral, acceso, logo y navegación por rol
-│   ├── src/pages/<módulo>/    ← pantallas de cada módulo
+│   ├── src/shared/            ← cliente de la API, barra lateral, acceso, logo y navegación por rol
+│   ├── src/modules/<módulo>/  ← api.ts y pantallas de cada módulo
 │   └── src/estilos.css        ← sistema de diseño (Inter, colores, botones, tablas)
 ├── shared/                    ← tipos y reglas comunes (estados, roles, montos)
 └── docs/

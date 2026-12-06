@@ -129,7 +129,7 @@ sequenceDiagram
   `npm run dev:worker` o `npm run start:worker`). Toma los correos de uno en uno, para que si un
   envío falla solo se reintente ese correo y no los de otros destinatarios. Los envía por SMTP (en
   local llegan a Mailpit, en http://localhost:8025) y deja el resultado en la fila `CORREO`
-  (`procesador-correos.ts`).
+  (`servicios/procesador-correos.ts`).
 - **Reintentos.** "Hasta 3 reintentos" significa el **intento inicial más 3 reintentos**: cuatro
   intentos como máximo. La columna `intentos` guarda los **reintentos usados** (0 a 3, con un `CHECK`
   en la base que el worker nunca viola). Mientras el correo espera su siguiente reintento, `intentos`
@@ -223,7 +223,7 @@ sequenceDiagram
 
 ## 10. Cómo se integra con los demás módulos
 
-`ServicioNotificacionesPg` (`backend/src/modules/notificaciones/servicio.ts`) implementa el contrato
+`ServicioNotificacionesPg` (`backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts`) implementa el contrato
 `ServicioNotificaciones` y está registrado en `dependencias.ts`; las rutas de la bandeja y del
 dashboard las reciben desde `app.ts`. CU-04 **no ofrece métodos a CU-01**: se suscribe a sus eventos.
 
@@ -281,36 +281,36 @@ npm test -w frontend -- notificaciones
 - **163 pruebas del backend** (con las tres historias integradas): 85 de integración con PostgreSQL
   y 78 unitarias.
 
-| Suite                                     | Pruebas | Qué cubre                                                                                                                               |
-| ----------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `integracion/cu04-notificaciones.test.ts` | 59      | Avisos según la tabla de destinatarios con el flujo real de CU-01, reglas, idempotencia, fallos por destinatario y la API de la bandeja |
-| `integracion/cu04-correos-bd.test.ts`     | 9       | El worker contra PostgreSQL: `ENVIADO`, reintentos 1 a 3, `FALLIDO` sin violar el `CHECK`, reentregas                                   |
-| `integracion/cu04-worker-proceso.test.ts` | 1       | El proceso real del worker sigue vivo al cortar una conexión ociosa de su pool                                                          |
-| `integracion/cu04-dashboard.test.ts`      | 16      | Dashboard con solicitudes reales de CU-01: cifras exactas, orden, forma del esquema, aislamiento, roles y errores                       |
-| `unit/cu04-mensajes.test.ts`              | 49      | Redacción de los avisos según quién los recibe                                                                                          |
-| `unit/cu04-correos.test.ts`               | 14      | Lógica de reintentos del procesador de correos                                                                                          |
-| `unit/cu04-encolador.test.ts`             | 9       | Encolado en pg-boss                                                                                                                     |
-| `unit/cu04-cableado.test.ts`              | 6       | El servicio real está registrado, las rutas reciben las dependencias y los reportes de anticipos siguen pendientes                      |
+| Suite                                        | Pruebas | Qué cubre                                                                                                                               |
+| -------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pruebas/notificaciones.integracion.test.ts` | 59      | Avisos según la tabla de destinatarios con el flujo real de CU-01, reglas, idempotencia, fallos por destinatario y la API de la bandeja |
+| `pruebas/correos-bd.integracion.test.ts`     | 9       | El worker contra PostgreSQL: `ENVIADO`, reintentos 1 a 3, `FALLIDO` sin violar el `CHECK`, reentregas                                   |
+| `pruebas/worker-proceso.integracion.test.ts` | 1       | El proceso real del worker sigue vivo al cortar una conexión ociosa de su pool                                                          |
+| `pruebas/dashboard.integracion.test.ts`      | 16      | Dashboard con solicitudes reales de CU-01: cifras exactas, orden, forma del esquema, aislamiento, roles y errores                       |
+| `pruebas/mensajes.test.ts`                   | 49      | Redacción de los avisos según quién los recibe                                                                                          |
+| `pruebas/correos.test.ts`                    | 14      | Lógica de reintentos del procesador de correos                                                                                          |
+| `pruebas/encolador.test.ts`                  | 9       | Encolado en pg-boss                                                                                                                     |
+| `pruebas/cableado.test.ts`                   | 6       | El servicio real está registrado, las rutas reciben las dependencias y los reportes de anticipos siguen pendientes                      |
 
 - **38 pruebas del frontend**: 17 de la bandeja (incluido el enlace al dashboard solo para RRHH y
   Finanzas) y 21 del dashboard (carga, error, sin sesión, roles, ceros, etiquetas, montos y cambio
   de sesión).
 - **Cobertura del módulo en el backend:** 97,59 % de líneas (`worker.ts` queda fuera de la medición,
-  aunque lo ejecuta una prueba real). En el frontend, `pages/notificaciones` tiene 100 % de líneas.
+  aunque lo ejecuta una prueba real). En el frontend, `modules/notificaciones/paginas` tiene 100 % de líneas.
 
 ## 14. Archivos
 
-| Archivo                                                         | Contenido                                                                   |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `backend/src/modules/notificaciones/rutas.ts`                   | Endpoints de la bandeja y de los reportes, con sus roles y validación (zod) |
-| `servicio.ts`                                                   | Suscripción a los eventos: destinatarios, avisos por canal y encolado       |
-| `servicio-bandeja.ts`                                           | Bandeja del usuario: listar y marcar como leído                             |
-| `mensajes.ts`                                                   | Título y texto de cada aviso según el evento y quién lo recibe              |
-| `encolador.ts`                                                  | Cola `correos` de pg-boss, del lado del API                                 |
-| `procesador-correos.ts` y `backend/src/worker.ts`               | El worker: envío por SMTP, reintentos y estado `ENVIADO` o `FALLIDO`        |
-| `contrato.ts`, `index.ts`, `mock.ts`, `contexto.ts`, `filas.ts` | Contrato, exportaciones, mock, contexto de las rutas y conversión de filas  |
-| `frontend/src/pages/notificaciones/`                            | Bandeja de avisos, dashboard y sus estilos y pruebas                        |
-| `frontend/src/api/notificaciones.ts`, `reportes.ts`             | Cliente de la API                                                           |
+| Archivo                                                               | Contenido                                                                   |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `backend/src/modules/notificaciones/rutas/rutas-notificaciones.ts`    | Endpoints de la bandeja y de los reportes, con sus roles y validación (zod) |
+| `servicios/servicio-notificaciones-pg.ts`                             | Suscripción a los eventos: destinatarios, avisos por canal y encolado       |
+| `servicios/servicio-bandeja.ts`                                       | Bandeja del usuario: listar y marcar como leído                             |
+| `dominio/mensajes.ts`                                                 | Título y texto de cada aviso según el evento y quién lo recibe              |
+| `servicios/encolador-correos.ts`                                      | Cola `correos` de pg-boss, del lado del API                                 |
+| `servicios/procesador-correos.ts` y `backend/src/worker.ts`           | El worker: envío por SMTP, reintentos y estado `ENVIADO` o `FALLIDO`        |
+| `contrato.ts`, `index.ts`, `mock.ts`, `contexto.ts`, `datos/filas.ts` | Contrato, exportaciones, mock, contexto de las rutas y conversión de filas  |
+| `frontend/src/modules/notificaciones/`                                | Bandeja de avisos, dashboard y sus estilos y pruebas                        |
+| `frontend/src/modules/notificaciones/api.ts`                          | Cliente de la API                                                           |
 
 ## Sprint 2: notificaciones de RRHH al personal (Brief v1.1)
 
@@ -333,5 +333,5 @@ sigue disponible en `/reportes`, pero en el menú lo reemplaza «Consultar solic
 - Eliminar no borra la fila: marca `fecha_eliminacion` y deja de verse.
 - Pantallas: «Notificaciones» en el menú de RRHH (`/comunicados`) y la sección «Notificaciones de
   RRHH» en «Avisos».
-- Pruebas: `backend/tests/integracion/cu04-comunicados.test.ts` y
-  `frontend/src/pages/notificaciones/comunicados.test.tsx`.
+- Pruebas: `backend/src/modules/notificaciones/pruebas/comunicados.integracion.test.ts` y
+  `frontend/src/modules/notificaciones/pruebas/comunicados.test.tsx`.
