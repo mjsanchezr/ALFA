@@ -645,6 +645,55 @@ paths:
         '403': { $ref: '#/components/responses/AccesoDenegado' }
         '422': { $ref: '#/components/responses/ReglaDeNegocio' }
 
+  /solicitudes/totales:
+    get:
+      tags: [CU-01 Solicitudes]
+      summary: Totales por estado y por tipo, con los filtros de la lista (Consultar solicitudes)
+      description: >-
+        Historia «Consultar solicitudes» del Brief v1.1. Reemplaza al dashboard de reportes:
+        cantidades y montos de la empresa por estado y por tipo de anticipo, filtrables.
+        RRHH, Tesorería y Finanzas.
+      operationId: totalesSolicitudes
+      parameters:
+        - name: estado
+          in: query
+          schema: { $ref: '#/components/schemas/EstadoSolicitud' }
+        - { name: tipoId, in: query, schema: { type: string, format: uuid } }
+        - { name: empleadoId, in: query, schema: { type: string, format: uuid } }
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Conteos y montos agregados
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TotalesSolicitudes' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+  /solicitudes/exportar:
+    get:
+      tags: [CU-01 Solicitudes]
+      summary: Exportar la lista filtrada como CSV para Excel (Consultar solicitudes)
+      description: >-
+        Las mismas solicitudes de `GET /solicitudes` con los mismos filtros, sin paginar (hasta
+        5000 filas), en CSV con separador «;», decimales con coma y UTF-8 con BOM para abrirlo
+        en Excel en español. Incluye empleado, tipo, causal, montos, estado, fechas del
+        recorrido y datos del pago. RRHH, Tesorería y Finanzas; cada exportación se audita.
+      operationId: exportarSolicitudes
+      parameters:
+        - name: estado
+          in: query
+          schema: { $ref: '#/components/schemas/EstadoSolicitud' }
+        - { name: tipoId, in: query, schema: { type: string, format: uuid } }
+        - { name: empleadoId, in: query, schema: { type: string, format: uuid } }
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Archivo CSV (cabecera X-Filas con la cantidad de filas)
+          content:
+            text/csv: { schema: { type: string } }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+
   /solicitudes/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -682,6 +731,34 @@ paths:
         '400': { $ref: '#/components/responses/Validacion' }
         '403': { $ref: '#/components/responses/AccesoDenegado' }
         '409': { $ref: '#/components/responses/TransicionInvalida' }
+
+  /solicitudes/{id}/constancia:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [CU-01 Solicitudes]
+      summary: Constancia en PDF del anticipo pagado (dueño, RRHH, Tesorería y Finanzas; auditada)
+      description: >-
+        Comprobante del anticipo: empresa, trabajador, tipo, causal, monto pagado, canal,
+        referencia y las fechas del recorrido. Solo existe cuando la solicitud está PAGADA.
+      operationId: descargarConstancia
+      responses:
+        '200':
+          description: Constancia
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: El anticipo todavía no está pagado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                {
+                  codigo: CONSTANCIA_NO_DISPONIBLE,
+                  mensaje: La constancia se emite cuando el anticipo está pagado,
+                }
 
   /solicitudes/{id}/soportes:
     parameters:
@@ -1392,6 +1469,18 @@ components:
         motivoRechazo: { type: [string, 'null'], example: null }
         fechaCreacion: { type: string, format: date-time }
         fechaActualizacion: { type: string, format: date-time }
+        fechaEnvio:
+          description: Cuándo se envió (null si sigue en borrador o se canceló antes)
+          type: [string, 'null']
+          format: date-time
+        fechaDecision:
+          description: Cuándo decidió RRHH (aprobó o rechazó)
+          type: [string, 'null']
+          format: date-time
+        fechaPago:
+          description: Cuándo Tesorería registró el pago
+          type: [string, 'null']
+          format: date-time
         soportes:
           type: array
           items: { $ref: '#/components/schemas/SoporteDocumental' }
@@ -1563,6 +1652,42 @@ components:
         leida: { type: boolean, example: false }
         fechaCreacion: { type: string, format: date-time }
 
+    TotalesSolicitudes:
+      description: Totales de «Consultar solicitudes» con los tiempos del recorrido
+      allOf:
+        - $ref: '#/components/schemas/Dashboard'
+        - type: object
+          required: [tiempos]
+          properties:
+            tiempos:
+              type: object
+              required:
+                [
+                  respuestaHoras,
+                  pagoHoras,
+                  totalHoras,
+                  decididas,
+                  decididasEn48h,
+                  pendientes,
+                  pendientesMasDe48h,
+                ]
+              properties:
+                respuestaHoras:
+                  description: Promedio de horas entre el envío y la decisión de RRHH
+                  type: [number, 'null']
+                  example: 5.5
+                pagoHoras:
+                  description: Promedio de horas entre la aprobación y el registro del pago
+                  type: [number, 'null']
+                  example: 20
+                totalHoras:
+                  description: Promedio de horas entre el envío y el pago
+                  type: [number, 'null']
+                  example: 25.5
+                decididas: { type: integer, example: 40 }
+                decididasEn48h: { type: integer, example: 38 }
+                pendientes: { type: integer, example: 3 }
+                pendientesMasDe48h: { type: integer, example: 1 }
     Dashboard:
       type: object
       required: [porEstado, porTipo]
