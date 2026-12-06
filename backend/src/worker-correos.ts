@@ -1,8 +1,9 @@
+// Capa de infraestructura: consume la cola de correos de CU-04 y los envía por SMTP.
 import { PgBoss } from 'pg-boss';
 import { MAX_REINTENTOS_CORREO } from '@alfa/shared';
 import type { Env } from './config/env';
 import { COLA_CORREOS, type TrabajoCorreo } from './modules/notificaciones/contrato';
-import { procesarCorreo } from './modules/notificaciones/procesador-correos';
+import { procesarCorreo } from './modules/notificaciones/servicios/procesador-correos';
 import { crearTransporteSmtp } from './shared/correo/transporte';
 import { obtenerPool } from './shared/db/pool';
 
@@ -18,9 +19,11 @@ import { obtenerPool } from './shared/db/pool';
  */
 export async function iniciarWorkerCorreos(env: Env): Promise<() => Promise<void>> {
   const boss = new PgBoss(env.DATABASE_URL);
+  // pg-boss usa la misma base de datos PostgreSQL como cola; los errores internos solo se registran.
   boss.on('error', (err) => console.error('[worker] error de pg-boss', err));
   await boss.start();
 
+  // Cola con hasta MAX_REINTENTOS_CORREO reintentos y espera creciente (30 s, luego mayor).
   await boss.createQueue(COLA_CORREOS, {
     retryLimit: MAX_REINTENTOS_CORREO,
     retryDelay: 30,
@@ -39,6 +42,7 @@ export async function iniciarWorkerCorreos(env: Env): Promise<() => Promise<void
   // sondeo cada 2 s salían unos 30 correos por minuto; cuatro trabajadores con sondeo de 1 s
   // sacan unos 240 por minuto, sin que dos trabajadores tomen el mismo correo.
   const opcionesTrabajador = { batchSize: 1, localConcurrency: 4, pollingIntervalSeconds: 1 };
+  // Cada trabajo es un correo pendiente; `procesarCorreo` aplica las reglas de reintento y estado.
   await boss.work<TrabajoCorreo>(COLA_CORREOS, opcionesTrabajador, async (trabajos) => {
     for (const { data, retryCount } of trabajos) {
       await procesarCorreo(

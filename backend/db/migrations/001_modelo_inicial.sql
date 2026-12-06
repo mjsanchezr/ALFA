@@ -13,44 +13,58 @@
 -- Cualquier cambio va en una migración nueva (002_..., 003_...).
 -- =====================================================================
 
+-- pgcrypto aporta gen_random_uuid(), que genera los UUID usados como clave primaria.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- ---------------------------------------------------------------------
 -- Tipos enumerados
 -- ---------------------------------------------------------------------
+-- Los tipos ENUM limitan cada columna a un conjunto fijo de valores; son los mismos que
+-- las constantes de shared/src (dominio.ts, estados.ts, eventos.ts).
+-- GRANDE: más de 30 personas. PYME: el resto (RN-10).
 CREATE TYPE perfil_empresa AS ENUM ('GRANDE', 'PYME');
 
+-- Roles del sistema. En una pyme, TESORERIA lo cumple Administración y FINANZAS lo cumple Gerencia.
 CREATE TYPE rol_usuario AS ENUM (
   'EMPLEADO', 'ADMIN_RRHH', 'TESORERIA', 'FINANZAS', 'ADMIN_PLATAFORMA'
 );
 
+-- Tipos de anticipo que ALFA contempla; solo PRESTACIONES (Art. 144 LOTTT) viene precargado.
 CREATE TYPE codigo_tipo_anticipo AS ENUM ('PRESTACIONES', 'JORNADA_EXTENDIDA', 'VIATICOS');
 
+-- Estados de la solicitud: BORRADOR, ENVIADA, EN_REVISION, APROBADA/RECHAZADA, PAGO_INSTRUIDO, PAGADA y CANCELADA.
 CREATE TYPE estado_solicitud AS ENUM (
   'BORRADOR', 'ENVIADA', 'EN_REVISION', 'APROBADA',
   'RECHAZADA', 'CANCELADA', 'PAGO_INSTRUIDO', 'PAGADA'
 );
 
+-- Documentos que respaldan una solicitud (la planilla la genera ALFA; el presupuesto lo sube el empleado).
 CREATE TYPE tipo_soporte AS ENUM ('PLANILLA', 'PRESUPUESTO', 'FACTURA', 'RECIBO');
 
+-- Por dónde ejecuta la empresa el pago (RN-09).
 CREATE TYPE canal_pago AS ENUM ('CONTABILIDAD', 'FIDEICOMISO');
 
+-- Eventos que CU-01 publica y CU-04 convierte en avisos.
 CREATE TYPE evento_dominio AS ENUM (
   'solicitud_en_revision', 'solicitud_aprobada', 'solicitud_rechazada',
   'solicitud_cancelada', 'pago_confirmado'
 );
 
+-- A quién se avisa: el dueño de la solicitud o un rol de la empresa (no incluye ADMIN_PLATAFORMA ni EMPLEADO genérico).
 CREATE TYPE destinatario_notificacion AS ENUM (
   'EMPLEADO_SOLICITANTE', 'ADMIN_RRHH', 'TESORERIA', 'FINANZAS'
 );
 
+-- CORREO: lo envía el worker con reintentos. APP: aviso interno en la bandeja.
 CREATE TYPE canal_notificacion AS ENUM ('CORREO', 'APP');
 
+-- Entrega de un aviso: PENDIENTE hasta enviarse, ENVIADO si salió, FALLIDO al agotar los reintentos.
 CREATE TYPE estado_envio AS ENUM ('PENDIENTE', 'ENVIADO', 'FALLIDO');
 
 -- ---------------------------------------------------------------------
 -- CU-02 Empresas + seguridad
 -- ---------------------------------------------------------------------
+-- Empresa cliente de ALFA. Es el inquilino: casi toda tabla de negocio cuelga de ella por empresa_id.
 CREATE TABLE empresa (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   nombre              VARCHAR(200) NOT NULL,
@@ -62,6 +76,10 @@ CREATE TABLE empresa (
   fecha_actualizacion TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
+-- Tipos de anticipo habilitados por empresa, con su tope y los documentos que exigen.
+-- tope_porcentaje: porcentaje de la garantía acumulada que se puede anticipar (75 para prestaciones).
+-- tope_monto: alternativa en monto fijo. causales_permitidas: causales válidas del tipo.
+-- soportes_requeridos: documentos obligatorios antes de enviar la solicitud.
 CREATE TABLE tipo_anticipo (
   id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id           UUID NOT NULL REFERENCES empresa(id),
@@ -77,6 +95,8 @@ CREATE TABLE tipo_anticipo (
   UNIQUE (id, empresa_id)  -- permite FK compuestas que garantizan la misma empresa
 );
 
+-- Quién recibe cada evento y por qué canal en cada empresa (RF-NOT-07). Se carga con los
+-- destinatarios por defecto del perfil al registrar la empresa. El UNIQUE evita reglas repetidas.
 CREATE TABLE regla_notificacion (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id        UUID NOT NULL REFERENCES empresa(id),
@@ -89,6 +109,8 @@ CREATE TABLE regla_notificacion (
 -- ---------------------------------------------------------------------
 -- CU-03 Empleados
 -- ---------------------------------------------------------------------
+-- Persona que trabaja en una empresa. salario_integral es la base del cálculo de su garantía de prestaciones.
+-- UNIQUE (empresa_id, cedula): la misma cédula no se repite dentro de una empresa.
 CREATE TABLE empleado (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id          UUID NOT NULL REFERENCES empresa(id),
@@ -104,9 +126,13 @@ CREATE TABLE empleado (
   UNIQUE (empresa_id, cedula),
   UNIQUE (id, empresa_id)  -- permite FK compuestas que garantizan la misma empresa
 );
+-- Acelera los listados y reportes de empleados filtrados por empresa y área.
 CREATE INDEX idx_empleado_empresa_area ON empleado (empresa_id, area);
 
 -- Usuario se crea después de empleado porque puede estar vinculado a uno (0..1).
+-- Cuenta de acceso. empleado_id es UNIQUE: un empleado tiene como máximo una cuenta.
+-- Los CHECK de abajo garantizan que ADMIN_PLATAFORMA no tenga empresa, que los demás roles sí
+-- la tengan y que todo usuario EMPLEADO esté vinculado a un empleado. hash_clave guarda el hash bcrypt, nunca la clave.
 CREATE TABLE usuario (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id      UUID REFERENCES empresa(id),           -- NULL solo para ADMIN_PLATAFORMA
@@ -122,8 +148,11 @@ CREATE TABLE usuario (
   ),
   CONSTRAINT usuario_empleado_segun_rol CHECK (rol <> 'EMPLEADO' OR empleado_id IS NOT NULL)
 );
+-- Búsqueda de las personas de una empresa por rol (por ejemplo, a quién avisar en cada evento).
 CREATE INDEX idx_usuario_empresa_rol ON usuario (empresa_id, rol);
 
+-- Aceptación de la política de protección de datos por usuario y versión (RF-EMR-05).
+-- UNIQUE (usuario_id, version_politica): se acepta una sola vez cada versión.
 CREATE TABLE consentimiento (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   usuario_id        UUID NOT NULL REFERENCES usuario(id),
@@ -132,6 +161,9 @@ CREATE TABLE consentimiento (
   UNIQUE (usuario_id, version_politica)
 );
 
+-- Saldo calculado de cada empleado por tipo de anticipo: garantía acumulada, tope (75 %), lo ya
+-- anticipado, lo comprometido en solicitudes en curso y lo disponible (RN-03). Una fila por empleado y tipo.
+-- Las claves foráneas compuestas con empresa_id aseguran que empleado y tipo sean de la misma empresa (RN-13).
 CREATE TABLE saldo_disponible (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id          UUID NOT NULL REFERENCES empresa(id),
@@ -151,6 +183,8 @@ CREATE TABLE saldo_disponible (
 -- ---------------------------------------------------------------------
 -- CU-01 Solicitudes
 -- ---------------------------------------------------------------------
+-- Solicitud de anticipo de un empleado y su estado en el flujo. monto_aprobable es lo que el
+-- sistema permite pagar (RN-04); se llena al validar la solicitud.
 CREATE TABLE solicitud_anticipo (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id          UUID NOT NULL REFERENCES empresa(id),
@@ -173,12 +207,17 @@ CREATE TABLE solicitud_anticipo (
   CONSTRAINT solicitud_rechazo_con_motivo
     CHECK (estado <> 'RECHAZADA' OR (motivo_rechazo IS NOT NULL AND length(trim(motivo_rechazo)) > 0))
 );
+-- Bandejas de RRHH y Tesorería: solicitudes de una empresa por estado, de la más reciente a la más antigua.
 CREATE INDEX idx_solicitud_empresa_estado_fecha
   ON solicitud_anticipo (empresa_id, estado, fecha_creacion DESC);
+-- Historial de solicitudes de un empleado, de la más reciente a la más antigua.
 CREATE INDEX idx_solicitud_empleado_fecha
   ON solicitud_anticipo (empleado_id, fecha_creacion DESC);
+-- Apoya la clave foránea hacia tipo_anticipo y las consultas por tipo (dashboard).
 CREATE INDEX idx_solicitud_tipo ON solicitud_anticipo (tipo_id);
 
+-- Metadatos de cada archivo adjunto; el archivo en sí está en el almacén. Los CHECK limitan el
+-- formato (PDF, JPG o PNG) y el tamaño (10 MB como máximo, RF-SOL-03).
 CREATE TABLE soporte_documental (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   solicitud_id    UUID NOT NULL REFERENCES solicitud_anticipo(id),
@@ -190,8 +229,11 @@ CREATE TABLE soporte_documental (
   hash            CHAR(64)     NOT NULL,  -- SHA-256 del contenido
   fecha_carga     TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+-- Carga rápida de los soportes de una solicitud.
 CREATE INDEX idx_soporte_solicitud ON soporte_documental (solicitud_id);
 
+-- Orden de pago que se genera al aprobar una solicitud; Tesorería la confirma con la referencia
+-- del pago. El CHECK exige que referencia y fecha de confirmación se llenen juntas o ninguna.
 CREATE TABLE instruccion_pago (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   solicitud_id        UUID NOT NULL UNIQUE REFERENCES solicitud_anticipo(id),  -- 0..1 por solicitud
@@ -208,6 +250,9 @@ CREATE TABLE instruccion_pago (
 -- ---------------------------------------------------------------------
 -- CU-04 Notificaciones
 -- ---------------------------------------------------------------------
+-- Aviso para un usuario, ya sea de bandeja (APP) o correo (CORREO). Para correos, estado_envio e
+-- intentos reflejan el trabajo del worker: intentos cuenta los reintentos usados (0 a 3, RF-NOT-06).
+-- leida solo tiene sentido para los avisos de bandeja.
 CREATE TABLE notificacion (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id      UUID NOT NULL REFERENCES empresa(id),
@@ -223,14 +268,18 @@ CREATE TABLE notificacion (
   fecha_creacion  TIMESTAMPTZ  NOT NULL DEFAULT now(),
   fecha_envio     TIMESTAMPTZ
 );
+-- Bandeja del usuario: sus avisos sin leer primero y por fecha.
 CREATE INDEX idx_notificacion_usuario_leida_fecha
   ON notificacion (usuario_id, leida, fecha_creacion DESC);
+-- Seguimiento por empresa de los avisos pendientes o fallidos.
 CREATE INDEX idx_notificacion_empresa_estado_fecha
   ON notificacion (empresa_id, estado_envio, fecha_creacion DESC);
 
 -- ---------------------------------------------------------------------
 -- Auditoría inmutable (RF-EMR-06, RNF-09)
 -- ---------------------------------------------------------------------
+-- Bitácora de acciones (login, cambios de estado, descargas). Solo admite INSERT: los triggers
+-- de abajo bloquean UPDATE, DELETE y TRUNCATE, de modo que nadie puede alterar el historial (RNF-09).
 CREATE TABLE registro_auditoria (
   id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   empresa_id  UUID REFERENCES empresa(id),
@@ -241,9 +290,12 @@ CREATE TABLE registro_auditoria (
   detalle     JSONB,
   fecha_hora  TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+-- Consulta de la bitácora de una empresa en orden cronológico inverso.
 CREATE INDEX idx_auditoria_empresa_fecha ON registro_auditoria (empresa_id, fecha_hora DESC);
+-- Historial de una entidad concreta (por ejemplo, todo lo ocurrido con una solicitud).
 CREATE INDEX idx_auditoria_entidad ON registro_auditoria (entidad, entidad_id);
 
+-- Función del trigger: lanza siempre un error, lo que cancela la operación que lo activó.
 CREATE FUNCTION auditoria_inmutable() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -263,6 +315,7 @@ CREATE TRIGGER trg_auditoria_sin_truncate
 -- ---------------------------------------------------------------------
 -- fecha_actualizacion automática
 -- ---------------------------------------------------------------------
+-- Función del trigger que refresca fecha_actualizacion en cada UPDATE sin que la aplicación deba hacerlo.
 CREATE FUNCTION tocar_fecha_actualizacion() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
