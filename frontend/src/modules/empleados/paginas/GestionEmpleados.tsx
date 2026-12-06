@@ -9,6 +9,7 @@ import { Pencil, UserX, Wallet } from 'lucide-react';
 import type { Empleado, Paginado } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import { desactivarEmpleado, listarEmpleados } from '../api';
+import { listarSolicitudes } from '../../solicitudes/api';
 import { formatoFecha, formatoMonto } from '../../solicitudes/formato';
 import { EstadoEmpleado } from './EstadoEmpleado';
 import { FormularioEmpleado } from './FormularioEmpleado';
@@ -77,6 +78,33 @@ function PanelSaldo({ empleado, onCerrar }: { empleado: Empleado; onCerrar: () =
   );
 }
 
+/**
+ * Solicitudes del empleado que todavía están en curso (en revisión o con el pago instruido).
+ * Historia «Eliminar empleado»: RRHH lo sabe antes de darlo de baja. Si no se puede consultar,
+ * no se muestra nada y la confirmación sigue igual.
+ */
+function useSolicitudesEnCurso(empleadoId: string): number | null {
+  const [enCurso, setEnCurso] = useState<number | null>(null);
+  useEffect(() => {
+    let vigente = true;
+    Promise.all(
+      (['EN_REVISION', 'PAGO_INSTRUIDO'] as const).map((estado) =>
+        listarSolicitudes({ empleadoId, estado, tamanoPagina: 1 }),
+      ),
+    )
+      .then((paginas) => {
+        if (vigente) setEnCurso(paginas.reduce((n, p) => n + (Number(p.total) || 0), 0));
+      })
+      .catch(() => {
+        if (vigente) setEnCurso(null);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [empleadoId]);
+  return enCurso;
+}
+
 /** Confirmación antes de desactivar. El foco va a "Cancelar": lo seguro es no hacer nada. */
 function PanelDesactivar({
   empleado,
@@ -91,6 +119,7 @@ function PanelDesactivar({
 }) {
   // Referencia al botón Cancelar, que recibe el foco: la opción segura.
   const cancelar = useRef<HTMLButtonElement>(null);
+  const enCurso = useSolicitudesEnCurso(empleado.id);
   useEffect(() => {
     cancelar.current?.focus();
   }, []);
@@ -106,6 +135,14 @@ function PanelDesactivar({
         Quedará como inactivo y ya no se podrá modificar. No se borra nada: se conservan sus
         solicitudes, su saldo y su historial.
       </p>
+      {enCurso !== null && enCurso > 0 && (
+        <p className="mensaje-advertencia" role="status">
+          {enCurso === 1
+            ? 'Tiene 1 solicitud en curso (en revisión o con el pago instruido).'
+            : `Tiene ${enCurso} solicitudes en curso (en revisión o con el pago instruido).`}{' '}
+          Seguirán su proceso aunque lo desactives: revísalas antes si hace falta.
+        </p>
+      )}
       <div className="acciones">
         <button type="button" className="boton" onClick={onConfirmar} disabled={procesando}>
           {procesando ? 'Desactivando…' : 'Sí, desactivar'}

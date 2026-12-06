@@ -291,3 +291,14 @@ td.acciones-fila {
     padding: 0.85rem;
   }
 }
+
+/* Aviso antes de desactivar a un empleado con solicitudes en curso. */
+.mensaje-advertencia {
+  margin: 0 0 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  background: var(--alerta-suave, #fff4e5);
+  color: var(--alerta);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
