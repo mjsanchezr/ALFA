@@ -19,7 +19,10 @@ x-backend-env: &backend-env
   JWT_SECRET: ${JWT_SECRET:-secreto-solo-para-desarrollo-local-cambiar-en-produccion}
   JWT_EXPIRA_MINUTOS: 60
   CORS_ORIGEN: http://localhost:8080
-  S3_ENDPOINT: http://minio:9000
+  # Soportes en MinIO. Con S3_ENDPOINT vacío y ALMACEN_SOPORTES=postgres se guardan en la base, como
+  # en producción (Render); así los guardan las pruebas de punta a punta del CI.
+  S3_ENDPOINT: ${S3_ENDPOINT-http://minio:9000}
+  ALMACEN_SOPORTES: ${ALMACEN_SOPORTES:-disco}
   S3_BUCKET: alfa-soportes
   S3_ACCESS_KEY: alfa
   S3_SECRET_KEY: alfa-minio-secret
@@ -27,6 +30,8 @@ x-backend-env: &backend-env
   SOPORTES_CLAVE: ${SOPORTES_CLAVE:-6b1f0d7a3c2e4f5a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a}
   SMTP_HOST: mailpit
   SMTP_PORT: 1025
+  # Límite de intentos de inicio de sesión; las pruebas de punta a punta lo apagan (LIMITE_AUTH=false)
+  LIMITE_AUTH: ${LIMITE_AUTH:-true}
 
 services:
   db:
