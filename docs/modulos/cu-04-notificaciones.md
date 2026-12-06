@@ -296,7 +296,7 @@ npm test -w frontend -- notificaciones
   Finanzas) y 21 del dashboard (carga, error, sin sesión, roles, ceros, etiquetas, montos y cambio
   de sesión).
 - **Cobertura del módulo en el backend:** 97,59 % de líneas (`worker.ts` queda fuera de la medición,
-  aunque lo ejecuta una prueba real). En el frontend, `pages/notificaciones` tiene 100 % de líneas.
+  aunque lo ejecuta una prueba real). En el frontend, `modules/notificaciones/paginas` tiene 100 % de líneas.
 
 ## 14. Archivos
 
@@ -311,3 +311,27 @@ npm test -w frontend -- notificaciones
 | `contrato.ts`, `index.ts`, `mock.ts`, `contexto.ts`, `datos/filas.ts` | Contrato, exportaciones, mock, contexto de las rutas y conversión de filas  |
 | `frontend/src/modules/notificaciones/`                                | Bandeja de avisos, dashboard y sus estilos y pruebas                        |
 | `frontend/src/modules/notificaciones/api.ts`                          | Cliente de la API                                                           |
+
+## Sprint 2: notificaciones de RRHH al personal (Brief v1.1)
+
+En el Brief v1.1 esta épica se llama **Gestión de notificaciones** y son las notificaciones que el
+Administrador de RRHH envía a todo el personal de su empresa. Los avisos de cada solicitud (secciones
+2 a 6) siguen igual, pero en el Brief pertenecen a la épica de solicitudes. El dashboard (sección 7)
+sigue disponible en `/reportes`, pero en el menú lo reemplaza «Consultar solicitudes».
+
+| Historia               | Endpoint                                                       | Quién                 |
+| ---------------------- | -------------------------------------------------------------- | --------------------- |
+| Crear notificación     | `POST /comunicados`                                            | Administrador de RRHH |
+| Consultar notificación | `GET /comunicados` (enviadas, con cuántos la leyeron)          | Administrador de RRHH |
+|                        | `GET /comunicados/recibidos` y `PATCH /comunicados/{id}/leido` | Toda la empresa       |
+| Modificar notificación | `PUT /comunicados/{id}`                                        | Administrador de RRHH |
+| Eliminar notificación  | `DELETE /comunicados/{id}`                                     | Administrador de RRHH |
+
+- Llega a todas las personas activas de la empresa, menos a quien la escribe, y por correo si está activo.
+- Cada empresa ve solo las suyas (RN-13): una de otra empresa responde 404.
+- Se auditan `COMUNICADO_CREADO`, `COMUNICADO_MODIFICADO` y `COMUNICADO_ELIMINADO` dentro de la transacción.
+- Eliminar no borra la fila: marca `fecha_eliminacion` y deja de verse.
+- Pantallas: «Notificaciones» en el menú de RRHH (`/comunicados`) y la sección «Notificaciones de
+  RRHH» en «Avisos».
+- Pruebas: `backend/src/modules/notificaciones/pruebas/comunicados.integracion.test.ts` y
+  `frontend/src/modules/notificaciones/pruebas/comunicados.test.tsx`.

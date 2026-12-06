@@ -433,6 +433,82 @@ describe('CU-01 pantallas de solicitudes', () => {
     expect(screen.getByText('Pagada', { selector: '.estado' })).toBeInTheDocument();
   });
 
+  it('el recorrido muestra cada paso con su fecha y cuánto tardó', async () => {
+    iniciarSesionComo('ADMIN_RRHH');
+    simularApi({
+      [`GET /solicitudes/${SOLICITUD}`]: () => ({
+        cuerpo: solicitudBase({
+          estado: 'PAGO_INSTRUIDO',
+          fechaEnvio: '2026-10-01T14:30:00.000Z',
+          fechaDecision: '2026-10-01T20:30:00.000Z',
+          fechaPago: null,
+        }),
+      }),
+    });
+    renderizar(`/solicitudes/${SOLICITUD}`);
+    const recorrido = within(
+      await screen.findByRole('region', { name: 'Recorrido de la solicitud' }),
+    );
+    expect(recorrido.getByText('Creada por el trabajador')).toBeInTheDocument();
+    expect(recorrido.getByText('Aprobada por RRHH')).toBeInTheDocument();
+    expect(recorrido.getByText('· en 6 h')).toBeInTheDocument();
+    expect(recorrido.getByText('Pago registrado por Tesorería').closest('li')).toHaveClass(
+      'paso-pendiente',
+    );
+    expect(recorrido.getByText('Pendiente')).toBeInTheDocument();
+  });
+
+  it('cuando está pagada, el empleado descarga la constancia', async () => {
+    iniciarSesionComo('EMPLEADO');
+    const llamadas = simularApi({
+      [`GET /solicitudes/${SOLICITUD}`]: () => ({
+        cuerpo: solicitudBase({
+          estado: 'PAGADA',
+          instruccionPago: {
+            id: 'i1',
+            solicitudId: SOLICITUD,
+            monto: '750.00',
+            canal: 'CONTABILIDAD',
+            fechaEmision: '2026-10-01T15:00:00.000Z',
+            referenciaPago: 'REF-1',
+            fechaConfirmacion: '2026-10-02',
+            incidencia: null,
+          },
+        }),
+      }),
+      [`GET /solicitudes/${SOLICITUD}/constancia`]: () => ({ cuerpo: 'pdf' }),
+    });
+    const crearUrl = vi.fn(() => 'blob:constancia');
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: crearUrl, revokeObjectURL: vi.fn() }),
+    );
+    renderizar(`/solicitudes/${SOLICITUD}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar constancia (PDF)' }));
+    expect(await screen.findByText('Constancia descargada')).toBeInTheDocument();
+    expect(llamadas.some((l) => l.clave === `GET /solicitudes/${SOLICITUD}/constancia`)).toBe(true);
+    expect(crearUrl).toHaveBeenCalled();
+  });
+
+  it('Tesorería exporta los pagos pendientes a Excel', async () => {
+    iniciarSesionComo('TESORERIA');
+    const llamadas = simularApi({
+      'GET /solicitudes': () => ({
+        cuerpo: { datos: [], pagina: 1, tamanoPagina: 20, total: 0 },
+      }),
+      'GET /solicitudes/exportar': () => ({ cuerpo: 'csv' }),
+    });
+    const crearUrl = vi.fn(() => 'blob:csv');
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: crearUrl, revokeObjectURL: vi.fn() }),
+    );
+    renderizar('/solicitudes');
+    fireEvent.click(await screen.findByRole('button', { name: 'Exportar a Excel (CSV)' }));
+    await waitFor(() => expect(crearUrl).toHaveBeenCalled());
+    expect(llamadas.some((l) => l.clave === 'GET /solicitudes/exportar')).toBe(true);
+  });
+
   it('en borrador adjunta, descarga y quita soportes', async () => {
     iniciarSesionComo('EMPLEADO');
     const soporte = {

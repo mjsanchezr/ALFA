@@ -8,10 +8,16 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import {
+  CODIGOS_TIPO_ANTICIPO,
+  ESTADOS_SOLICITUD,
+  ETIQUETA_CAUSAL,
+  ETIQUETA_ESTADO,
   SOPORTES_GENERADOS,
   buscarTransicion,
   type AccionSolicitud,
   type CanalPago,
+  type CausalPrestaciones,
+  type CodigoTipoAnticipo,
   type Empleado,
   type EstadoSolicitud,
   type EventoDominio,
@@ -45,6 +51,8 @@ import {
 } from '../datos/filas';
 import { aCentimos, aMonto, calcularAprobable } from '../dominio/montos';
 import { generarPlanilla } from '../dominio/planilla';
+import { generarConstancia } from '../dominio/constancia';
+import { aCsv, fechaCsv, montoCsv } from '../dominio/csv';
 import type { ContextoSolicitudes } from '../contexto';
 
 /** Filtros del listado; `desde` y `hasta` son fechas AAAA-MM-DD en hora de Caracas. */
@@ -55,6 +63,38 @@ export interface FiltrosSolicitudes {
   desde?: string;
   hasta?: string;
 }
+
+/**
+ * Historia «Consultar solicitudes» (Brief v1.1): cantidades y montos por estado y por tipo, con
+ * los mismos filtros de la lista. Reemplaza al antiguo «dashboard» de reportes.
+ */
+export interface TotalesSolicitudes {
+  porEstado: { estado: EstadoSolicitud; cantidad: number; monto: string }[];
+  porTipo: { codigo: CodigoTipoAnticipo; cantidad: number; monto: string }[];
+  tiempos: TiemposSolicitudes;
+}
+
+/**
+ * Tiempos del recorrido, en horas, para las solicitudes que cumplen los filtros. Es el
+ * indicador que ALFA muestra frente a las «más de dos semanas» del trámite en papel.
+ */
+export interface TiemposSolicitudes {
+  /** Promedio de horas entre el envío y la decisión de RRHH (null si no hay decididas). */
+  respuestaHoras: number | null;
+  /** Promedio de horas entre la aprobación y el registro del pago. */
+  pagoHoras: number | null;
+  /** Promedio de horas entre el envío y el pago. */
+  totalHoras: number | null;
+  decididas: number;
+  decididasEn48h: number;
+  /** En revisión ahora mismo. */
+  pendientes: number;
+  /** En revisión desde hace más de 48 horas: lo que RRHH debería mirar primero. */
+  pendientesMasDe48h: number;
+}
+
+/** Límite de filas de una exportación: cabe en Excel y en memoria sin problemas. */
+export const MAXIMO_EXPORTACION = 5000;
 
 /** Datos mínimos para abrir una solicitud: tipo de anticipo, causal y monto pedido (texto, ej. "1500.00"). */
 export interface DatosBorrador {
@@ -175,6 +215,262 @@ export class ServicioGestionSolicitudes {
       for (const s of solicitudes) s.empleado = resumenes.get(s.empleadoId) ?? null;
     }
     return paginar(solicitudes, Number(rows[0]?.total ?? 0), p);
+  }
+
+  /** Totales por estado y por tipo de la empresa, con los filtros de la lista (sin paginar). */
+  /** Condiciones SQL y parámetros de los filtros de la lista, sobre el alias `s`. */
+  private condicionesDe(usuario: UsuarioAutenticado, filtros: FiltrosSolicitudes) {
+    const empresaId = this.empresaDe(usuario);
+    const condiciones = ['s.empresa_id = $1'];
+    const params: unknown[] = [empresaId];
+    const agregar = (condicion: string, valor: unknown) => {
+      params.push(valor);
+      condiciones.push(condicion.replace('?', `$${params.length}`));
+    };
+    if (usuario.rol === 'EMPLEADO') agregar('s.empleado_id = ?', this.empleadoDe(usuario));
+    else if (filtros.empleadoId) agregar('s.empleado_id = ?', filtros.empleadoId);
+    if (filtros.estado) agregar('s.estado = ?', filtros.estado);
+    if (filtros.tipoId) agregar('s.tipo_id = ?', filtros.tipoId);
+    const diaCreacion = `(s.fecha_creacion AT TIME ZONE '${ZONA_CARACAS}')::date`;
+    if (filtros.desde) agregar(`${diaCreacion} >= ?::date`, filtros.desde);
+    if (filtros.hasta) agregar(`${diaCreacion} <= ?::date`, filtros.hasta);
+    return { empresaId, donde: condiciones.join(' AND '), params };
+  }
+
+  async totales(
+    usuario: UsuarioAutenticado,
+    filtros: FiltrosSolicitudes,
+  ): Promise<TotalesSolicitudes> {
+    const { empresaId, donde, params } = this.condicionesDe(usuario, filtros);
+
+    // El monto se suma en PostgreSQL (NUMERIC) y se lee como texto: exacto al céntimo (RNF-08).
+    const monto =
+      'coalesce(sum(coalesce(s.monto_aprobable, s.monto_solicitado)), 0)::numeric(14,2)::text';
+    const horas = (desde: string, hasta: string) =>
+      `avg(EXTRACT(EPOCH FROM (s.${hasta} - s.${desde})) / 3600) FILTER (WHERE s.${desde} IS NOT NULL AND s.${hasta} IS NOT NULL)`;
+    const [estados, tipos, tiempos] = await Promise.all([
+      this.ctx.db.query<{ estado: EstadoSolicitud; cantidad: number; monto: string }>(
+        `SELECT s.estado, count(*)::int AS cantidad, ${monto} AS monto
+           FROM solicitud_anticipo s WHERE ${donde}
+          GROUP BY s.estado`,
+        params,
+      ),
+      this.ctx.db.query<{ tipo_id: string; cantidad: number; monto: string }>(
+        `SELECT s.tipo_id, count(*)::int AS cantidad, ${monto} AS monto
+           FROM solicitud_anticipo s WHERE ${donde}
+          GROUP BY s.tipo_id`,
+        params,
+      ),
+      this.ctx.db.query<{
+        decididas: number;
+        decididas_en_48h: number;
+        pendientes: number;
+        pendientes_mas_48h: number;
+        respuesta_horas: string | null;
+        pago_horas: string | null;
+        total_horas: string | null;
+      }>(
+        `SELECT count(*) FILTER (WHERE s.fecha_decision IS NOT NULL)::int AS decididas,
+                count(*) FILTER (WHERE s.fecha_decision IS NOT NULL AND s.fecha_envio IS NOT NULL
+                                   AND s.fecha_decision - s.fecha_envio <= interval '48 hours')::int AS decididas_en_48h,
+                count(*) FILTER (WHERE s.estado = 'EN_REVISION')::int AS pendientes,
+                count(*) FILTER (WHERE s.estado = 'EN_REVISION' AND s.fecha_envio IS NOT NULL
+                                   AND now() - s.fecha_envio > interval '48 hours')::int AS pendientes_mas_48h,
+                ${horas('fecha_envio', 'fecha_decision')} AS respuesta_horas,
+                ${horas('fecha_decision', 'fecha_pago')} AS pago_horas,
+                ${horas('fecha_envio', 'fecha_pago')} AS total_horas
+           FROM solicitud_anticipo s WHERE ${donde}`,
+        params,
+      ),
+    ]);
+    const t = tiempos.rows[0];
+    const horasRedondeadas = (v: string | null) =>
+      v === null ? null : Math.round(Number(v) * 10) / 10;
+
+    // El código de cada tipo es dato de CU-02: se pide por su contrato.
+    const porTipo: TotalesSolicitudes['porTipo'] = [];
+    for (const fila of tipos.rows) {
+      const tipo = await this.ctx.deps.empresas.obtenerTipoAnticipo(empresaId, fila.tipo_id);
+      if (tipo) porTipo.push({ codigo: tipo.codigo, cantidad: fila.cantidad, monto: fila.monto });
+    }
+    const orden =
+      <T>(lista: readonly T[]) =>
+      (x: T) =>
+        lista.indexOf(x);
+    return {
+      porEstado: estados.rows.sort(
+        (a, b) => orden(ESTADOS_SOLICITUD)(a.estado) - orden(ESTADOS_SOLICITUD)(b.estado),
+      ),
+      porTipo: porTipo.sort(
+        (a, b) => orden(CODIGOS_TIPO_ANTICIPO)(a.codigo) - orden(CODIGOS_TIPO_ANTICIPO)(b.codigo),
+      ),
+      tiempos: {
+        respuestaHoras: horasRedondeadas(t.respuesta_horas),
+        pagoHoras: horasRedondeadas(t.pago_horas),
+        totalHoras: horasRedondeadas(t.total_horas),
+        decididas: t.decididas,
+        decididasEn48h: t.decididas_en_48h,
+        pendientes: t.pendientes,
+        pendientesMasDe48h: t.pendientes_mas_48h,
+      },
+    };
+  }
+
+  /**
+   * Historia «Consultar solicitudes»: la lista completa que cumple los filtros, como CSV para
+   * Excel (hasta MAXIMO_EXPORTACION filas). RRHH, Tesorería y Finanzas; queda en la auditoría.
+   */
+  async exportar(
+    usuario: UsuarioAutenticado,
+    filtros: FiltrosSolicitudes,
+  ): Promise<{ nombre: string; contenido: string; filas: number }> {
+    const { empresaId, donde, params } = this.condicionesDe(usuario, filtros);
+    const { rows } = await this.ctx.db.query<
+      FilaSolicitud & {
+        canal: CanalPago | null;
+        referencia_pago: string | null;
+        fecha_confirmacion: string | null;
+        incidencia: string | null;
+      }
+    >(
+      `SELECT ${COLUMNAS_SOLICITUD}, i.canal, i.referencia_pago,
+              i.fecha_confirmacion::text AS fecha_confirmacion, i.incidencia
+         FROM solicitud_anticipo s
+         LEFT JOIN instruccion_pago i ON i.solicitud_id = s.id
+        WHERE ${donde}
+        ORDER BY s.fecha_creacion DESC, s.id
+        LIMIT ${MAXIMO_EXPORTACION}`,
+      params,
+    );
+    const [tipos, empleados] = await Promise.all([
+      this.ctx.deps.empresas.listarTiposAnticipo(empresaId),
+      this.resumenesDeEmpleados(
+        empresaId,
+        rows.map((f) => f.empleado_id),
+      ),
+    ]);
+    const nombreTipo = new Map(tipos.map((t) => [t.id, t.nombre]));
+    const canal: Record<CanalPago, string> = {
+      CONTABILIDAD: 'Contabilidad',
+      FIDEICOMISO: 'Fideicomiso',
+    };
+    const filas = rows.map((f) => {
+      const e = empleados.get(f.empleado_id);
+      return [
+        fechaCsv(f.fecha_creacion),
+        e?.nombre ?? '',
+        e?.cedula ?? '',
+        e?.area ?? '',
+        nombreTipo.get(f.tipo_id) ?? '',
+        ETIQUETA_CAUSAL[f.causal as CausalPrestaciones] ?? f.causal,
+        montoCsv(f.monto_solicitado),
+        montoCsv(f.monto_aprobable),
+        ETIQUETA_ESTADO[f.estado],
+        fechaCsv(f.fecha_envio),
+        fechaCsv(f.fecha_decision),
+        fechaCsv(f.fecha_pago),
+        f.canal ? canal[f.canal] : '',
+        f.referencia_pago ?? '',
+        f.fecha_confirmacion ? f.fecha_confirmacion.split('-').reverse().join('/') : '',
+        f.motivo_rechazo ?? f.incidencia ?? '',
+        f.id,
+      ];
+    });
+    const contenido = aCsv([
+      [
+        'Fecha de creación',
+        'Empleado',
+        'Cédula',
+        'Área',
+        'Tipo de anticipo',
+        'Causal',
+        'Monto solicitado',
+        'Monto aprobable',
+        'Estado',
+        'Fecha de envío',
+        'Fecha de decisión',
+        'Fecha de pago',
+        'Canal de pago',
+        'Referencia de pago',
+        'Fecha del pago (Tesorería)',
+        'Motivo de rechazo o incidencia',
+        'Id',
+      ],
+      ...filas,
+    ]);
+    await this.ctx.deps.empresas.registrarAuditoria({
+      empresaId,
+      usuarioId: usuario.id,
+      accion: 'EXPORTACION_SOLICITUDES',
+      entidad: 'solicitud_anticipo',
+      detalle: { filtros: { ...filtros }, filas: filas.length },
+    });
+    return { nombre: `solicitudes-${hoyEnCaracas()}.csv`, contenido, filas: filas.length };
+  }
+
+  /**
+   * Constancia en PDF de un anticipo pagado: para el trabajador y para respaldar el descuento
+   * en su liquidación (Art. 144 LOTTT). La pueden descargar el dueño, RRHH, Tesorería y
+   * Finanzas de la empresa; cada descarga se audita.
+   */
+  async constancia(usuario: UsuarioAutenticado, id: string): Promise<SoporteDescargado> {
+    const solicitud = await this.cargar(this.ctx.db, usuario, id);
+    if (solicitud.estado !== 'PAGADA') {
+      throw new ErrorHttp(
+        409,
+        'CONSTANCIA_NO_DISPONIBLE',
+        'La constancia se emite cuando el anticipo está pagado',
+      );
+    }
+    const [instruccion, empresa, tipo, empleado] = await Promise.all([
+      this.ctx.db.query<FilaInstruccion>(
+        `SELECT ${COLUMNAS_INSTRUCCION} FROM instruccion_pago WHERE solicitud_id = $1`,
+        [solicitud.id],
+      ),
+      this.ctx.deps.empresas.obtenerEmpresa(solicitud.empresa_id),
+      this.ctx.deps.empresas.obtenerTipoAnticipo(solicitud.empresa_id, solicitud.tipo_id),
+      this.ctx.deps.empleados
+        .obtenerEmpleado(solicitud.empresa_id, solicitud.empleado_id)
+        .catch(() => null),
+    ]);
+    const pago = instruccion.rows[0];
+    if (!pago?.referencia_pago) throw noEncontrado('El pago no tiene referencia registrada');
+    const contenido = await generarConstancia({
+      solicitudId: solicitud.id,
+      empresa: { nombre: empresa?.nombre ?? '', rif: empresa?.rif ?? '' },
+      empleado: empleado
+        ? {
+            nombre: empleado.nombre,
+            cedula: empleado.cedula,
+            area: empleado.area,
+            cargo: empleado.cargo,
+          }
+        : null,
+      tipo: { nombre: tipo?.nombre ?? 'Anticipo', baseLegal: tipo?.baseLegal ?? null },
+      causal: solicitud.causal,
+      montoSolicitado: solicitud.monto_solicitado,
+      montoPagado: pago.monto,
+      moneda: empresa?.moneda ?? 'VES',
+      canal: pago.canal,
+      referenciaPago: pago.referencia_pago,
+      fechaEnvio: solicitud.fecha_envio,
+      fechaDecision: solicitud.fecha_decision,
+      fechaPago: solicitud.fecha_pago,
+      fechaConfirmacion: pago.fecha_confirmacion,
+      emitida: new Date(),
+    });
+    await this.ctx.deps.empresas.registrarAuditoria({
+      empresaId: solicitud.empresa_id,
+      usuarioId: usuario.id,
+      accion: 'DESCARGA_CONSTANCIA',
+      entidad: 'solicitud_anticipo',
+      entidadId: solicitud.id,
+    });
+    return {
+      nombre: `constancia-anticipo-${solicitud.id.slice(0, 8)}.pdf`,
+      mime: 'application/pdf',
+      contenido,
+    };
   }
 
   /** Detalle de una solicitud; 404 si es de otra empresa o, para el empleado, de otro empleado. */
@@ -848,9 +1144,12 @@ export class ServicioGestionSolicitudes {
   ): Promise<FilaSolicitud> {
     const { rows } = await c.query<FilaSolicitud>(
       `UPDATE solicitud_anticipo AS s
-          SET estado = $3,
+          SET estado = $3::estado_solicitud,
               monto_aprobable = CASE WHEN $4 THEN $5::numeric ELSE s.monto_aprobable END,
-              motivo_rechazo = COALESCE($6, s.motivo_rechazo)
+              motivo_rechazo = COALESCE($6, s.motivo_rechazo),
+              fecha_envio = CASE WHEN $3::estado_solicitud IN ('ENVIADA', 'EN_REVISION') THEN COALESCE(s.fecha_envio, now()) ELSE s.fecha_envio END,
+              fecha_decision = CASE WHEN $3::estado_solicitud IN ('PAGO_INSTRUIDO', 'RECHAZADA') THEN COALESCE(s.fecha_decision, now()) ELSE s.fecha_decision END,
+              fecha_pago = CASE WHEN $3::estado_solicitud = 'PAGADA' THEN COALESCE(s.fecha_pago, now()) ELSE s.fecha_pago END
         WHERE s.id = $1 AND s.estado = $2
         RETURNING ${COLUMNAS_SOLICITUD}`,
       [
