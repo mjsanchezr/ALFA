@@ -13,6 +13,10 @@ En GitHub: milestone **Sprint 1 — v1.0 MVP**.
 
 ## Historias y estado
 
+> **Actualización (15/10/2026):** con el Brief v1.1, los issues de este sprint se renombraron con
+> la épica y la historia del Brief (por ejemplo, #14 es «[Gestión de solicitudes] Crear solicitud»).
+> La tabla conserva los nombres originales.
+
 Estado al 7 de octubre de 2026: **MVP completo, en `main` como v1.0 y desplegado en Render** (ver [MVP.md](../MVP.md) y el [guion de la demo](../guion-demo.md)).
 
 | Issue | Historia                                                          | Responsable | Estado                                                         |
@@ -54,6 +58,10 @@ la API que sí funcionaban contra la versión final quedaron en `develop` con su
 | #58      | `main` fusionado en `develop`: `develop` queda igual o adelantado respecto de `main`                           |
 
 ## Iteración 2 (semanas 5 a 8, entrega v2.0 el 3 de noviembre)
+
+> **Reemplazado (15/10/2026):** el Brief v1.1 dejó un solo Sprint 2 (16/10 al 03/11) con dos
+> historias por épica. El plan vigente está en [sprint-2.md](sprint-2.md); lo de abajo es el plan
+> anterior, como referencia.
 
 La segunda entrega del plan de evaluación es en la semana 8, así que la iteración 2 tiene dos
 sprints:

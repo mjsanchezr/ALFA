@@ -163,7 +163,7 @@ _Figura 1. Diagrama de casos de uso inicial (v3.1)._
 - Trámites distintos de los anticipos (vacaciones, préstamos): son visión futura ([Anexo B](#anexo-b--visión-a-futuro-alfa-autogestión)).
 
 > **En el repo:** los roles están en `shared/src/dominio.ts` (`ROLES`, `ETIQUETA_ROL`); la matriz
-> de impacto está aplicada con `requerirRol(...)` en `backend/src/modules/*/rutas.ts`.
+> de impacto está aplicada con `requerirRol(...)` en `backend/src/modules/*/rutas/`.
 
 ---
 
@@ -186,8 +186,10 @@ _Figura 1. Diagrama de casos de uso inicial (v3.1)._
 | **RN-13** | Un usuario **solo accede a los datos de su propia empresa**                                                                                                                                  |
 | **RN-14** | Eliminar una empresa o un empleado es una **desactivación**: su historial y su auditoría se conservan                                                                                        |
 
-> **Nota legal:** RN-01, RN-02 y RN-06 resumen la LOTTT y deben verificarse contra el texto
-> oficial antes de congelarlas (issue #7). No sustituyen una opinión legal formal.
+> **Nota legal:** RN-01, RN-02 y RN-06 se verificaron contra el texto oficial de la LOTTT el
+> 17/10/2026 ([verificación](verificacion-lottt.md), issue #7): RN-02 y RN-06 coinciden; RN-01 coincide
+> en su lectura literal y tiene dos puntos por confirmar con la empresa de validación. No sustituyen
+> una opinión legal formal.
 
 ### Ejemplo de RN-02 a RN-04
 
@@ -548,6 +550,28 @@ pruebas de usabilidad) queda para las entregas siguientes, que se planificarán 
 
 Semanas con menos capacidad: la revisión del Brief (semana 5) y el primer examen (22 de octubre,
 semana 6). En GitHub, cada sprint es un _milestone_ con sus issues.
+
+### 8.2.1 Brief v1.1: épicas, historias y sprints (15/10/2026)
+
+Con las observaciones de la profesora, el Brief v1.1 deja **dos sprints** y ordena el producto en
+cuatro épicas por importancia, cada una con dos historias cortas por sprint. Los casos de uso de
+esta guía siguen valiendo como detalle de requisitos; las épicas los agrupan así:
+
+| Épica del Brief v1.1      | Casos de uso y módulo                  | Sprint 1 (MVP)                              | Sprint 2                                       |
+| ------------------------- | -------------------------------------- | ------------------------------------------- | ---------------------------------------------- |
+| Gestión de solicitudes    | CU-01 (`solicitudes`)                  | Crear solicitud · Aprobar solicitud         | Pagar solicitud · Consultar solicitudes        |
+| Gestión de notificaciones | CU-04 (`notificaciones`)               | Crear notificación · Consultar notificación | Modificar notificación · Eliminar notificación |
+| Gestión de empleados      | CU-03 (`empleados`)                    | Registrar empleado · Consultar empleado     | Modificar empleado · Eliminar empleado         |
+| Gestión de empresas       | CU-02 (`empresas`, acceso y seguridad) | Registrar empresa · Consultar empresa       | Modificar empresa · Eliminar empresa           |
+
+- **Notificaciones:** en el Brief son las que RRHH envía a todo el personal. Los avisos de cada
+  solicitud (RF-NOT-01 a RF-NOT-06) siguen funcionando y pertenecen a la épica de solicitudes.
+- **Reportes:** no son un entregable. El dashboard (RF-REP-01) pasa a ser «Consultar solicitudes»
+  y RF-REP-02 se cubre con las consultas de cada épica.
+- **Acceso por rol:** el administrador de la plataforma solo gestiona empresas; RRHH consulta su
+  empresa y sus tipos de anticipo, pero no los cambia.
+
+El plan vigente del Sprint 2 está en [docs/sprints/sprint-2.md](sprints/sprint-2.md).
 
 ### 8.3 Plan de entregas
 

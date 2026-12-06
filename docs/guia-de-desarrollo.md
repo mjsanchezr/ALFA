@@ -22,7 +22,7 @@ Cada módulo tiene:
 
 | Archivo       | Para qué                                                                                                                              |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `rutas.ts`    | Endpoints HTTP del módulo, con el control por rol ya aplicado. Lo que aún no está hecho responde `501`                                |
+| `rutas/`      | Endpoints HTTP del módulo, con el control por rol ya aplicado. Lo que aún no está hecho responde `501`                                |
 | `contrato.ts` | **Lo que el módulo ofrece a los demás** (interfaz TypeScript). Es un contrato: cambiarlo requiere PR con revisión de los consumidores |
 | `mock.ts`     | Implementación falsa del contrato, con datos fijos, para que los demás avancen sin esperarte                                          |
 | `index.ts`    | Lo único que otros módulos pueden importar                                                                                            |
@@ -89,6 +89,30 @@ sección 15.1 del documento. Los IDs fijos están en `backend/src/shared/mocks/d
 
 El login real (`/auth/login` con bcrypt) ya está implementado por CU-02. En las pruebas unitarias,
 generan tokens con `tokenPara(rol)` (`backend/tests/ayudantes.ts`).
+
+- **Revocación:** cada petición comprueba que el usuario y su empresa sigan activos; si alguno se
+  desactivó, el token deja de servir (401) aunque no haya vencido (#62).
+- **Acceso por rol del Brief v1.1:** el administrador de la plataforma solo gestiona empresas; RRHH
+  consulta su empresa y sus tipos de anticipo, pero no los cambia (`PUT /empresas/{id}/tipos-anticipo`
+  es solo del administrador de la plataforma).
+
+### Límite de intentos en las rutas públicas
+
+Login, recuperación y restablecimiento de clave tienen un límite de intentos en memoria (#62). Al
+superarlo, la API responde **429** con `Retry-After`. Se configura con variables opcionales:
+
+| Variable                 | Por defecto         | Qué controla                                                        |
+| ------------------------ | ------------------- | ------------------------------------------------------------------- |
+| `LIMITE_AUTH`            | activo (salvo test) | `true` o `false`; sin valor, queda activo salvo con `NODE_ENV=test` |
+| `LIMITE_LOGIN_MAX`       | 10                  | Intentos de login por correo cada 15 minutos (por IP, 5 veces más)  |
+| `LIMITE_RECUPERAR_MAX`   | 5                   | Pedidos de recuperar la clave por correo cada hora (por IP, 5×)     |
+| `LIMITE_RESTABLECER_MAX` | 10                  | Restablecimientos de clave por IP cada 15 minutos                   |
+| `TRUST_PROXY`            | 1                   | Saltos de proxy de confianza para leer la IP real (0 a 5)           |
+
+El límite por IP usa la IP real del cliente porque la API confía en los proxies que tiene delante
+(`trust proxy = TRUST_PROXY`: nginx en docker-compose y el balanceador de Render). En Render, si el
+límite por IP bloquea a todos a la vez, prueba `TRUST_PROXY=2`. Si muchas personas de una empresa
+salen por la misma IP y se quedan cortas, sube `LIMITE_LOGIN_MAX`.
 
 ## Base de datos
 

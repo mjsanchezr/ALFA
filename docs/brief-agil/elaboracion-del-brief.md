@@ -11,6 +11,42 @@ octubre de 2026). Tiene dos propósitos:
 2. **Servir de guía de estudio** para que los cuatro integrantes puedan defender el brief con
    seguridad y entender el proyecto a fondo (sección 9 en adelante).
 
+> **Versión vigente: 1.1 (15 de octubre de 2026).** Las secciones 4 a 8 explican cómo se hizo la
+> versión 1.0; lo que cambió en la 1.1, con las observaciones de la profesora, está justo abajo.
+
+## Versión 1.1: qué cambió y por qué
+
+| Sección       | Versión 1.1                                                                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Necesidad     | Una meta por épica, en orden de importancia. El entregable de cada meta **es la épica**: Gestión de solicitudes, Gestión de notificaciones, Gestión de empleados y Gestión de empresas   |
+| Backlog       | Las mismas cuatro épicas encabezan el mapa (trazabilidad). **Dos sprints** y **dos historias por épica en cada sprint**: 16 historias de dos palabras, como un verbo (_Crear solicitud_) |
+| Restricciones | Solo del producto. Se agregó «Acceso por rol»: el administrador de la plataforma solo gestiona empresas; RRHH consulta su empresa, pero no la crea, modifica ni elimina                  |
+| Calidad       | Cuatro rangos con las palabras del cliente (la profesora los aprobó)                                                                                                                     |
+| Plan          | La primera iteración (Sprint 1) por historia, con responsable y fechas. Cada historia tiene al menos 11 tareas en Trello                                                                 |
+
+Dos decisiones que hay que saber defender:
+
+- **Gestión de notificaciones** son las notificaciones que RRHH envía a todo el personal (crear,
+  consultar, modificar y eliminar). Los avisos de cada solicitud son parte de la épica de solicitudes.
+- **No hay reportes como entregable:** cada área obtiene lo que necesita con las consultas de su
+  épica (por ejemplo, Finanzas con «Consultar solicitudes»).
+
+![User Story Map de ALFA, versión 1.1](user-story-map-v1-1.png)
+
+| Épica                     | Sprint 1 (MVP, 23/09 al 06/10)              | Sprint 2 (16/10 al 03/11)                      |
+| ------------------------- | ------------------------------------------- | ---------------------------------------------- |
+| Gestión de solicitudes    | Crear solicitud · Aprobar solicitud         | Pagar solicitud · Consultar solicitudes        |
+| Gestión de notificaciones | Crear notificación · Consultar notificación | Modificar notificación · Eliminar notificación |
+| Gestión de empleados      | Registrar empleado · Consultar empleado     | Modificar empleado · Eliminar empleado         |
+| Gestión de empresas       | Registrar empresa · Consultar empresa       | Modificar empresa · Eliminar empresa           |
+
+![Tablero de la primera iteración, versión 1.1](plan-sprint-1-v1-1.png)
+
+Cómo se sigue el trabajo: cada historia es un issue de GitHub (con la etiqueta de su épica) y sus
+tareas son tarjetas del [tablero de Trello](https://trello.com/b/qwdA9Ihg/alfa-plan-de-trabajo-equipo-1),
+cada una con responsable y fecha. El detalle del Sprint 2 está en
+[docs/sprints/sprint-2.md](../sprints/sprint-2.md).
+
 > El brief está en `docs/Brief/Brief ALFA - Equipo 1 v1.0.docx` (y su PDF). Como todos los
 > documentos de Word del curso, **no se sube a GitHub**: pídeselo a Mario si no lo tienes. Las
 > imágenes del brief sí están aquí, en esta carpeta.

@@ -64,14 +64,30 @@ recorrido para presentarlo, paso a paso, en el [guion de la demo](docs/guion-dem
 | **CU-04 Notificaciones** | Bandeja de avisos por rol, correos con reintentos, dashboard por estado y tipo                                                                                 |
 | **Toda la aplicación**   | Actualización en tiempo real cada 5 s, barra lateral por rol, responsive desde 360 px, aislamiento entre empresas                                              |
 
+## Qué agrega el Sprint 2 (Brief v1.1)
+
+El [Brief v1.1](docs/brief-agil/elaboracion-del-brief.md) ordena el producto en cuatro épicas, con
+dos historias cortas por épica en cada sprint. El plan, los issues y el tablero de Trello están en
+el [Sprint 2](docs/sprints/sprint-2.md).
+
+| Épica                     | Qué agrega el Sprint 2                                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gestión de solicitudes    | «Consultar solicitudes»: totales por estado y tipo con filtros y **tiempos de respuesta**; exportación a Excel; constancia del anticipo pagado en PDF; recorrido de cada solicitud |
+| Gestión de notificaciones | Notificaciones de RRHH para todo el personal: crear, consultar (cuántos la leyeron), modificar y eliminar                                                                          |
+| Gestión de empleados      | Aviso de solicitudes en curso antes de desactivar a un empleado                                                                                                                    |
+| Gestión de empresas       | RRHH solo consulta su empresa; el administrador de la plataforma la modifica y confirma la baja con su nombre                                                                      |
+
 ## Equipo
 
-| Integrante       | Módulo (épica)                                   | Rol           |
-| ---------------- | ------------------------------------------------ | ------------- |
-| Mario Sánchez    | CU-01 Gestión de solicitudes de anticipo         | Product Owner |
-| Marcel Garavito  | CU-02 Gestión de empresas (+ seguridad)          | Desarrollo    |
-| Miguel Goncalves | CU-03 Gestión de empleados (+ cálculo de saldos) | Desarrollo    |
-| José Berroterán  | CU-04 Gestión de notificaciones (+ reportes)     | Desarrollo    |
+| Integrante       | Épica del Brief v1.1 (módulo)                                   | Rol           |
+| ---------------- | --------------------------------------------------------------- | ------------- |
+| Mario Sánchez    | Gestión de solicitudes (`solicitudes`, CU-01)                   | Product Owner |
+| José Berroterán  | Gestión de notificaciones (`notificaciones`, CU-04)             | Desarrollo    |
+| Miguel Goncalves | Gestión de empleados (`empleados`, CU-03)                       | Desarrollo    |
+| Marcel Garavito  | Gestión de empresas, con acceso y seguridad (`empresas`, CU-02) | Desarrollo    |
+
+Las épicas van en el orden de importancia del Brief. Los códigos CU-01 a CU-04 son los de los
+documentos del proyecto y siguen nombrando los módulos del código.
 
 El rol de Scrum Master rota por fase.
 
@@ -155,7 +171,7 @@ npm run dev:mock -w frontend     # frontend usando el mock
 ALFA/
 ├── backend/
 │   ├── src/
-│   │   ├── modules/            # un módulo por épica: rutas, contrato, servicio y mock
+│   │   ├── modules/            # un módulo por épica: rutas/, servicios/, datos/, dominio/, pruebas/, contrato y mock
 │   │   │   ├── solicitudes/    # CU-01 · Mario Sánchez
 │   │   │   ├── empresas/       # CU-02 · Marcel Garavito
 │   │   │   ├── empleados/      # CU-03 · Miguel Goncalves
@@ -168,13 +184,12 @@ ALFA/
 │   │   └── worker-correos.ts   # el worker de correos (pg-boss), usado por los dos
 │   ├── db/migrations/          # 001 = modelo (congelado en el Sprint 0), 002 = contenido de soportes
 │   ├── scripts/                # migrador y generador de datos simulados
-│   └── tests/                  # unitarias e integración
+│   └── tests/                  # pruebas de toda la aplicación y ayudantes comunes (las de cada módulo, en su carpeta pruebas/)
 ├── frontend/
 │   ├── public/favicon.svg      # logo de ALFA
 │   └── src/
-│       ├── components/         # barra lateral, acceso, logo y navegación por rol
-│       ├── hooks/useLatido.ts  # actualización en tiempo real
-│       ├── pages/<modulo>/     # pantallas de cada módulo
+│       ├── shared/             # cliente de la API, barra lateral, logo, navegación por rol y useLatido
+│       ├── modules/<modulo>/   # api.ts, paginas/ y pruebas/ de cada módulo
 │       └── estilos.css         # sistema de diseño
 ├── shared/                     # tipos y constantes de dominio compartidos
 ├── docs/
@@ -204,6 +219,7 @@ ALFA/
 
 **Para entender el proyecto**
 
+- [Propuesta de valor y contexto 2026](docs/propuesta-de-valor.md): qué gana cada quien con ALFA, los números que lo venden y qué pasa con la reforma laboral.
 - [Guía del proyecto](docs/proyecto-alfa.md): el Brief, la Especificación de Requisitos y el Documento de Arquitectura en un solo lugar.
 - [Elaboración del Brief y guía de estudio](docs/brief-agil/elaboracion-del-brief.md): cómo se hizo cada sección y cómo defenderla.
 - [Modelo de datos y máquina de estados](docs/modelo-de-datos.md).
@@ -214,7 +230,8 @@ ALFA/
 - [Guía de contribución](CONTRIBUTING.md): ramas, PR, hotfix, sincronización de `main` y `develop`. **Léela antes de tu primer PR.**
 - [Guía de desarrollo](docs/guia-de-desarrollo.md): arquitectura, cómo agregar funcionalidad, frontend y producción.
 - Módulos: [CU-01 Solicitudes](docs/modulos/cu-01-solicitudes.md) · [CU-02 Empresas](docs/modulos/cu-02-empresas.md) · [CU-03 Empleados](docs/modulos/cu-03-empleados.md) · [CU-04 Notificaciones](docs/modulos/cu-04-notificaciones.md).
-- Sprints: [Sprint 0](docs/sprints/sprint-0.md) · [Sprint 1 — MVP](docs/sprints/sprint-1-mvp.md).
+- Sprints: [Sprint 0](docs/sprints/sprint-0.md) · [Sprint 1 — MVP](docs/sprints/sprint-1-mvp.md) · [Sprint 2 — segunda entrega](docs/sprints/sprint-2.md).
+- Plan de trabajo en [Trello](https://trello.com/b/qwdA9Ihg/alfa-plan-de-trabajo-equipo-1): una lista por épica y una tarea por tarjeta, cada una con su issue de GitHub.
 
 ## Plan de entregas
 
@@ -222,11 +239,11 @@ A pedido de la profesora, el MVP se entrega en **dos semanas** (sprint 1). Segú
 evaluación, la segunda entrega es el **3 de noviembre (semana 8)**; las entregas tercera a quinta
 se planificarán más adelante. Detalle en la [guía del proyecto](docs/proyecto-alfa.md#82-cronograma).
 
-| Versión            | Fecha (semana)                 | Contenido                                                                                                                                       |
-| ------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| v1.0 — MVP         | **6 de octubre de 2026** (4)   | Anticipo de prestaciones de punta a punta: empresas, empleados con saldo, solicitud validada, aprobación, confirmación de pago y notificaciones |
-| v2.0 — Iteración 2 | **3 de noviembre de 2026** (8) | Jornada extendida, importación CSV y recálculo de saldos, aprobadores y destinatarios por empresa, reportes exportables y consulta de auditoría |
-| Siguientes         | Semanas 9 a 14 (por definir)   | Viáticos, recordatorios, 2FA, pruebas de carga y de seguridad, pruebas de usabilidad y documentación final                                      |
+| Versión         | Fecha (semana)                 | Contenido                                                                                                                                       |
+| --------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.0 — MVP      | **6 de octubre de 2026** (4)   | Anticipo de prestaciones de punta a punta: empresas, empleados con saldo, solicitud validada, aprobación, confirmación de pago y notificaciones |
+| v2.0 — Sprint 2 | **3 de noviembre de 2026** (8) | Pagar y consultar solicitudes; crear, consultar, modificar y eliminar notificaciones de RRHH; modificar y eliminar empleados y empresas         |
+| Siguientes      | Semanas 9 a 14 (por definir)   | Viáticos, recordatorios, 2FA, pruebas de carga y de seguridad, pruebas de usabilidad y documentación final                                      |
 
 ### Estado: MVP entregado (v1.0)
 
@@ -242,3 +259,9 @@ Render. `develop` está al día con `main`.
 | Transversal          | ✅ Tiempo real y despliegue (#50), entrega (#51), rediseño de la interfaz (#54) |
 
 El detalle de cada historia está en el [sprint 1](docs/sprints/sprint-1-mvp.md).
+
+### Sprint 2 en curso (16/10 al 03/11)
+
+Las historias del Sprint 2 están en PR hacia `develop` (#78 a #81) y en el
+[tablero de Trello](https://trello.com/b/qwdA9Ihg/alfa-plan-de-trabajo-equipo-1). El estado de
+cada una está en el [Sprint 2](docs/sprints/sprint-2.md).
