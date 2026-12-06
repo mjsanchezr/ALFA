@@ -40,12 +40,14 @@ para trabajar sin base de datos.
 
 ## Cómo implementar tu módulo
 
+La organización de las carpetas está en [estructura-del-codigo.md](estructura-del-codigo.md).
+
 1. **Crea el servicio real** en tu carpeta, por ejemplo
-   `backend/src/modules/empleados/servicio.ts`, con una clase que implemente tu contrato:
+   `backend/src/modules/empleados/servicios/servicio-empleados-pg.ts`, con una clase que implemente tu contrato:
    ```ts
    export class ServicioEmpleadosPg implements ServicioEmpleados { … }
    ```
-2. **Implementa los endpoints** en `rutas.ts`, reemplazando `pendiente` por tu controlador.
+2. **Implementa los endpoints** en `rutas/`, reemplazando `pendiente` por tu controlador.
    Valida la entrada con `zod`: si lanza `ZodError`, el manejador común responde `400`.
    Para errores de negocio lanza `ErrorHttp` (`shared/http/errores.ts`).
 3. **Filtra siempre por empresa** (RN-13): usa `empresaDelUsuario(req.usuario!)` en cada
@@ -53,8 +55,8 @@ para trabajar sin base de datos.
 4. **Pagina todos los listados** con `leerPaginacion(req.query)` y `paginar(...)` (RNF-04).
 5. **Cambia el mock por tu implementación** en `dependencias.ts` (una línea).
    Los demás módulos no cambian nada.
-6. **Pruebas**: unitarias en `backend/tests/unit/`, de base de datos en
-   `backend/tests/integracion/` (corren cuando existe `DATABASE_URL`, siempre en CI).
+6. **Pruebas**: en la carpeta `pruebas/` de tu módulo. Las de base de datos terminan en
+   `.integracion.test.ts` (corren cuando existe `DATABASE_URL`, siempre en CI).
    Cobertura mínima: 90% en cálculo y validaciones, 60% en el resto (RNF-11).
 
 ### Ejemplo: consumir otro módulo desde CU-01
@@ -121,7 +123,7 @@ con las solicitudes pagadas y comprometidas, rechazos con motivo e instrucciones
 solo en solicitudes aprobadas.
 
 > El saldo que guarda el generador es una **aproximación** para poblar la base. El cálculo
-> oficial de la garantía (RN-01) es el de CU-03 (`backend/src/modules/empleados/calculo.ts`, #44):
+> oficial de la garantía (RN-01) es el de CU-03 (`backend/src/modules/empleados/dominio/calculo.ts`, #44):
 > se aplica al registrar o modificar un empleado y al recalcular su saldo.
 
 ## Contrato de la API y mock
@@ -136,13 +138,13 @@ solo en solicitudes aprobadas.
 
 ## Pruebas
 
-| Tipo           | Herramienta              | Dónde                         | Comando                                     |
-| -------------- | ------------------------ | ----------------------------- | ------------------------------------------- |
-| Unitarias API  | Jest + Supertest         | `backend/tests/unit`          | `npm test -w backend`                       |
-| Integración BD | Jest + PostgreSQL        | `backend/tests/integracion`   | `DATABASE_URL=... npm test -w backend`      |
-| Frontend       | Vitest + Testing Library | `frontend/src/**/*.test.tsx`  | `npm test -w frontend`                      |
-| Carga          | k6                       | `tests/carga/api.js`          | `k6 run -e PERFIL=carga tests/carga/api.js` |
-| Aceptación     | Casos de la sección 15.1 | se automatizan en cada módulo | —                                           |
+| Tipo           | Herramienta              | Dónde                                          | Comando                                     |
+| -------------- | ------------------------ | ---------------------------------------------- | ------------------------------------------- |
+| Unitarias API  | Jest + Supertest         | `backend/src/**/pruebas/*.test.ts`             | `npm test -w backend`                       |
+| Integración BD | Jest + PostgreSQL        | `backend/src/**/pruebas/*.integracion.test.ts` | `DATABASE_URL=... npm test -w backend`      |
+| Frontend       | Vitest + Testing Library | `frontend/src/**/*.test.tsx`                   | `npm test -w frontend`                      |
+| Carga          | k6                       | `tests/carga/api.js`                           | `k6 run -e PERFIL=carga tests/carga/api.js` |
+| Aceptación     | Casos de la sección 15.1 | se automatizan en cada módulo                  | —                                           |
 
 Las pruebas de integración crean una base temporal propia y la eliminan al terminar.
 
@@ -181,8 +183,8 @@ Los errores que más se repitieron en las revisiones del sprint 1:
       `app.ts`. Si no, la API sigue usando el mock.
 - [ ] La respuesta tiene **exactamente** la forma del esquema de `docs/api/openapi.yaml`.
 - [ ] Nada de datos inventados como "respuesta de contingencia": si algo falla, responde el error.
-- [ ] Las pruebas están en `backend/tests/` (Jest no busca en `src/`) y hay al menos una de
-      integración con PostgreSQL (`crearBdTemporal` de `tests/integracion/cu02-ayudantes.ts`).
+- [ ] Las pruebas están en la carpeta `pruebas/` de tu módulo y hay al menos una de
+      integración con PostgreSQL (`crearBdTemporal` de `backend/tests/ayudantes-bd.ts`).
 - [ ] No agregaste dependencias ni tocaste `package-lock.json` sin avisar (no hace falta
       `dotenv`: la configuración se lee con `cargarEnv()` de `backend/src/config/env.ts`).
 - [ ] En el frontend llamas a la API con `api()` (envía el token), muestras montos con
@@ -193,24 +195,24 @@ Los errores que más se repitieron en las revisiones del sprint 1:
 
 ### Cómo está armado
 
-| Pieza                              | Para qué                                                                                                  |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `src/App.tsx`                      | Rutas. Sin sesión todo lleva a `/ingresar`; `/` abre la pantalla principal del rol                        |
-| `src/components/LayoutAcceso.tsx`  | Pantallas sin sesión (ingresar, recuperar clave, consentimiento, 404): la marca a un lado y el formulario |
-| `src/components/Layout.tsx`        | Aplicación con sesión: barra lateral (menú deslizable en el celular), usuario y botón Salir               |
-| `src/components/navegacion.ts`     | `MENU_POR_ROL`: qué ve cada rol en la barra lateral y con qué pantalla abre (`inicioDeRol`)               |
-| `src/components/RutaProtegida.tsx` | Redirige al inicio de sesión y, después de ingresar, vuelve a donde iba                                   |
-| `src/components/Logo.tsx`          | La marca de ALFA (también en `public/favicon.svg`)                                                        |
-| `src/hooks/useLatido.ts`           | Tiempo real: vuelve a pedir los datos cada 5 s con la pestaña visible y al volver a ella                  |
-| `src/estilos.css`                  | Sistema de diseño: colores (`--marca-*`, `--tinta-*`), botones, formularios, tablas y estados             |
-| `src/pages/<modulo>/`              | Las pantallas de cada módulo y sus estilos propios                                                        |
+| Pieza                                      | Para qué                                                                                                  |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`                              | Rutas. Sin sesión todo lleva a `/ingresar`; `/` abre la pantalla principal del rol                        |
+| `src/shared/componentes/LayoutAcceso.tsx`  | Pantallas sin sesión (ingresar, recuperar clave, consentimiento, 404): la marca a un lado y el formulario |
+| `src/shared/componentes/Layout.tsx`        | Aplicación con sesión: barra lateral (menú deslizable en el celular), usuario y botón Salir               |
+| `src/shared/componentes/navegacion.ts`     | `MENU_POR_ROL`: qué ve cada rol en la barra lateral y con qué pantalla abre (`inicioDeRol`)               |
+| `src/shared/componentes/RutaProtegida.tsx` | Redirige al inicio de sesión y, después de ingresar, vuelve a donde iba                                   |
+| `src/shared/componentes/Logo.tsx`          | La marca de ALFA (también en `public/favicon.svg`)                                                        |
+| `src/shared/hooks/useLatido.ts`            | Tiempo real: vuelve a pedir los datos cada 5 s con la pestaña visible y al volver a ella                  |
+| `src/estilos.css`                          | Sistema de diseño: colores (`--marca-*`, `--tinta-*`), botones, formularios, tablas y estados             |
+| `src/modules/<modulo>/`                    | Cada módulo: `api.ts` (sus llamadas a la API), `paginas/`, `pruebas/` y sus estilos                       |
 
 ### Reglas para pantallas nuevas
 
-- **Una pantalla nueva** va en `frontend/src/pages/<modulo>/`, su ruta en `App.tsx` (dentro de
+- **Una pantalla nueva** va en `frontend/src/modules/<modulo>/paginas/`, su ruta en `App.tsx` (dentro de
   `RutaProtegida` si necesita sesión) y, si es parte del menú, su entrada en `MENU_POR_ROL` con
   un ícono de [lucide](https://lucide.dev/icons/).
-- **Datos:** llama a la API con `api<T>(ruta)` de `src/api/cliente.ts` (envía el token); los tipos
+- **Datos:** llama a la API con `api<T>(ruta)` de `src/shared/api/cliente.ts` (envía el token); los tipos
   están en `@alfa/shared`.
 - **Tiempo real:** pon `const latido = useLatido()` en las dependencias del efecto que carga los
   datos. No lo uses en formularios que el usuario está llenando.

@@ -1,3 +1,4 @@
+// Capa compartida: configuración del envío de correo (nodemailer) para CU-02 y CU-04.
 import nodemailer from 'nodemailer';
 import type { Env } from '../../config/env';
 
@@ -11,6 +12,7 @@ export function crearTransporteSmtp(env: Env) {
     {
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,
+      // El puerto 465 usa TLS desde el inicio; los demás puertos negocian la seguridad después.
       secure: env.SMTP_PORT === 465,
       auth:
         env.SMTP_USUARIO && env.SMTP_CLAVE

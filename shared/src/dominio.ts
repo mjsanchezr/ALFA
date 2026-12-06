@@ -84,6 +84,7 @@ export type CanalPago = (typeof CANALES_PAGO)[number];
 export const CANALES_NOTIFICACION = ['CORREO', 'APP'] as const;
 export type CanalNotificacion = (typeof CANALES_NOTIFICACION)[number];
 
+/** Estado de entrega de un aviso: PENDIENTE hasta enviarse, ENVIADO si salió bien, FALLIDO al agotar los reintentos. */
 export const ESTADOS_ENVIO = ['PENDIENTE', 'ENVIADO', 'FALLIDO'] as const;
 export type EstadoEnvio = (typeof ESTADOS_ENVIO)[number];
 

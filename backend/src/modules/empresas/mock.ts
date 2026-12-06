@@ -1,3 +1,4 @@
+// Mock de CU-02 con datos fijos en memoria, para desarrollar y probar otros módulos sin base de datos.
 import { CODIGOS_TIPO_ANTICIPO, type CodigoTipoAnticipo } from '@alfa/shared';
 import {
   EMPRESAS,
@@ -9,6 +10,7 @@ import type { EntradaAuditoria, ServicioEmpresas } from './contrato';
 
 /** Mock de CU-02 para desarrollar los demás módulos sin la implementación real. */
 export class ServicioEmpresasMock implements ServicioEmpresas {
+  /** Entradas de auditoría recibidas, para verificarlas en las pruebas. */
   readonly auditoria: EntradaAuditoria[] = [];
 
   async obtenerEmpresa(empresaId: string) {

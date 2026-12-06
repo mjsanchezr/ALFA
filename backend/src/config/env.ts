@@ -1,5 +1,11 @@
+/**
+ * Configuración del servidor: define y valida con zod las variables de entorno. Si falta o es
+ * inválida alguna, el arranque falla con un mensaje claro. La usan `app.ts`, `server.ts` y los
+ * workers.
+ */
 import { z } from 'zod';
 
+/** Esquema de las variables de entorno, con sus valores por defecto para desarrollo. */
 const esquema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
@@ -36,6 +42,11 @@ const esquema = z.object({
     .transform((v) => v === 'true'),
   // …y la API sirve también la web ya compilada (frontend/dist) desde esta carpeta.
   WEB_DIR: z.string().optional(),
+  // Saltos de proxy de confianza para leer la IP real del cliente (req.ip). nginx en docker-compose: 1.
+  // En Render el tráfico puede pasar por Cloudflare y por el balanceador: si el límite por IP deja
+  // de distinguir a los usuarios, probar con 2. Un valor mayor al real permite falsear la IP con
+  // el encabezado X-Forwarded-For; 0 no confía en ningún proxy.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   // Límite de intentos en las rutas públicas de autenticación (por correo; por IP, 5 veces más).
   // Sin LIMITE_AUTH queda activo salvo en las pruebas (NODE_ENV=test).
   LIMITE_AUTH: z
@@ -47,13 +58,20 @@ const esquema = z.object({
   LIMITE_RESTABLECER_MAX: z.coerce.number().int().positive().default(10), // por 15 minutos, por IP
 });
 
+/** Configuración ya validada y tipada. */
 export type Env = z.infer<typeof esquema>;
 
+// Regla entre campos: en producción los soportes siempre deben cifrarse (RNF-03).
 const esquemaConReglas = esquema.refine((e) => e.NODE_ENV !== 'production' || !!e.SOPORTES_CLAVE, {
   message: 'SOPORTES_CLAVE es obligatoria en producción',
   path: ['SOPORTES_CLAVE'],
 });
 
+/**
+ * Valida las variables de entorno y devuelve la configuración tipada.
+ * @param fuente de dónde leer las variables (por defecto `process.env`; las pruebas pasan un objeto).
+ * @throws Error con la lista de variables inválidas.
+ */
 export function cargarEnv(fuente: NodeJS.ProcessEnv = process.env): Env {
   const resultado = esquemaConReglas.safeParse(fuente);
   if (!resultado.success) {

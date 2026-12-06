@@ -37,7 +37,7 @@
     "datos:demo": "npm run datos -w backend -- --perfil demo",
     "datos:carga": "npm run datos -w backend -- --perfil carga",
     "mock": "prism mock docs/api/openapi.yaml --port 4010 --host 0.0.0.0",
-    "openapi:check": "npm run test -w backend -- tests/unit/openapi.test.ts",
+    "openapi:check": "npm run test -w backend -- tests/openapi.test.ts",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui"
   },

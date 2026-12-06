@@ -1,6 +1,8 @@
+// Capa de seguridad compartida: limita los intentos por ventana de tiempo (anti fuerza bruta).
 import type { Request, RequestHandler } from 'express';
 import { ErrorHttp } from '../http/errores';
 
+/** Configuración del límite: cuántas solicitudes, en qué ventana y cómo se agrupan. */
 export interface OpcionesLimite {
   /** Solicitudes permitidas por clave dentro de la ventana. */
   maximo: number;
@@ -9,6 +11,7 @@ export interface OpcionesLimite {
   clave: (req: Request) => string | undefined;
 }
 
+/** Solicitudes contadas de una clave y el instante en que su ventana se reinicia. */
 interface Contador {
   cuenta: number;
   reinicio: number;
@@ -26,6 +29,7 @@ export function limitarSolicitudes(
   { maximo, ventanaMs, clave }: OpcionesLimite,
   ahora: () => number = Date.now,
 ): RequestHandler {
+  // Contadores en memoria: se pierden al reiniciar y no se comparten entre instancias.
   const contadores = new Map<string, Contador>();
 
   return (req, res, next) => {
@@ -35,15 +39,18 @@ export function limitarSolicitudes(
       return;
     }
     const t = ahora();
+    // Limpieza para que el mapa no crezca sin límite: se eliminan las ventanas ya vencidas.
     if (contadores.size > MAX_CLAVES) {
       for (const [c, v] of contadores) if (v.reinicio <= t) contadores.delete(c);
     }
     let contador = contadores.get(k);
+    // Primera solicitud de la clave, o su ventana ya venció: se empieza a contar de nuevo.
     if (!contador || contador.reinicio <= t) {
       contador = { cuenta: 0, reinicio: t + ventanaMs };
       contadores.set(k, contador);
     }
     contador.cuenta += 1;
+    // Superado el máximo: 429 e indicación de cuánto esperar (cabecera Retry-After, en segundos).
     if (contador.cuenta > maximo) {
       const segundos = Math.ceil((contador.reinicio - t) / 1000);
       res.set('Retry-After', String(segundos));
