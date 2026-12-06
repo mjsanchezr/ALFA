@@ -377,7 +377,8 @@ describirConBd('CU-02 empresas (PostgreSQL)', () => {
         antes: TipoAuditado[];
         despues: TipoAuditado[];
       };
-      const jornada = (tipos: TipoAuditado[]) => tipos.find((t) => t.codigo === 'JORNADA_EXTENDIDA');
+      const jornada = (tipos: TipoAuditado[]) =>
+        tipos.find((t) => t.codigo === 'JORNADA_EXTENDIDA');
       expect(jornada(antes)?.activo).toBe(true);
       expect(jornada(despues)?.activo).toBe(false);
     });
