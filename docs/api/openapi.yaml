@@ -37,8 +37,6 @@ tags:
     description: 'Responsable: Mario Sánchez'
   - name: CU-04 Notificaciones
     description: 'Responsable: José Berroterán'
-  - name: CU-04 Reportes
-    description: 'Responsable: José Berroterán'
   - name: Gestión de notificaciones
     description: 'Notificaciones de RRHH al personal (Brief v1.1). Responsable: José Berroterán'
 security:
@@ -1069,47 +1067,6 @@ paths:
               schema: { $ref: '#/components/schemas/ComunicadoRecibido' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
-  /reportes/dashboard:
-    get:
-      tags: [CU-04 Reportes]
-      summary: Dashboard de solicitudes por estado y tipo (RF-REP-01)
-      operationId: obtenerDashboard
-      responses:
-        '200':
-          description: Conteos y montos agregados
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Dashboard' }
-        '403': { $ref: '#/components/responses/AccesoDenegado' }
-
-  /reportes/anticipos:
-    get:
-      tags: [CU-04 Reportes]
-      summary: Datos por total, tipo, empleado, área y periodo (RF-REP-02 — Fase 2)
-      operationId: reporteAnticipos
-      parameters:
-        - name: agrupar
-          in: query
-          required: true
-          schema: { type: string, enum: [total, tipo, empleado, area] }
-        - { name: desde, in: query, schema: { type: string, format: date } }
-        - { name: hasta, in: query, schema: { type: string, format: date } }
-        - name: formato
-          in: query
-          schema: { type: string, enum: [json, pdf, xlsx], default: json }
-      responses:
-        '200':
-          description: Filas del reporte (o archivo si formato es pdf/xlsx)
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/FilaReporte' }
-            application/pdf: { schema: { type: string, format: binary } }
-            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
-              schema: { type: string, format: binary }
-        '403': { $ref: '#/components/responses/AccesoDenegado' }
-
 components:
   securitySchemes:
     bearerAuth:
@@ -1710,11 +1667,3 @@ components:
               codigo: { $ref: '#/components/schemas/CodigoTipoAnticipo' }
               cantidad: { type: integer, example: 40 }
               monto: { $ref: '#/components/schemas/Monto' }
-    FilaReporte:
-      type: object
-      required: [grupo, cantidad, montoSolicitado, montoPagado]
-      properties:
-        grupo: { type: string, example: Operaciones }
-        cantidad: { type: integer, example: 18 }
-        montoSolicitado: { $ref: '#/components/schemas/Monto' }
-        montoPagado: { $ref: '#/components/schemas/Monto' }

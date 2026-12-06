@@ -166,12 +166,6 @@ describe('mocks de los módulos (contratos del Sprint 0)', () => {
         comprometido: '0.00',
       });
       expect(await deps.solicitudes.obtenerSolicitud(IDS.empresaGrande, 'no-existe')).toBeNull();
-      const resumen = await deps.solicitudes.resumenPorEstadoYTipo(IDS.empresaGrande);
-      expect(resumen.porEstado.map((f) => f.estado)).toContain('PAGADA');
-      expect(resumen.porTipo[0]).toMatchObject({
-        tipoId: IDS.tipoPrestacionesGrande,
-        monto: '3300.00',
-      });
     });
   });
 });

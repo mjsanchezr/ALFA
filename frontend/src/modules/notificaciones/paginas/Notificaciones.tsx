@@ -2,12 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorDeApi } from '../../../shared/api/cliente';
-import {
-  listarNotificaciones,
-  marcarNotificacionLeida,
-  type PaginaDeAvisos,
-  puedeVerDashboard,
-} from '../api';
+import { listarNotificaciones, marcarNotificacionLeida, type PaginaDeAvisos } from '../api';
 import { useSesion } from '../../empresas/useSesion';
 import '../../empresas/empresas.css';
 import '../../solicitudes/solicitudes.css';
@@ -171,13 +166,6 @@ export function Notificaciones() {
       </div>
 
       <ComunicadosRecibidos />
-
-      {/* El enlace al dashboard solo aparece para los roles que pueden verlo (RRHH y Finanzas). */}
-      {puedeVerDashboard(usuario.rol) && (
-        <p className="enlace-dashboard">
-          <Link to="/reportes">Ver dashboard de solicitudes</Link>
-        </p>
-      )}
 
       {/* Cambiar de pestaña vuelve a la página 1. */}
       <ul className="pestanas" aria-label="Filtrar avisos">

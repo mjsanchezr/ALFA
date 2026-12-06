@@ -1,30 +1,30 @@
-# CU-04 Gestión de notificaciones + reportes
+# CU-04 Gestión de notificaciones
 
 **Responsable:** José Berroterán · **Revisión cruzada:** CU-02 Empresas (Marcel Garavito)
-**Estado:** MVP implementado (historias #25, #26 y #27 del Sprint 1)
+**Estado:** MVP implementado (historias #25, #26 y #27 del Sprint 1); el dashboard (#27) se quitó en el Sprint 2
 
 CU-04 avisa a cada actor cuando le toca actuar o debe estar informado: crea el aviso en su
-bandeja de la aplicación, encola el correo y un proceso aparte lo envía. Además ofrece el
-dashboard de solicitudes por estado y tipo a RRHH y Finanzas. El detalle de cada endpoint está
+bandeja de la aplicación, encola el correo y un proceso aparte lo envía. El dashboard de
+solicitudes por estado y tipo que traía el MVP se quitó en el Sprint 2 (sección 7). El detalle de cada endpoint está
 en [`docs/api/openapi.yaml`](../api/openapi.yaml).
 
 ## 1. Qué cubre
 
-| Requerimiento | Qué hace                                                                        | Historia                                    |
-| ------------- | ------------------------------------------------------------------------------- | ------------------------------------------- |
-| RF-NOT-01     | Avisa a RRHH cuando una solicitud queda lista para revisión                     | #25 Bandeja de avisos y encolado de correos |
-| RF-NOT-02     | Avisa la aprobación a Tesorería, a Finanzas y al empleado                       | #25                                         |
-| RF-NOT-03     | Avisa el rechazo al empleado, con el motivo                                     | #25                                         |
-| RF-NOT-04     | Avisa el pago confirmado al empleado y a Finanzas                               | #25                                         |
-| RF-NOT-05     | Bandeja de avisos en la aplicación, con leídos y no leídos                      | #25                                         |
-| RF-NOT-06     | Correos asíncronos: se encolan al crear el aviso y los envía el worker          | #25 (encolado) y #26 (worker, reintentos)   |
-| RF-REP-01     | Dashboard de solicitudes por estado y tipo, con cantidades y montos por empresa | #27 Dashboard                               |
+| Requerimiento | Qué hace                                                                  | Historia                                    |
+| ------------- | ------------------------------------------------------------------------- | ------------------------------------------- |
+| RF-NOT-01     | Avisa a RRHH cuando una solicitud queda lista para revisión               | #25 Bandeja de avisos y encolado de correos |
+| RF-NOT-02     | Avisa la aprobación a Tesorería, a Finanzas y al empleado                 | #25                                         |
+| RF-NOT-03     | Avisa el rechazo al empleado, con el motivo                               | #25                                         |
+| RF-NOT-04     | Avisa el pago confirmado al empleado y a Finanzas                         | #25                                         |
+| RF-NOT-05     | Bandeja de avisos en la aplicación, con leídos y no leídos                | #25                                         |
+| RF-NOT-06     | Correos asíncronos: se encolan al crear el aviso y los envía el worker    | #25 (encolado) y #26 (worker, reintentos)   |
+| RF-REP-01     | Dashboard de solicitudes por estado y tipo (v1.0; quitado en el Sprint 2) | #27 Dashboard                               |
 
 Además de los cuatro eventos de la tabla de requerimientos, CU-04 avisa a RRHH cuando el
 empleado cancela una solicitud en revisión (`solicitud_cancelada`, agregado en el Sprint 0).
 
 Queda para la **iteración 2 y posteriores**: las reglas de destinatarios que cada empresa pueda
-configurar (RF-NOT-07), los reportes exportables (RF-REP-02) y los recordatorios (RF-NOT-08). Ver
+configurar (RF-NOT-07), los reportes exportables (RF-REP-02, fuera del Brief v1.1) y los recordatorios (RF-NOT-08). Ver
 la [sección 12](#12-queda-para-la-iteración-2-y-posteriores).
 
 ## 2. A quién se avisa en cada evento (UC-04.1, RN-10)
@@ -170,32 +170,13 @@ sequenceDiagram
 - El administrador de la plataforma no pertenece a ninguna empresa: no tiene bandeja y recibe una
   página vacía.
 
-## 7. Dashboard de solicitudes por estado y tipo (RF-REP-01)
+## 7. Dashboard de solicitudes (RF-REP-01): quitado en el Sprint 2
 
-`GET /reportes/dashboard`, para el Administrador de RRHH y para Finanzas (Gerencia en una pyme).
-
-```json
-{
-  "porEstado": [
-    { "estado": "EN_REVISION", "cantidad": 2, "monto": "1500.00" },
-    { "estado": "PAGADA", "cantidad": 1, "monto": "750.00" }
-  ],
-  "porTipo": [{ "codigo": "PRESTACIONES", "cantidad": 3, "monto": "2250.00" }]
-}
-```
-
-- Es exactamente el esquema `Dashboard` del OpenAPI: sin `montoTotal`, sin números decimales. Los
-  montos son **texto con dos decimales**, calculados por PostgreSQL con `NUMERIC` (RNF-08).
-- **No tiene SQL propio.** Los datos salen de `deps.solicitudes.resumenPorEstadoYTipo(empresaId)`
-  (CU-01) y cada `tipoId` se traduce a su código con `deps.empresas.obtenerTipoAnticipo` (CU-02).
-- El `monto` de cada grupo es la suma del monto aprobable de sus solicitudes o, si todavía no tienen
-  uno, del solicitado.
-- `porEstado` va en el orden de `ESTADOS_SOLICITUD` y `porTipo` en el de `CODIGOS_TIPO_ANTICIPO`. Solo
-  trae los grupos que tienen solicitudes; la pantalla completa con ceros los ocho estados.
-- Un `tipoId` que ya no se encuentra se **omite con una advertencia** en el registro: no se inventa un
-  código.
-- **Si algo falla, responde el error** (`500`). No hay datos de ejemplo ni de contingencia.
-- `GET /reportes/anticipos` (reportes exportables) sigue respondiendo `501`: es de la iteración 2.
+La v1.0 traía `GET /reportes/dashboard` (y `GET /reportes/anticipos`, que respondía `501`) para
+RRHH y Finanzas. El Brief v1.1 no tiene reportes: en el Sprint 2 se quitaron la API, la pantalla
+`/reportes` y el método `resumenPorEstadoYTipo` del contrato de CU-01. Los reemplaza **Consultar
+solicitudes** (`GET /solicitudes/totales`, pantalla `/consultas`), que es de la épica de
+solicitudes (ver [CU-01](cu-01-solicitudes.md)). En la web, `/reportes` redirige a `/consultas`.
 
 ## 8. Endpoints
 
@@ -203,20 +184,12 @@ sequenceDiagram
 | ---------------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
 | `GET /notificaciones`              | Todos los roles con empresa | Bandeja del usuario, paginada (`pagina`, `tamanoPagina`) y con el filtro `leida` |
 | `PATCH /notificaciones/{id}/leida` | El dueño del aviso          | Marca el aviso como leído; `403` si es de otra persona, `404` si no existe       |
-| `GET /reportes/dashboard`          | `ADMIN_RRHH` y `FINANZAS`   | Cantidades y montos por estado y por tipo de la empresa del token                |
-| `GET /reportes/anticipos`          | `ADMIN_RRHH` y `FINANZAS`   | Pendiente: responde `501` hasta la iteración 2                                   |
 
 ## 9. Aislamiento y seguridad
 
-- **La empresa sale solo del token** (`empresaDelUsuario`). El dashboard no tiene ningún parámetro
-  `empresaId`: si llega en la consulta o en el cuerpo, se ignora. Una prueba lo comprueba con dos
-  empresas.
 - **Cada usuario ve solo lo suyo.** La bandeja filtra por el usuario y la empresa del token, y marcar
   como leído un aviso ajeno es `403` (RN-13).
-- **El administrador de la plataforma** no tiene bandeja ni dashboard: las solicitudes y los avisos son
-  datos de cada empresa.
-- **El dashboard solo lo ven RRHH y Finanzas.** El empleado, Tesorería y el administrador de la
-  plataforma reciben `403`; sin token, `401`.
+- **El administrador de la plataforma** no tiene bandeja: los avisos son datos de cada empresa.
 - A los usuarios desactivados no se les avisa, y el aviso de una empresa nunca llega a usuarios de otra.
 - Todo el SQL es parametrizado. El correo lleva el mismo texto que el aviso de la bandeja, sin
   datos adicionales.
@@ -224,8 +197,8 @@ sequenceDiagram
 ## 10. Cómo se integra con los demás módulos
 
 `ServicioNotificacionesPg` (`backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts`) implementa el contrato
-`ServicioNotificaciones` y está registrado en `dependencias.ts`; las rutas de la bandeja y del
-dashboard las reciben desde `app.ts`. CU-04 **no ofrece métodos a CU-01**: se suscribe a sus eventos.
+`ServicioNotificaciones` y está registrado en `dependencias.ts`; las rutas de la bandeja
+las reciben desde `app.ts`. CU-04 **no ofrece métodos a CU-01**: se suscribe a sus eventos.
 
 **CU-01 publica en el bus** (`shared/eventos/bus.ts`) los cinco eventos de la sección 2. Todos llevan
 `empresaId`, `solicitudId`, `empleadoId` y `ocurridoEn`; el rechazo trae además el `motivo`. CU-01 no
@@ -236,9 +209,7 @@ decide a quién avisar: eso lo resuelve CU-04 con las reglas de cada empresa.
 | `obtenerEmpresa`                                                  | CU-02 | Perfil (grande o pyme) y moneda de los textos                      |
 | `listarReglas`                                                    | CU-02 | Qué rol recibe cada evento y por qué canal                         |
 | `listarUsuariosPorRol` (solo activos), `obtenerUsuarioDeEmpleado` | CU-02 | Los usuarios destinatarios de cada rol y la cuenta del solicitante |
-| `obtenerTipoAnticipo`                                             | CU-02 | Código de cada tipo en el dashboard                                |
 | `obtenerSolicitud`                                                | CU-01 | Montos y motivo para el texto del aviso                            |
-| `resumenPorEstadoYTipo`                                           | CU-01 | Los datos del dashboard                                            |
 | `obtenerEmpleado`                                                 | CU-03 | El nombre del empleado en el texto del aviso                       |
 
 CU-04 las llama siempre con el `empresaId` del evento o del token (RN-13). El nombre del empleado
@@ -248,26 +219,21 @@ pruebas sin base de datos existe `ServicioNotificacionesMock`, que guarda los ev
 
 ## 11. Pantallas
 
-| Ruta              | Quién                            | Qué hace                                                                                                                                                                                                   |
-| ----------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/notificaciones` | Todos los roles con empresa      | **Mis avisos**: lista paginada, contador de sin leer, filtro Todos / Sin leer, enlace a la solicitud y botón para marcar como leída. RRHH y Finanzas ven además el enlace **Ver dashboard de solicitudes** |
-| `/reportes`       | Administrador de RRHH y Finanzas | **Dashboard de solicitudes**: total de solicitudes y las tablas Por estado y Por tipo                                                                                                                      |
+| Ruta              | Quién                       | Qué hace                                                                                                                            |
+| ----------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/notificaciones` | Todos los roles con empresa | **Mis avisos**: lista paginada, contador de sin leer, filtro Todos / Sin leer, enlace a la solicitud y botón para marcar como leída |
 
-- **Por estado** muestra siempre los **ocho estados**, en el orden de `ESTADOS_SOLICITUD`; los que el
-  servidor no trae van con 0 y `Bs. 0,00`. Los montos se muestran con `formatoMonto` y no se suman
-  en el navegador: el total es solo de solicitudes.
-- **Por tipo** usa un nombre legible por código: Prestaciones sociales, Reembolso por jornada
-  extendida y Viáticos.
-- Sin sesión, las dos rutas llevan al inicio de sesión; con un rol que no aplica, lo dicen. Tienen
-  estados de carga y de error, y su contenido cabe desde 360 px de ancho.
-- Llaman a la API con `api()` (que envía el token), nunca con `fetch` directo.
+- Sin sesión, la ruta lleva al inicio de sesión. Tiene estados de carga y de error, y su contenido cabe
+  desde 360 px de ancho.
+- Llama a la API con `api()` (que envía el token), nunca con `fetch` directo.
+- La ruta `/reportes` ya no existe: redirige a `/consultas` (Consultar solicitudes).
 
 ## 12. Queda para la iteración 2 y posteriores
 
 | Pendiente                                                                     | Requerimiento | Entrega     | Estado hoy                                                                                                                                         |
 | ----------------------------------------------------------------------------- | ------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Reglas de destinatarios configurables por empresa                             | RF-NOT-07     | Iteración 2 | CU-04 ya aplica las reglas guardadas, pero la empresa aún no puede cambiarlas: configurarlas es de CU-02 (RF-EMR-07) y ese endpoint responde `501` |
-| Reportes por total, tipo, empleado, área y periodo, exportables a PDF y Excel | RF-REP-02     | Iteración 2 | `GET /reportes/anticipos` responde `501`                                                                                                           |
+| Reportes por total, tipo, empleado, área y periodo, exportables a PDF y Excel | RF-REP-02     | Iteración 2 | Sin implementar; `GET /reportes/anticipos` se quitó en el Sprint 2 (el Brief v1.1 no tiene reportes)                                               |
 | Recordatorios a los aprobadores de solicitudes pendientes                     | RF-NOT-08     | Posterior   | Sin implementar; el plazo sería configurable                                                                                                       |
 
 ## 13. Pruebas
@@ -278,46 +244,43 @@ DATABASE_URL=postgres://alfa:alfa@localhost:5432/alfa npm test -w backend -- cu0
 npm test -w frontend -- notificaciones
 ```
 
-- **163 pruebas del backend** (con las tres historias integradas): 85 de integración con PostgreSQL
-  y 78 unitarias.
+- **Pruebas del backend** (con las tres historias integradas), sin las 16 + 5 del dashboard, que se
+  quitaron en el Sprint 2.
 
 | Suite                                        | Pruebas | Qué cubre                                                                                                                               |
 | -------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `pruebas/notificaciones.integracion.test.ts` | 59      | Avisos según la tabla de destinatarios con el flujo real de CU-01, reglas, idempotencia, fallos por destinatario y la API de la bandeja |
 | `pruebas/correos-bd.integracion.test.ts`     | 9       | El worker contra PostgreSQL: `ENVIADO`, reintentos 1 a 3, `FALLIDO` sin violar el `CHECK`, reentregas                                   |
 | `pruebas/worker-proceso.integracion.test.ts` | 1       | El proceso real del worker sigue vivo al cortar una conexión ociosa de su pool                                                          |
-| `pruebas/dashboard.integracion.test.ts`      | 16      | Dashboard con solicitudes reales de CU-01: cifras exactas, orden, forma del esquema, aislamiento, roles y errores                       |
 | `pruebas/mensajes.test.ts`                   | 49      | Redacción de los avisos según quién los recibe                                                                                          |
 | `pruebas/correos.test.ts`                    | 14      | Lógica de reintentos del procesador de correos                                                                                          |
 | `pruebas/encolador.test.ts`                  | 9       | Encolado en pg-boss                                                                                                                     |
-| `pruebas/cableado.test.ts`                   | 6       | El servicio real está registrado, las rutas reciben las dependencias y los reportes de anticipos siguen pendientes                      |
+| `pruebas/cableado.test.ts`                   | 3       | El servicio real está registrado y la bandeja exige sesión                                                                              |
 
-- **38 pruebas del frontend**: 17 de la bandeja (incluido el enlace al dashboard solo para RRHH y
-  Finanzas) y 21 del dashboard (carga, error, sin sesión, roles, ceros, etiquetas, montos y cambio
-  de sesión).
+- **Pruebas del frontend:** las de la bandeja de avisos. Las 21 del dashboard se quitaron con él.
 - **Cobertura del módulo en el backend:** 97,59 % de líneas (`worker.ts` queda fuera de la medición,
   aunque lo ejecuta una prueba real). En el frontend, `modules/notificaciones/paginas` tiene 100 % de líneas.
 
 ## 14. Archivos
 
-| Archivo                                                               | Contenido                                                                   |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `backend/src/modules/notificaciones/rutas/rutas-notificaciones.ts`    | Endpoints de la bandeja y de los reportes, con sus roles y validación (zod) |
-| `servicios/servicio-notificaciones-pg.ts`                             | Suscripción a los eventos: destinatarios, avisos por canal y encolado       |
-| `servicios/servicio-bandeja.ts`                                       | Bandeja del usuario: listar y marcar como leído                             |
-| `dominio/mensajes.ts`                                                 | Título y texto de cada aviso según el evento y quién lo recibe              |
-| `servicios/encolador-correos.ts`                                      | Cola `correos` de pg-boss, del lado del API                                 |
-| `servicios/procesador-correos.ts` y `backend/src/worker.ts`           | El worker: envío por SMTP, reintentos y estado `ENVIADO` o `FALLIDO`        |
-| `contrato.ts`, `index.ts`, `mock.ts`, `contexto.ts`, `datos/filas.ts` | Contrato, exportaciones, mock, contexto de las rutas y conversión de filas  |
-| `frontend/src/modules/notificaciones/`                                | Bandeja de avisos, dashboard y sus estilos y pruebas                        |
-| `frontend/src/modules/notificaciones/api.ts`                          | Cliente de la API                                                           |
+| Archivo                                                               | Contenido                                                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `backend/src/modules/notificaciones/rutas/rutas-notificaciones.ts`    | Endpoints de la bandeja, con su validación (zod)                           |
+| `servicios/servicio-notificaciones-pg.ts`                             | Suscripción a los eventos: destinatarios, avisos por canal y encolado      |
+| `servicios/servicio-bandeja.ts`                                       | Bandeja del usuario: listar y marcar como leído                            |
+| `dominio/mensajes.ts`                                                 | Título y texto de cada aviso según el evento y quién lo recibe             |
+| `servicios/encolador-correos.ts`                                      | Cola `correos` de pg-boss, del lado del API                                |
+| `servicios/procesador-correos.ts` y `backend/src/worker.ts`           | El worker: envío por SMTP, reintentos y estado `ENVIADO` o `FALLIDO`       |
+| `contrato.ts`, `index.ts`, `mock.ts`, `contexto.ts`, `datos/filas.ts` | Contrato, exportaciones, mock, contexto de las rutas y conversión de filas |
+| `frontend/src/modules/notificaciones/`                                | Bandeja de avisos, sus estilos y pruebas                                   |
+| `frontend/src/modules/notificaciones/api.ts`                          | Cliente de la API                                                          |
 
 ## Sprint 2: notificaciones de RRHH al personal (Brief v1.1)
 
 En el Brief v1.1 esta épica se llama **Gestión de notificaciones** y son las notificaciones que el
 Administrador de RRHH envía a todo el personal de su empresa. Los avisos de cada solicitud (secciones
 2 a 6) siguen igual, pero en el Brief pertenecen a la épica de solicitudes. El dashboard (sección 7)
-sigue disponible en `/reportes`, pero en el menú lo reemplaza «Consultar solicitudes».
+se quitó: lo reemplaza «Consultar solicitudes» y `/reportes` redirige a `/consultas`.
 
 | Historia               | Endpoint                                                       | Quién                 |
 | ---------------------- | -------------------------------------------------------------- | --------------------- |

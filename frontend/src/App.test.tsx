@@ -165,6 +165,14 @@ describe('App: entrada única y navegación por rol', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 
+  it('/reportes ya no existe: los enlaces viejos llevan a Consultar solicitudes', async () => {
+    iniciarSesionComo('FINANZAS');
+    renderizar('/reportes');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Consultar solicitudes' }),
+    ).toBeInTheDocument();
+  });
+
   it('muestra 404 en rutas desconocidas', () => {
     renderizar('/no-existe');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Página no encontrada');
