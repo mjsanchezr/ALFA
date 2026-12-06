@@ -88,7 +88,7 @@ describe('App: entrada única y navegación por rol', () => {
   it.each([
     ['EMPLEADO', 'Mis solicitudes'],
     ['ADMIN_RRHH', 'Bandeja de RRHH'],
-    ['FINANZAS', 'Dashboard de solicitudes'],
+    ['FINANZAS', 'Consultar solicitudes'],
     ['ADMIN_PLATAFORMA', 'Empresas cliente'],
   ] as const)('con sesión, %s abre su pantalla principal', async (rol, titulo) => {
     iniciarSesionComo(rol);

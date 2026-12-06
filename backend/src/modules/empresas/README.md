@@ -1,4 +1,4 @@
-# CU-02 Gestión de empresas + seguridad
+# Gestión de empresas (CU-02), con acceso y seguridad
 
 **Responsable:** Marcel Garavito · **Revisión cruzada:** CU-04 Notificaciones
 
@@ -37,5 +37,13 @@ entrega posterior.
 | Entrega           | Alcance                                                                                                     |
 | ----------------- | ----------------------------------------------------------------------------------------------------------- |
 | v1.0 MVP (6 oct.) | Autenticación y roles, registro de empresas, usuarios, consentimiento, auditoría (RF-EMR-01 a RF-EMR-06) ✅ |
-| v2.0 (3 nov.)     | Configuración de aprobadores y destinatarios, consulta de auditoría (RF-EMR-07, RF-EMR-08)                  |
+| v2.0 (3 nov.)     | RRHH solo consulta su empresa; el administrador la modifica (con sus tipos) y confirma la baja (Brief v1.1) |
 | Posterior         | 2FA opcional (RF-EMR-09), fecha por definir                                                                 |
+
+### Sprint 2: acceso por rol (Brief v1.1)
+
+- RRHH consulta su empresa y sus tipos de anticipo en «Mi empresa», pero no los cambia:
+  `PUT /empresas/{id}/tipos-anticipo` es solo del administrador de la plataforma.
+- El administrador de la plataforma solo gestiona empresas: en «Empresas cliente» abre la ficha de
+  cada una (datos y tipos de anticipo) y confirma la baja escribiendo su nombre.
+- Desde #62, un token deja de servir si el usuario o su empresa se desactivan.

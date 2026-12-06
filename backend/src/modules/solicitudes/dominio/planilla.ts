@@ -24,10 +24,11 @@ const AZUL = rgb(0.12, 0.31, 0.47);
 const GRIS = rgb(0.35, 0.4, 0.47);
 
 /** Nombre legible de la causal; si no es una conocida, muestra el texto tal cual. */
-const etiquetaCausal = (causal: string) => ETIQUETA_CAUSAL[causal as CausalPrestaciones] ?? causal;
+export const etiquetaCausal = (causal: string) =>
+  ETIQUETA_CAUSAL[causal as CausalPrestaciones] ?? causal;
 
 /** "1500.00" -> "1.500,00 VES": puntos para miles y coma para decimales, como se escribe en Venezuela. */
-const formatoMonto = (monto: string, moneda: string) => {
+export const formatoMonto = (monto: string, moneda: string) => {
   const [enteros, decimales] = monto.split('.');
   return `${enteros.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decimales} ${moneda}`;
 };
@@ -38,7 +39,7 @@ const formatoMonto = (monto: string, moneda: string) => {
  */
 const WIN_ANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
 /** Cambia por "?" los caracteres que la fuente estándar del PDF no puede dibujar. */
-const imprimible = (texto: string) =>
+export const imprimible = (texto: string) =>
   [...texto]
     .map((c) => {
       const code = c.codePointAt(0) ?? 0;
@@ -139,12 +140,12 @@ export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
 }
 
 /** Dibuja una línea horizontal gris de margen a margen. */
-function linea(pagina: PDFPage, y: number) {
+export function linea(pagina: PDFPage, y: number) {
   pagina.drawLine({ start: { x: 50, y }, end: { x: 545, y }, thickness: 0.5, color: GRIS });
 }
 
 /** Parte un texto en renglones que caben en `ancho` puntos. */
-function partir(t: string, fuente: PDFFont, tam: number, ancho: number): string[] {
+export function partir(t: string, fuente: PDFFont, tam: number, ancho: number): string[] {
   const renglones: string[] = [];
   let actual = '';
   for (const palabra of imprimible(t).split(/\s+/)) {
