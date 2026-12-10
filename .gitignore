@@ -14,6 +14,10 @@ build/
 coverage/
 *.tsbuildinfo
 
+# --- Caché de Python (scripts de docs/) ---
+__pycache__/
+*.pyc
+
 # --- Variables de entorno (nunca subir secretos) ---
 .env
 .env.*
@@ -40,3 +44,8 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 *.swp
+
+# --- Pruebas de punta a punta (Playwright) ---
+test-results/
+playwright-report/
+blob-report/

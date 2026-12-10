@@ -23,6 +23,10 @@ export function Empresas() {
       </section>
     );
   }
+  // [FLUJO BÁSICO - ENTRADA A /empresas]
+  // - `ADMIN_PLATAFORMA` salta aquí directamente tras el Login (`Ingresar.tsx` -> `App.tsx` -> `navegacion.ts`)
+  //   -> renderiza `<AdministrarEmpresas />` (`AdministrarEmpresas.tsx`) para [HU 7: Modificar empresa] y [HU 8: Eliminar empresa].
+  // - `ADMIN_RRHH` llega aquí desde "Mi empresa" del menú lateral -> renderiza `<MiEmpresa />` (`MiEmpresa.tsx`, solo lectura en Sprint 2).
   // ADMIN_PLATAFORMA ve todas las empresas; ADMIN_RRHH solo la suya (empresaId viene en el usuario).
   if (usuario.rol === 'ADMIN_PLATAFORMA') return <AdministrarEmpresas />;
   if (usuario.rol === 'ADMIN_RRHH' && usuario.empresaId) {

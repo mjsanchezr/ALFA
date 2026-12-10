@@ -88,7 +88,7 @@ describe('App: entrada única y navegación por rol', () => {
   it.each([
     ['EMPLEADO', 'Mis solicitudes'],
     ['ADMIN_RRHH', 'Bandeja de RRHH'],
-    ['FINANZAS', 'Dashboard de solicitudes'],
+    ['FINANZAS', 'Consultar solicitudes'],
     ['ADMIN_PLATAFORMA', 'Empresas cliente'],
   ] as const)('con sesión, %s abre su pantalla principal', async (rol, titulo) => {
     iniciarSesionComo(rol);
@@ -163,6 +163,14 @@ describe('App: entrada única y navegación por rol', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salir' }));
     expect(usuarioEnSesion()).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeInTheDocument();
+  });
+
+  it('/reportes ya no existe: los enlaces viejos llevan a Consultar solicitudes', async () => {
+    iniciarSesionComo('FINANZAS');
+    renderizar('/reportes');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Consultar solicitudes' }),
+    ).toBeInTheDocument();
   });
 
   it('muestra 404 en rutas desconocidas', () => {

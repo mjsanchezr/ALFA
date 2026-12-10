@@ -6,6 +6,28 @@ import { iniciarSesion, obtenerUsuarioActual } from '../api';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import '../empresas.css';
 
+/**
+ * ============================================================================
+ * [PUNTO DE PARTIDA DE TODAS LAS HISTORIAS DE USUARIO - FLUJO BÁSICO (LOGIN)]
+ * ============================================================================
+ * 1. El usuario abre ALFA sin sesión -> `RutaProtegida.tsx` lo trae a `/ingresar` (este archivo).
+ * 2. Escribe su correo y clave y presiona "Ingresar" -> dispara `enviar(e)` abajo.
+ * 3. `iniciarSesion(email, clave)` SALTA A: `frontend/src/modules/empresas/api.ts` (POST /api/auth/login)
+ *    -> Backend: `backend/src/app.ts` -> `backend/src/modules/empresas/rutas/rutas-empresas.ts` (`/login`)
+ *    -> Servicio: `backend/src/modules/empresas/servicios/servicio-autenticacion.ts` (`iniciarSesion`).
+ * 4. Con el JWT guardado, `navegar('/')` SALTA A: `frontend/src/App.tsx` (`InicioSegunRol`)
+ *    -> consulta `inicioDeRol(usuario.rol)` en `frontend/src/shared/componentes/navegacion.ts`:
+ *       - TESORERIA        -> `/solicitudes` (`frontend/src/modules/solicitudes/paginas/Solicitudes.tsx`) [HU 1: Pagar solicitud]
+ *       - FINANZAS         -> `/consultas`   (`frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx`) [HU 2: Consultar solicitudes]
+ *       - ADMIN_RRHH       -> `/solicitudes` y desde el menú lateral (`Layout.tsx`) salta a:
+ *                             * `/consultas`   (`ConsultarSolicitudes.tsx`) [HU 2: Consultar solicitudes]
+ *                             * `/comunicados` (`frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx`) [HU 3 y HU 4: Modificar/Eliminar notificación]
+ *                             * `/empleados`   (`frontend/src/modules/empleados/paginas/Empleados.tsx` -> `GestionEmpleados.tsx`) [HU 5 y HU 6: Modificar/Eliminar empleado]
+ *                             * `/empresas`    (`frontend/src/modules/empresas/paginas/Empresas.tsx` -> `MiEmpresa.tsx`) [Consultar empresa]
+ *       - ADMIN_PLATAFORMA -> `/empresas`    (`Empresas.tsx` -> `AdministrarEmpresas.tsx`) [HU 7 y HU 8: Modificar/Eliminar empresa]
+ *       - EMPLEADO         -> `/solicitudes` (`Solicitudes.tsx`, tras aceptar `/consentimiento` la primera vez)
+ * ============================================================================
+ */
 /** Inicio de sesión con correo y contraseña (RF-EMR-04). Es la entrada única a ALFA. */
 export function Ingresar() {
   const navegar = useNavigate();
@@ -23,10 +45,14 @@ export function Ingresar() {
     setError(null);
     setEnviando(true);
     try {
+      // [FLUJO BÁSICO - PASO 1] SALTA A: `frontend/src/modules/empresas/api.ts` -> función `iniciarSesion(email, clave)`
       const usuario = await iniciarSesion(email, clave);
       // RF-EMR-05: el empleado acepta la política de datos antes de su primera solicitud.
+      // Si es EMPLEADO, consulta GET /api/auth/yo (`obtenerUsuarioActual` en `empresas/api.ts`).
       const pendiente =
         usuario.rol === 'EMPLEADO' && !(await obtenerUsuarioActual()).consentimientoAceptado;
+      // [FLUJO BÁSICO - PASO 2] Si todo salió bien, navega a "/" -> SALTA A: `frontend/src/App.tsx` (`InicioSegunRol`),
+      // que usa `inicioDeRol(usuario.rol)` en `frontend/src/shared/componentes/navegacion.ts` para abrir la interfaz del rol.
       // replace: así Atrás no devuelve al formulario de ingreso. Si no hay dirección previa se va a "/", que redirige según el rol.
       navegar(pendiente ? '/consentimiento' : (desde ?? '/'), { replace: true });
     } catch (err) {

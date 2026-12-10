@@ -221,6 +221,9 @@ export function FormularioEmpleado({
   }
 
   /** `cambios` solo en la edición; sin él se registra al empleado nuevo. */
+  // [HU 5 SPRINT 2: MODIFICAR EMPLEADO - PASO 1 FRONTEND]
+  // Viene de `enviar(e)` arriba (que validó los datos y calculó solo los campos modificados con `cambiosDe`).
+  // Cuando `empleado && cambios` existe -> SALTA A: `frontend/src/modules/empleados/api.ts` -> `modificarEmpleado(empleado.id, cambios)`.
   async function guardar(datos: EmpleadoNuevo, cambios?: EmpleadoCambios) {
     setGuardando(true);
     try {

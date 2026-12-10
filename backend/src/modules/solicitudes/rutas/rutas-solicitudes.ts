@@ -118,6 +118,8 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   const deLaEmpresa = requerirRol('EMPLEADO', 'ADMIN_RRHH', 'TESORERIA', 'FINANZAS');
 
   // Listado paginado y filtrable de la empresa (el empleado solo ve las suyas).
+  // [HU 2 SPRINT 2 - PASO 3 RUTA BACKEND] Viene de `frontend/src/modules/solicitudes/api.ts` (`listarSolicitudes`).
+  // Valida rol (`deLaEmpresa`) y filtros con Zod (`esquemaFiltros`) -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.listar(...)`.
   r.get('/', deLaEmpresa, async (req, res) => {
     const filtros = esquemaFiltros.parse(req.query);
     res.json(await servicio.listar(req.usuario!, filtros, leerPaginacion(req.query)));
@@ -126,6 +128,30 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   // Crea un borrador.
   r.post('/', empleado, async (req, res) => {
     res.status(201).json(await servicio.crear(req.usuario!, esquemaBorrador.parse(req.body)));
+  });
+
+  // Historia «Consultar solicitudes» (Brief v1.1): totales por estado y tipo con los filtros de
+  // la lista. Va antes de /:id para que «totales» no se tome como un id.
+  // [HU 2 SPRINT 2 - PASO 3 RUTA BACKEND (TOTALES Y TIEMPOS)] Viene de `obtenerTotales` (`solicitudes/api.ts`).
+  // Exige rol RRHH/Tesorería/Finanzas y valida filtros -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.totales(...)`.
+  r.get('/totales', requerirRol('ADMIN_RRHH', 'TESORERIA', 'FINANZAS'), async (req, res) => {
+    res.json(await servicio.totales(req.usuario!, esquemaFiltros.parse(req.query)));
+  });
+
+  // Exportación a CSV (Excel) de la lista con los mismos filtros; queda en la auditoría.
+  // [HU 2 SPRINT 2 - PASO 3 RUTA BACKEND (EXPORTAR EXCEL)] Viene de `exportarSolicitudes` (`solicitudes/api.ts`).
+  // Exige rol RRHH/Tesorería/Finanzas -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.exportar(...)`.
+  r.get('/exportar', requerirRol('ADMIN_RRHH', 'TESORERIA', 'FINANZAS'), async (req, res) => {
+    const archivo = await servicio.exportar(req.usuario!, esquemaFiltros.parse(req.query));
+    res
+      .status(200)
+      .set({
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': disposicion(archivo.nombre),
+        'Cache-Control': 'private, no-store',
+        'X-Filas': String(archivo.filas),
+      })
+      .send(archivo.contenido);
   });
 
   // Detalle con soportes e instrucción de pago.
@@ -175,6 +201,21 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
       .send(archivo.contenido);
   });
 
+  // Constancia del anticipo pagado: dueño, RRHH, Tesorería y Finanzas de la empresa.
+  // [HU 1 SPRINT 2 - PASO 3 RUTA BACKEND (CONSTANCIA PDF)] Viene de `descargarConstancia` (`solicitudes/api.ts`).
+  // Valida rol `deLaEmpresa` y UUID -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.constancia(...)`.
+  r.get('/:id/constancia', deLaEmpresa, async (req, res) => {
+    const archivo = await servicio.constancia(req.usuario!, idDeRuta(req));
+    res
+      .status(200)
+      .set({
+        'Content-Type': archivo.mime,
+        'Content-Disposition': disposicion(archivo.nombre),
+        'Cache-Control': 'private, no-store',
+      })
+      .send(archivo.contenido);
+  });
+
   // Quita un soporte de un borrador.
   r.delete('/:id/soportes/:soporteId', empleado, async (req, res) => {
     await servicio.eliminarSoporte(req.usuario!, idDeRuta(req), idDeRuta(req, 'soporteId'));
@@ -198,6 +239,8 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   });
 
   // Tesorería confirma el pago (PAGADA) o registra una incidencia.
+  // [HU 1 SPRINT 2: PAGAR SOLICITUD - PASO 3 RUTA BACKEND] Viene de `confirmarPago` (`solicitudes/api.ts`).
+  // Exige rol `TESORERIA` y valida body con Zod (`esquemaConfirmacion`) -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.confirmarPago(...)`.
   r.post('/:id/confirmacion-pago', tesoreria, async (req, res) => {
     const id = idDeRuta(req);
     res.json(await servicio.confirmarPago(req.usuario!, id, esquemaConfirmacion.parse(req.body)));

@@ -246,3 +246,116 @@
     width: 100%;
   }
 }
+
+/* Indicadores de «Consultar solicitudes»: los tiempos del recorrido (Sprint 2). */
+.indicadores {
+  margin-top: 1.25rem;
+}
+
+.indicadores h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.indicadores .cifras {
+  margin: 0.75rem 0 0.4rem;
+}
+
+.cifra-nota {
+  margin: 0.25rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.78rem;
+}
+
+.cifra-alerta {
+  border-color: var(--alerta);
+  background: var(--alerta-suave);
+}
+
+.cifra-alerta dd {
+  color: var(--alerta);
+}
+
+.indicadores-contexto {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+
+.acciones-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Recorrido de la solicitud: línea de tiempo con cada paso y cuánto tardó. */
+.recorrido {
+  margin: 1.25rem 0;
+}
+
+.recorrido h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.recorrido-pasos {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recorrido-pasos li {
+  position: relative;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.35rem 0 0.6rem 1.5rem;
+  border-left: 2px solid var(--linea);
+}
+
+.recorrido-pasos li::before {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  left: -0.45rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid var(--linea);
+  background: var(--superficie);
+}
+
+.recorrido-pasos .paso-hecho::before {
+  border-color: var(--marca-600);
+  background: var(--marca-600);
+}
+
+.recorrido-pasos .paso-hecho {
+  border-left-color: var(--marca-200);
+}
+
+.paso-titulo {
+  font-weight: 600;
+}
+
+.paso-pendiente .paso-titulo {
+  color: var(--tinta-suave);
+  font-weight: 500;
+}
+
+.paso-fecha,
+.paso-nota {
+  color: var(--tinta-2);
+  font-size: 0.9rem;
+}
+
+.paso-tardo {
+  color: var(--tinta-suave);
+}
+
+.texto-secundario {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}

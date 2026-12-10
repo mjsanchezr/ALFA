@@ -9,6 +9,7 @@ import { Pencil, UserX, Wallet } from 'lucide-react';
 import type { Empleado, Paginado } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import { desactivarEmpleado, listarEmpleados } from '../api';
+import { listarSolicitudes } from '../../solicitudes/api';
 import { formatoFecha, formatoMonto } from '../../solicitudes/formato';
 import { EstadoEmpleado } from './EstadoEmpleado';
 import { FormularioEmpleado } from './FormularioEmpleado';
@@ -77,6 +78,36 @@ function PanelSaldo({ empleado, onCerrar }: { empleado: Empleado; onCerrar: () =
   );
 }
 
+/**
+ * Solicitudes del empleado que todavía están en curso (en revisión o con el pago instruido).
+ * Historia «Eliminar empleado»: RRHH lo sabe antes de darlo de baja. Si no se puede consultar,
+ * no se muestra nada y la confirmación sigue igual.
+ */
+// [HU 6 SPRINT 2: ELIMINAR EMPLEADO - PASO PREVIO EN FRONTEND]
+// Antes de confirmar la baja en `PanelDesactivar`, este hook consulta a CU-01 (`listarSolicitudes` en `modules/solicitudes/api.ts`)
+// cuántas solicitudes tiene el trabajador en `EN_REVISION` o `PAGO_INSTRUIDO` para mostrar la advertencia a RRHH.
+function useSolicitudesEnCurso(empleadoId: string): number | null {
+  const [enCurso, setEnCurso] = useState<number | null>(null);
+  useEffect(() => {
+    let vigente = true;
+    Promise.all(
+      (['EN_REVISION', 'PAGO_INSTRUIDO'] as const).map((estado) =>
+        listarSolicitudes({ empleadoId, estado, tamanoPagina: 1 }),
+      ),
+    )
+      .then((paginas) => {
+        if (vigente) setEnCurso(paginas.reduce((n, p) => n + (Number(p.total) || 0), 0));
+      })
+      .catch(() => {
+        if (vigente) setEnCurso(null);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [empleadoId]);
+  return enCurso;
+}
+
 /** Confirmación antes de desactivar. El foco va a "Cancelar": lo seguro es no hacer nada. */
 function PanelDesactivar({
   empleado,
@@ -91,6 +122,7 @@ function PanelDesactivar({
 }) {
   // Referencia al botón Cancelar, que recibe el foco: la opción segura.
   const cancelar = useRef<HTMLButtonElement>(null);
+  const enCurso = useSolicitudesEnCurso(empleado.id);
   useEffect(() => {
     cancelar.current?.focus();
   }, []);
@@ -106,6 +138,14 @@ function PanelDesactivar({
         Quedará como inactivo y ya no se podrá modificar. No se borra nada: se conservan sus
         solicitudes, su saldo y su historial.
       </p>
+      {enCurso !== null && enCurso > 0 && (
+        <p className="mensaje-advertencia" role="status">
+          {enCurso === 1
+            ? 'Tiene 1 solicitud en curso (en revisión o con el pago instruido).'
+            : `Tiene ${enCurso} solicitudes en curso (en revisión o con el pago instruido).`}{' '}
+          Seguirán su proceso aunque lo desactives: revísalas antes si hace falta.
+        </p>
+      )}
       <div className="acciones">
         <button type="button" className="boton" onClick={onConfirmar} disabled={procesando}>
           {procesando ? 'Desactivando…' : 'Sí, desactivar'}
@@ -128,6 +168,15 @@ function PanelDesactivar({
  * Gestión de empleados para el Administrador de RRHH (UC-03.1, RF-EML-01): listado paginado con
  * búsqueda y filtros, alta, edición, saldo y desactivación con confirmación.
  */
+// ============================================================================
+// [HU 5 Y HU 6 SPRINT 2: MODIFICAR Y ELIMINAR EMPLEADO - INTERFAZ FRONTEND]
+// Ruta `/empleados` (Rol: `ADMIN_RRHH`, llega desde `Empleados.tsx` tras elegir "Empleados" en el menú lateral):
+// - [HU 5: Modificar empleado] Pulsar el botón Editar de una fila abre `<FormularioEmpleado empleado={...} />`
+//   -> SALTA A: `frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx`.
+// - [HU 6: Eliminar empleado] Pulsar el botón Desactivar de una fila abre `<PanelDesactivar />` (arriba),
+//   que verifica solicitudes en curso con `useSolicitudesEnCurso`, y al confirmar ejecuta `desactivar(empleado)` abajo
+//   -> SALTA A: `frontend/src/modules/empleados/api.ts` (`desactivarEmpleado`).
+// ============================================================================
 export function GestionEmpleados() {
   // Lo que hay escrito en los campos de búsqueda; se aplica al enviar el formulario.
   const [escrito, setEscrito] = useState({ buscar: '', area: '' });
@@ -206,6 +255,8 @@ export function GestionEmpleados() {
   }
 
   /** `DELETE /empleados/:id`: desactiva (no borra) al empleado y actualiza la lista. */
+  // [HU 6 SPRINT 2: ELIMINAR EMPLEADO - PASO 1 FRONTEND]
+  // Tras confirmar "Sí, desactivar" en `PanelDesactivar` -> SALTA A: `frontend/src/modules/empleados/api.ts` -> `desactivarEmpleado`
   async function desactivar(empleado: Empleado) {
     setProcesando(true);
     setErrorAccion(null);

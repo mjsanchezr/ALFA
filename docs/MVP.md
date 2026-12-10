@@ -4,6 +4,11 @@ Esta guía explica, paso a paso y sin suponer nada, **qué es lo que entregamos*
 **cómo entrar con cada rol** y **cómo está conectado todo**: GitHub, Render y la base de datos.
 Si solo tienes 5 minutos, lee las secciones 1 y 2 y sigue el recorrido de la sección 4.
 
+> **Después del MVP.** Esta guía describe la v1.0. En el Sprint 2 (Brief v1.1) las épicas pasaron a
+> llamarse Gestión de solicitudes, de notificaciones, de empleados y de empresas; el «Dashboard»
+> es ahora «Consultar solicitudes»; RRHH envía notificaciones a todo el personal; y RRHH solo
+> consulta su empresa. El plan y el estado están en el [Sprint 2](sprints/sprint-2.md).
+
 ---
 
 ## 1. Lo esencial en una tabla
@@ -41,7 +46,7 @@ tiene sesión, la copia entra con el mismo usuario.
 | Finanzas                   | `finanzas@industrias-demo.demo`                   | Dashboard, solicitudes de la empresa (solo consulta) y avisos              |
 | Empleado (con historial)   | `marisol.briones.altamirano@industrias-demo.demo` | Sus datos y saldo, sus solicitudes y avisos                                |
 | Empleado (con historial)   | `carmen.espinosa.ochoa@industrias-demo.demo`      | Igual que el anterior                                                      |
-| Empleado (sin solicitudes) | `amalia.valdivia.arriaga@industrias-demo.demo`    | Ideal para crear la **primera** solicitud en la demo                       |
+| Empleado (sin solicitudes) | `leticia.rosales.benavides@industrias-demo.demo`  | Ideal para crear la **primera** solicitud en la demo                       |
 
 ### Empresa pequeña (pyme): _Comercial Pyme Demo C.A._
 
@@ -70,8 +75,8 @@ En una pyme, Tesorería se llama **Administración** y Finanzas se llama **Geren
 
 La aplicación abre siempre en el **inicio de sesión** y, al entrar, cada rol cae directo en su pantalla
 principal. A la izquierda hay una **barra lateral** con íconos que muestra solo lo que ese rol usa.
-En el celular la barra se abre con el botón ☰ y se cierra al elegir una opción o con Escape. Abajo
-de la barra están el usuario, su rol y el botón **Salir**.
+En el celular el menú pasa a una barra inferior. En la computadora, abajo
+de la barra lateral están el usuario, su rol y el botón **Salir**.
 
 | Rol                            | Barra lateral (la primera opción es la que abre al entrar)  |
 | ------------------------------ | ----------------------------------------------------------- |
@@ -167,7 +172,7 @@ va junto en una imagen:
 | Soportes cifrados | Presupuestos y planillas, cifrados con AES-256-GCM, guardados en la base | `ALMACEN_SOPORTES=postgres` |
 
 En tu computadora, Docker Compose sigue separando todo en contenedores: `api`, `web`, `worker`,
-`db`, `minio` y `mailpit`. Ver el [README](../README.md#empezar).
+`db` y `mailpit`; los soportes van a PostgreSQL, igual que en Render. Ver el [README](../README.md#empezar).
 
 ### Variables de entorno en Render (panel → _Environment_)
 

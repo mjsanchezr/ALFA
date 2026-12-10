@@ -1,4 +1,4 @@
-# CU-03 Gestión de empleados
+# Gestión de empleados (CU-03)
 
 **Responsable:** Miguel Goncalves · **Revisión cruzada:** CU-01 Solicitudes
 
@@ -18,4 +18,4 @@ Empleados, importación CSV, cálculo de garantía y saldo disponible. Dueño de
 | Entrega           | Alcance                                                                                                                          |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | v1.0 MVP (6 oct.) | Registro, modificación, desactivación y consulta de empleados; cálculo de garantía y saldo disponible (RF-EML-01 a RF-EML-04) ✅ |
-| v2.0 (3 nov.)     | Importación CSV y recálculo de saldos (RF-EML-05, RF-EML-06)                                                                     |
+| v2.0 (3 nov.)     | Modificar empleado (ya recalcula el saldo y audita) y Eliminar empleado con aviso de solicitudes en curso (Brief v1.1)           |

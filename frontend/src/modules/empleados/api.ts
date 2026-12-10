@@ -52,10 +52,16 @@ export const registrarEmpleado = (datos: EmpleadoNuevo) =>
   api<Empleado>('/empleados', { method: 'POST', body: JSON.stringify(datos) });
 
 /** `PUT /empleados/:id`: actualiza solo los campos enviados. */
+// [HU 5 SPRINT 2: MODIFICAR EMPLEADO - PASO 2 CLIENTE API] Viene de `FormularioEmpleado.tsx` (`guardar`).
+// Envía PUT /api/empleados/:id con JWT -> SALTA A: `backend/src/app.ts` (`autenticar`)
+// -> `backend/src/modules/empleados/rutas/rutas-empleados.ts` (`r.put('/:id', ...)`).
 export const modificarEmpleado = (id: string, cambios: EmpleadoCambios) =>
   api<Empleado>(`/empleados/${id}`, { method: 'PUT', body: JSON.stringify(cambios) });
 
 /** Desactivar no borra nada: el historial del empleado se conserva (RN-14). */
+// [HU 6 SPRINT 2: ELIMINAR EMPLEADO - PASO 2 CLIENTE API] Viene de `GestionEmpleados.tsx` (`desactivar`).
+// Envía DELETE /api/empleados/:id con JWT -> SALTA A: `backend/src/app.ts` (`autenticar`)
+// -> `backend/src/modules/empleados/rutas/rutas-empleados.ts` (`r.delete('/:id', ...)`).
 export const desactivarEmpleado = (id: string) =>
   api<void>(`/empleados/${id}`, { method: 'DELETE' });
 

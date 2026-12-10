@@ -25,7 +25,9 @@ import {
   cancelarSolicitud,
   confirmarPago,
   decidirSolicitud,
+  descargarConstancia,
   descargarSoporte,
+  guardarArchivo,
   editarSolicitud,
   enviarSolicitud,
   obtenerSolicitud,
@@ -38,6 +40,7 @@ import { EstadoSolicitud } from './ListaSolicitudes';
 import {
   etiquetaCausal,
   formatoFecha,
+  formatoHoras,
   formatoMonto,
   formatoTamano,
   hoy,
@@ -198,6 +201,8 @@ export function DetalleSolicitud() {
         )}
       </dl>
 
+      <Recorrido solicitud={solicitud} />
+
       {/* Aviso de que el monto se ajustó (no se rechazó). */}
       {ajustada && (
         <p className="aviso">
@@ -285,6 +290,73 @@ function VolverASolicitudes() {
 
 /** Firma de `ejecutar`: corre la acción, controla `ocupado`/errores y refresca la solicitud. Se pasa a los bloques hijos. */
 type Ejecutar = (accion: () => Promise<Detalle | void>, exito?: string) => Promise<void>;
+
+/** Horas entre dos fechas ISO; null si falta alguna. */
+const horasEntre = (desde?: string | null, hasta?: string | null) =>
+  desde && hasta ? (new Date(hasta).getTime() - new Date(desde).getTime()) / 3_600_000 : null;
+
+/**
+ * Línea de tiempo de la solicitud: cada paso con su fecha y cuánto tardó. Es la trazabilidad
+ * que el cliente pidió («que quede registro») contada en un vistazo.
+ */
+function Recorrido({ solicitud }: { solicitud: Detalle }) {
+  const { estado } = solicitud;
+  const aprobada = estado === 'PAGO_INSTRUIDO' || estado === 'PAGADA';
+  const pasos: { titulo: string; fecha?: string | null; tardo?: number | null; nota?: string }[] = [
+    { titulo: 'Creada por el trabajador', fecha: solicitud.fechaCreacion },
+  ];
+  if (estado === 'CANCELADA') {
+    pasos.push(
+      { titulo: 'Enviada a RRHH', fecha: solicitud.fechaEnvio },
+      { titulo: 'Cancelada por el trabajador', fecha: solicitud.fechaActualizacion },
+    );
+  } else {
+    pasos.push({
+      titulo: 'Enviada a RRHH',
+      fecha: solicitud.fechaEnvio,
+      tardo: horasEntre(solicitud.fechaCreacion, solicitud.fechaEnvio),
+    });
+    pasos.push({
+      titulo:
+        estado === 'RECHAZADA' ? 'Rechazada' : aprobada ? 'Aprobada por RRHH' : 'Decisión de RRHH',
+      fecha: solicitud.fechaDecision,
+      tardo: horasEntre(solicitud.fechaEnvio, solicitud.fechaDecision),
+      nota: estado === 'RECHAZADA' ? (solicitud.motivoRechazo ?? undefined) : undefined,
+    });
+    if (estado !== 'RECHAZADA') {
+      pasos.push({
+        titulo: 'Pago registrado por Tesorería',
+        fecha: solicitud.fechaPago,
+        tardo: horasEntre(solicitud.fechaDecision, solicitud.fechaPago),
+      });
+    }
+  }
+  return (
+    <section className="recorrido" aria-label="Recorrido de la solicitud">
+      <h2>Recorrido</h2>
+      <ol className="recorrido-pasos">
+        {pasos.map((p) => (
+          <li key={p.titulo} className={p.fecha ? 'paso-hecho' : 'paso-pendiente'}>
+            <span className="paso-titulo">{p.titulo}</span>
+            <span className="paso-fecha">
+              {p.fecha ? (
+                <>
+                  <time dateTime={p.fecha}>{formatoFecha(p.fecha)}</time>
+                  {p.tardo !== null && p.tardo !== undefined && (
+                    <span className="paso-tardo"> · en {formatoHoras(p.tardo)}</span>
+                  )}
+                </>
+              ) : (
+                'Pendiente'
+              )}
+            </span>
+            {p.nota && <span className="paso-nota">{p.nota}</span>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
 /** Sección con título (y `aria-label`) que agrupa cada parte del detalle. */
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -663,6 +735,15 @@ function DecisionRrhh({
 }
 
 /** Instrucción de pago de una solicitud aprobada. Tesorería, en PAGO_INSTRUIDO, registra el pago o una incidencia. */
+// ============================================================================
+// [HU 1 SPRINT 2: PAGAR SOLICITUD - INTERFAZ FRONTEND (Rol: TESORERIA)]
+// Ruta `/solicitudes/:id` (llega al abrir una solicitud desde `Solicitudes.tsx`).
+// Flujo básico:
+// 1. Tesorería llena "Referencia del pago" y "Fecha del pago" y pulsa "Confirmar pago".
+// 2. El `onSubmit` llama a `confirmarPago(solicitud.id, ...)` -> SALTA A: `frontend/src/modules/solicitudes/api.ts`.
+// 3. Una vez en estado `PAGADA`, aparece el botón "Descargar constancia (PDF)" que llama a
+//    `descargarConstancia(solicitud.id)` -> SALTA A: `frontend/src/modules/solicitudes/api.ts`.
+// ============================================================================
 function InstruccionPago({
   solicitud,
   usuario,
@@ -682,6 +763,8 @@ function InstruccionPago({
   const [incidencia, setIncidencia] = useState('');
   // Solo Tesorería, y solo mientras el pago está instruido (aún sin confirmar).
   const puedeConfirmar = usuario.rol === 'TESORERIA' && solicitud.estado === 'PAGO_INSTRUIDO';
+  // La constancia la descargan el trabajador y las áreas de la empresa cuando el anticipo está pagado.
+  const puedeConstancia = solicitud.estado === 'PAGADA' && usuario.rol !== 'ADMIN_PLATAFORMA';
 
   return (
     <Bloque titulo="Instrucción de pago">
@@ -710,6 +793,29 @@ function InstruccionPago({
         )}
       </dl>
 
+      {puedeConstancia && (
+        <p className="bloque">
+          <button
+            type="button"
+            className="boton"
+            disabled={ocupado}
+            onClick={() =>
+              // [HU 1 SPRINT 2 - CONSTANCIA PDF] SALTA A: `frontend/src/modules/solicitudes/api.ts` -> `descargarConstancia`
+              void ejecutar(async () => {
+                const { blob, nombre } = await descargarConstancia(solicitud.id);
+                guardarArchivo(blob, nombre);
+              }, 'Constancia descargada')
+            }
+          >
+            Descargar constancia (PDF)
+          </button>
+          <span className="texto-secundario">
+            {' '}
+            El comprobante del anticipo para el trabajador y para la liquidación.
+          </span>
+        </p>
+      )}
+
       {/* Dos formularios: confirmar el pago (referencia y fecha, no futura) o registrar una incidencia. */}
       {puedeConfirmar && (
         <>
@@ -717,6 +823,8 @@ function InstruccionPago({
             className="formulario bloque"
             onSubmit={(e) => {
               e.preventDefault();
+              // [HU 1 SPRINT 2 - PASO 1 FRONTEND] Al enviar confirmación de pago:
+              // SALTA A: `frontend/src/modules/solicitudes/api.ts` -> función `confirmarPago`
               void ejecutar(
                 () =>
                   confirmarPago(solicitud.id, {

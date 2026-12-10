@@ -317,3 +317,11 @@ npm test -w frontend -- empleados
 | `contexto.ts`, `datos/filas.ts`                          | Contexto de las rutas y conversión de filas (el 404 y 403 de un empleado es `cargarEmpleadoAutorizado`, de `ServicioGestionEmpleados`) |
 | `frontend/src/modules/empleados/`                        | `Empleados` (por rol), `GestionEmpleados`, `FormularioEmpleado`, `SaldoEmpleado`, `MiInformacion`, `validacion.ts` y `empleados.css`   |
 | `frontend/src/modules/empleados/api.ts`                  | Cliente de la API                                                                                                                      |
+
+## 10. Sprint 2 (Brief v1.1)
+
+- **Modificar empleado:** ya cumplida desde el MVP. Al cambiar el salario o la fecha de ingreso el
+  saldo se recalcula en la misma transacción y se audita `EMPLEADO_MODIFICADO` con
+  `saldoRecalculado` (pruebas en `backend/src/modules/empleados/pruebas/empleados.integracion.test.ts`).
+- **Eliminar empleado:** la confirmación de «Desactivar» cuenta las solicitudes del empleado en
+  revisión o con el pago instruido y lo advierte antes de darlo de baja.

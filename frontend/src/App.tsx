@@ -12,14 +12,17 @@ import { RecuperarClave } from './modules/empresas/paginas/RecuperarClave';
 import { RestablecerClave } from './modules/empresas/paginas/RestablecerClave';
 import { useSesion } from './modules/empresas/useSesion';
 import { NoEncontrado } from './shared/paginas/NoEncontrado';
-import { DashboardReportes } from './modules/notificaciones/paginas/DashboardReportes';
 import { Notificaciones } from './modules/notificaciones/paginas/Notificaciones';
 import { NotificacionesRrhh } from './modules/notificaciones/paginas/NotificacionesRrhh';
+import { ConsultarSolicitudes } from './modules/solicitudes/paginas/ConsultarSolicitudes';
 import { DetalleSolicitud } from './modules/solicitudes/paginas/DetalleSolicitud';
 import { NuevaSolicitud } from './modules/solicitudes/paginas/NuevaSolicitud';
 import { Solicitudes } from './modules/solicitudes/paginas/Solicitudes';
 
 /** "/" abre la pantalla principal del rol (o el inicio de sesión, si no hay sesión). */
+// [FLUJO BÁSICO - REDIRECCIÓN POST-LOGIN] Viene desde `Ingresar.tsx` tras un login exitoso.
+// Llama a `inicioDeRol(usuario.rol)` -> SALTA A: `frontend/src/shared/componentes/navegacion.ts`
+// y luego renderiza una de las rutas protegidas de abajo dentro de `Layout.tsx`.
 function InicioSegunRol() {
   const usuario = useSesion();
   return <Navigate to={usuario ? inicioDeRol(usuario.rol) : '/ingresar'} replace />;
@@ -61,14 +64,25 @@ export function App() {
         }
       >
         {/* La raíz "/" solo redirige a la pantalla principal del rol. */}
+        {/* [MAPA DE INTERFACES DEL FRONTEND - CADA RUTA MONTA SU COMPONENTE EN <Outlet /> DE Layout.tsx] */}
         <Route index element={<InicioSegunRol />} />
+        {/* /solicitudes -> Solicitudes.tsx (Bandeja de Empleado, RRHH, Tesorería o Finanzas) */}
         <Route path="solicitudes" element={<Solicitudes />} />
+        {/* /solicitudes/nueva -> NuevaSolicitud.tsx (Crear solicitud - Empleado) */}
         <Route path="solicitudes/nueva" element={<NuevaSolicitud />} />
+        {/* /solicitudes/:id -> DetalleSolicitud.tsx (HU 1 Sprint 2: Pagar solicitud + Constancia PDF - Tesorería) */}
         <Route path="solicitudes/:id" element={<DetalleSolicitud />} />
+        {/* /consultas -> ConsultarSolicitudes.tsx (HU 2 Sprint 2: Consultar solicitudes + Totales + Tiempos + Excel) */}
+        <Route path="consultas" element={<ConsultarSolicitudes />} />
+        {/* /empresas -> Empresas.tsx -> AdministrarEmpresas.tsx (HU 7 y HU 8 Sprint 2: Modificar/Eliminar empresa - Plataforma) o MiEmpresa.tsx (RRHH) */}
         <Route path="empresas" element={<Empresas />} />
+        {/* /empleados -> Empleados.tsx -> GestionEmpleados.tsx (HU 5 y HU 6 Sprint 2: Modificar/Eliminar empleado - RRHH) o MiInformacion.tsx (Empleado) */}
         <Route path="empleados" element={<Empleados />} />
+        {/* /notificaciones -> Notificaciones.tsx (Bandeja de avisos del usuario + ComunicadosRecibidos.tsx) */}
         <Route path="notificaciones" element={<Notificaciones />} />
-        <Route path="reportes" element={<DashboardReportes />} />
+        {/* El dashboard de reportes se quitó en el Sprint 2: los enlaces viejos llevan a Consultar solicitudes. */}
+        <Route path="reportes" element={<Navigate to="/consultas" replace />} />
+        {/* /comunicados -> NotificacionesRrhh.tsx (HU 3 y HU 4 Sprint 2: Modificar/Eliminar notificación de RRHH al personal) */}
         <Route path="comunicados" element={<NotificacionesRrhh />} />
       </Route>
       <Route element={<LayoutAcceso />}>

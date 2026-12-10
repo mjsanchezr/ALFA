@@ -133,6 +133,8 @@ export function crearRutasAuthPublicas(ctx: ContextoEmpresas): Router {
   const { limiteLogin, limiteRecuperar, limiteRestablecer } = crearLimitesAuth(ctx.env);
 
   // Valida el formato de entrada; la verificación de credenciales ocurre en el servicio.
+  // [FLUJO BÁSICO - LOGIN PASO 3 RUTA BACKEND] Viene de `iniciarSesion` (`frontend/src/modules/empresas/api.ts`).
+  // Valida formato de email y clave con Zod -> SALTA A: `servicios/servicio-autenticacion.ts` -> `auth.iniciarSesion(email, clave)`.
   r.post('/login', ...limiteLogin, async (req, res) => {
     const { email, clave } = z
       .object({ email: esquemaEmail, clave: z.string().min(1).max(200) })
@@ -211,6 +213,8 @@ export function crearRutasEmpresas(ctx: ContextoEmpresas): Router {
   });
 
   // Modificar una empresa es exclusivo de la plataforma.
+  // [HU 7 SPRINT 2: MODIFICAR EMPRESA - PASO 3 RUTA BACKEND] Viene de `modificarEmpresa` (`empresas/api.ts`).
+  // Exige rol `ADMIN_PLATAFORMA` y valida body con Zod (`esquemaEmpresaCambios`) -> SALTA A: `servicios/servicio-gestion-empresas.ts` -> `empresas.modificar(...)`.
   r.put('/:id', plataforma, async (req, res) => {
     const id = idDeRuta(req);
     const cambios = esquemaEmpresaCambios.parse(req.body);
@@ -218,6 +222,8 @@ export function crearRutasEmpresas(ctx: ContextoEmpresas): Router {
   });
 
   // "Eliminar" desactiva la empresa (RN-14); no se borra nada.
+  // [HU 8 SPRINT 2: ELIMINAR EMPRESA - PASO 3 RUTA BACKEND] Viene de `desactivarEmpresa` (`empresas/api.ts`).
+  // Exige rol `ADMIN_PLATAFORMA` y valida UUID -> SALTA A: `servicios/servicio-gestion-empresas.ts` -> `empresas.desactivar(...)`.
   r.delete('/:id', plataforma, async (req, res) => {
     await empresas.desactivar(idDeRuta(req), req.usuario!);
     res.status(204).end();
@@ -230,6 +236,8 @@ export function crearRutasEmpresas(ctx: ContextoEmpresas): Router {
 
   // Brief v1.1 (restricción «Acceso por rol»): RRHH solo consulta su empresa; los tipos de
   // anticipo los configura el administrador de la plataforma desde «Empresas cliente».
+  // [HU 7 SPRINT 2: MODIFICAR EMPRESA (TIPOS) - PASO 3B RUTA BACKEND] Viene de `configurarTipos` (`empresas/api.ts`).
+  // Exige `ADMIN_PLATAFORMA` -> SALTA A: `servicios/servicio-gestion-empresas.ts` -> `empresas.configurarTipos(...)`.
   r.put('/:id/tipos-anticipo', plataforma, async (req, res) => {
     const id = empresaDeRuta(req);
     const config = esquemaTiposConfig.parse(req.body);
