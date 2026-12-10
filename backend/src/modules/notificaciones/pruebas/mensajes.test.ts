@@ -1,6 +1,9 @@
 /**
  * Suite unitaria de `construirMensaje` y `formatearMonto` (UC-04.1): formato de montos
  * venezolano, texto según destinatario y evento, y degradación cuando faltan datos.
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/modules/notificaciones/dominio/mensajes.ts.
+ * Diagramas: componentes (33), notificaciones/pruebas (src > modules > notificaciones).
  */
 import {
   EVENTOS_DOMINIO,

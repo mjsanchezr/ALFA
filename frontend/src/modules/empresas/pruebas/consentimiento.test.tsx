@@ -1,4 +1,5 @@
 // Pruebas del consentimiento de datos (RF-EMR-05): el empleado que no lo aceptó pasa por esa pantalla al ingresar.
+// Qué prueba: shared/src/index.ts, frontend/src/App.tsx, frontend/src/modules/empresas/api.ts.
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';

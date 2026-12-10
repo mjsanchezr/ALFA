@@ -3,6 +3,9 @@
  * sin acceso), listado con búsqueda, filtros y paginación, alta con confirmación, edición, desactivación,
  * saldo, la vista del propio empleado y la validación del formulario con el reparto de errores de la API.
  * La API se simula con un `fetch` falso (`simularApi`); no hay servidor ni base de datos.
+ *
+ * Qué prueba: shared/src/index.ts, frontend/src/App.tsx, frontend/src/shared/api/cliente.ts,
+ *   frontend/src/modules/solicitudes/formato.ts, frontend/src/modules/empleados/validacion.ts.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';

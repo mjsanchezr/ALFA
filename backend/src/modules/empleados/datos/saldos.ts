@@ -1,6 +1,9 @@
 /**
  * Capa de datos: guarda el saldo disponible calculado (tabla `saldo_disponible`). Lo usan el alta y
  * la modificación de empleados y el recálculo del saldo.
+ *
+ * Diagramas: componentes (33), empleados/datos (src > modules > empleados); clases (21), cajas
+ *   DatosSaldo, «utility» saldos.
  */
 
 import type { Empleado, SaldoDisponible } from '@alfa/shared';
@@ -8,7 +11,11 @@ import type { Consultor } from '../../../shared/db/transaccion';
 import { calcularSaldo } from '../dominio/calculo';
 import { aSaldo, COLUMNAS_SALDO, type FilaSaldo } from './filas';
 
-/** Datos para calcular y guardar el saldo de un empleado en un tipo de anticipo. */
+/**
+ * Datos para calcular y guardar el saldo de un empleado en un tipo de anticipo.
+ *
+ * Diagramas: clases (21), caja DatosSaldo, fila «Funciones de apoyo», columna «Empleados (CU-03)».
+ */
 export interface DatosSaldo {
   empresaId: string;
   empleado: Pick<Empleado, 'id' | 'salarioIntegral' | 'fechaIngreso'>;
@@ -27,6 +34,16 @@ export interface DatosSaldo {
  * Calcula el saldo (RN-01 a RN-03) y lo guarda en `saldo_disponible`: crea la fila o actualiza
  * la que ya existe para ese empleado y tipo. Recibe un `Consultor` para poder usarse dentro
  * de la transacción de quien llama (p. ej., el registro de un empleado).
+ *
+ * Secuencia: [EMP-01.17] recorrido «Registrar al empleado» (POST /api/empleados), paso 17 de 28.
+ *   Historia Registrar empleado (Gestión de empleados, primer Sprint). Diagrama de secuencia 10,
+ *     mensaje 15.
+ *   Antes:   EMP-01.16 backend/src/modules/empleados/datos/filas.ts:48 (aEmpleado)
+ *   Después: EMP-01.18 backend/src/modules/empleados/dominio/calculo.ts:307 (calcularSaldo)
+ *   También es [EMP-05.23] «Ver el saldo disponible del empleado»; [EMP-06.24] «Guardar los cambios
+ *     del empleado».
+ * Diagramas: clases (21), caja «utility» saldos, fila «Funciones de apoyo», columna «Empleados
+ *   (CU-03)»; componentes (33), empleados/datos (src > modules > empleados).
  */
 export async function guardarSaldo(c: Consultor, datos: DatosSaldo): Promise<SaldoDisponible> {
   // El cálculo (garantía, tope y disponible) es puro y está en dominio/calculo.ts.

@@ -1,4 +1,5 @@
 // Tabla de rutas de la aplicación: qué pantalla se muestra en cada dirección y con qué marco (layout).
+// Diagramas: árbol de React (18), nodos InicioSegunRol, SoloSinSesion, App.
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './shared/componentes/Layout';
 import { LayoutAcceso } from './shared/componentes/LayoutAcceso';
@@ -23,12 +24,18 @@ import { Solicitudes } from './modules/solicitudes/paginas/Solicitudes';
 // [FLUJO BÁSICO - REDIRECCIÓN POST-LOGIN] Viene desde `Ingresar.tsx` tras un login exitoso.
 // Llama a `inicioDeRol(usuario.rol)` -> SALTA A: `frontend/src/shared/componentes/navegacion.ts`
 // y luego renderiza una de las rutas protegidas de abajo dentro de `Layout.tsx`.
+// Pantalla: en producción es / (declarada en frontend/src/App.tsx:94).
+// Diagramas: árbol de React (18), App > RutaProtegida > Layout > InicioSegunRol («guardia · /»).
 function InicioSegunRol() {
   const usuario = useSesion();
   return <Navigate to={usuario ? inicioDeRol(usuario.rol) : '/ingresar'} replace />;
 }
 
-/** Con sesión, ya no se muestra el formulario de ingreso: se va a la pantalla del rol. */
+/**
+ * Con sesión, ya no se muestra el formulario de ingreso: se va a la pantalla del rol.
+ *
+ * Diagramas: árbol de React (18), App > LayoutAcceso > SoloSinSesion («guardia»).
+ */
 function SoloSinSesion({ children }: { children: React.ReactNode }) {
   const usuario = useSesion();
   return usuario ? <Navigate to={inicioDeRol(usuario.rol)} replace /> : children;
@@ -39,6 +46,25 @@ function SoloSinSesion({ children }: { children: React.ReactNode }) {
  * 1. Públicas (LayoutAcceso): ingresar, recuperar/restablecer la clave y consentimiento de datos.
  * 2. Protegidas (RutaProtegida + Layout): requieren sesión; cada rol llega a las suyas desde el menú.
  * 3. Cualquier otra dirección: página 404.
+ *
+ * Rutas: cada dirección de producción y el archivo de su pantalla
+ *   /ingresar                   frontend/src/modules/empresas/paginas/Ingresar.tsx:42 (Ingresar)
+ *   /recuperar-clave            frontend/src/modules/empresas/paginas/RecuperarClave.tsx:18 (RecuperarClave)
+ *   /restablecer-clave          frontend/src/modules/empresas/paginas/RestablecerClave.tsx:19 (RestablecerClave)
+ *   /consentimiento             frontend/src/modules/empresas/paginas/Consentimiento.tsx:21 (Consentimiento)
+ *   /                           frontend/src/App.tsx:29 (InicioSegunRol)
+ *   /solicitudes                frontend/src/modules/solicitudes/paginas/Solicitudes.tsx:73 (Solicitudes)
+ *   /solicitudes/nueva          frontend/src/modules/solicitudes/paginas/NuevaSolicitud.tsx:40 (NuevaSolicitud)
+ *   /solicitudes/:id            frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud)
+ *   /consultas                  frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:113 (ConsultarSolicitudes)
+ *   /empresas                   frontend/src/modules/empresas/paginas/Empresas.tsx:19 (Empresas)
+ *   /empleados                  frontend/src/modules/empleados/paginas/Empleados.tsx:25 (Empleados)
+ *   /notificaciones             frontend/src/modules/notificaciones/paginas/Notificaciones.tsx:76 (Notificaciones)
+ *   /comunicados                frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:211 (NotificacionesRrhh)
+ *   (cualquier otra dirección)  frontend/src/shared/paginas/NoEncontrado.tsx:13 (NoEncontrado)
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/main.tsx:17 (al cargar el archivo)
+ * Diagramas: árbol de React (18), App («raíz»).
  */
 export function App() {
   return (

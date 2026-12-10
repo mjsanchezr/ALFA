@@ -2,6 +2,8 @@
  * Formulario de alta y edición de un empleado (UC-03.1), usado por `GestionEmpleados` (rol ADMIN_RRHH).
  * Incluye el paso de confirmación antes de registrar. Llama a `POST /empleados` (alta) y
  * `PUT /empleados/:id` (edición); la validación vive en `../validacion.ts`.
+ *
+ * Diagramas: árbol de React (18), nodos ConfirmarRegistro, FormularioEmpleado.
  */
 import {
   useEffect,
@@ -41,7 +43,13 @@ const VACIO: ValoresEmpleado = {
   fechaIngreso: '',
 };
 
-/** El salario se muestra como lo escribiría una persona ("1.500,50"), no como lo manda la API. */
+/**
+ * El salario se muestra como lo escribiría una persona ("1.500,50"), no como lo manda la API.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:180 (FormularioEmpleado)
+ *   Después: frontend/src/modules/solicitudes/formato.ts:23 (formatoMonto)
+ */
 const valoresDe = (e: Empleado): ValoresEmpleado => ({
   cedula: e.cedula,
   nombre: e.nombre,
@@ -51,7 +59,12 @@ const valoresDe = (e: Empleado): ValoresEmpleado => ({
   fechaIngreso: e.fechaIngreso,
 });
 
-/** Solo lo que cambió: la API recalcula el saldo únicamente si cambia el salario o el ingreso. */
+/**
+ * Solo lo que cambió: la API recalcula el saldo únicamente si cambia el salario o el ingreso.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:244 (enviar)
+ */
 function cambiosDe(empleado: Empleado, datos: EmpleadoNuevo): EmpleadoCambios {
   const cambios: EmpleadoCambios = {};
   if (datos.nombre !== empleado.nombre) cambios.nombre = datos.nombre;
@@ -67,6 +80,11 @@ function cambiosDe(empleado: Empleado, datos: EmpleadoNuevo): EmpleadoCambios {
 /**
  * Resumen del alta antes de guardar (historia Registrar empleado): nada se registra sin que RRHH
  * lo confirme. El foco va a "Sí, registrar" para confirmar con Enter.
+ *
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:180 (FormularioEmpleado)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empleados > GestionEmpleados >
+ *   FormularioEmpleado > ConfirmarRegistro («componente»).
  */
 function ConfirmarRegistro({
   datos,
@@ -145,6 +163,19 @@ function ConfirmarRegistro({
  * cambiar. Valida en el navegador con los mismos criterios de la API y muestra junto a cada campo
  * lo que la API rechace (cédula repetida, 400 por campo). El alta pide confirmar antes de guardar;
  * mientras tanto el formulario queda oculto, pero con lo escrito, por si hay que corregir.
+ *
+ * Acciones: lo que hace y el recorrido que sigue
+ *   guardar(), línea 280: EMP-01.01 «Registrar al empleado», POST /api/empleados
+ *   guardar(), línea 280: EMP-06.01 «Guardar los cambios del empleado», PUT /api/empleados/:id
+ *   [INICIO HU] Aquí empieza la historia Registrar empleado (HU 5 del primer Sprint, Gestión de
+ *     empleados). Sus tramos: EMP-01 Registrar al empleado; EMP-02 Importar empleados (sin
+ *     implementar, responde 501).
+ *   [INICIO HU] Aquí empieza la historia Modificar empleado (HU 5 del segundo Sprint, Gestión de
+ *     empleados). Sus tramos: EMP-06 Guardar los cambios del empleado.
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:223 (GestionEmpleados)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empleados > GestionEmpleados >
+ *   FormularioEmpleado («componente»).
  */
 export function FormularioEmpleado({
   empleado,
@@ -181,6 +212,11 @@ export function FormularioEmpleado({
   }, [editando]);
 
   // Lleva el foco al primer campo con error, en el orden en que aparecen en el formulario.
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:244 (enviar)
+  //   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:280 (guardar)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empleados >
+  //   GestionEmpleados > FormularioEmpleado.
   const enfocarPrimerError = (con: ErroresEmpleado) => {
     const orden: CampoEmpleado[] = [
       'cedula',
@@ -194,7 +230,17 @@ export function FormularioEmpleado({
     if (primero) entradas.current[primero]?.focus();
   };
 
-  /** Al enviar: valida; en el alta abre la confirmación; en la edición guarda solo si algo cambió. */
+  /**
+   * Al enviar: valida; en el alta abre la confirmación; en la edición guarda solo si algo cambió.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:180 (FormularioEmpleado)
+   *   Después: frontend/src/modules/empleados/validacion.ts:91 (validarEmpleado)
+   *   Después: frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:220 (enfocarPrimerError)
+   *   Después: frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:68 (cambiosDe) y 1 más
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empleados >
+   *   GestionEmpleados > FormularioEmpleado.
+   */
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setGeneral(null);
@@ -224,6 +270,13 @@ export function FormularioEmpleado({
   // [HU 5 SPRINT 2: MODIFICAR EMPLEADO - PASO 1 FRONTEND]
   // Viene de `enviar(e)` arriba (que validó los datos y calculó solo los campos modificados con `cambiosDe`).
   // Cuando `empleado && cambios` existe -> SALTA A: `frontend/src/modules/empleados/api.ts` -> `modificarEmpleado(empleado.id, cambios)`.
+  // Secuencia: [EMP-01.01] recorrido «Registrar al empleado» (POST /api/empleados), paso 1 de 28.
+  //   Historia Registrar empleado (Gestión de empleados, primer Sprint).
+  //   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:180 (FormularioEmpleado), donde está el botón o el formulario
+  //   Después: EMP-01.02 frontend/src/modules/empleados/api.ts:80 (registrarEmpleado)
+  //   También es [EMP-06.01] «Guardar los cambios del empleado».
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empleados >
+  //   GestionEmpleados > FormularioEmpleado.
   async function guardar(datos: EmpleadoNuevo, cambios?: EmpleadoCambios) {
     setGuardando(true);
     try {
@@ -245,7 +298,14 @@ export function FormularioEmpleado({
     }
   }
 
-  /** Desde la confirmación: vuelve al formulario con lo escrito y enfoca el primer campo. */
+  /**
+   * Desde la confirmación: vuelve al formulario con lo escrito y enfoca el primer campo.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:180 (FormularioEmpleado)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empleados >
+   *   GestionEmpleados > FormularioEmpleado.
+   */
   function corregir() {
     // `flushSync` muestra el formulario ya, para que el foco no caiga en un elemento oculto.
     flushSync(() => setPorConfirmar(null));
@@ -254,6 +314,10 @@ export function FormularioEmpleado({
 
   // Genera un campo de texto con etiqueta, ayuda opcional y error, todos enlazados con `aria-describedby`;
   // `atributos` permite ajustar el `input` (tipo, placeholder, solo lectura...).
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:180 (FormularioEmpleado)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empleados >
+  //   GestionEmpleados > FormularioEmpleado.
   const campo = (
     nombre: CampoEmpleado,
     etiqueta: string,

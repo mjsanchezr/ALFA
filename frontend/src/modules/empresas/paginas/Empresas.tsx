@@ -1,11 +1,21 @@
 // Ruta /empresas: elige la pantalla de empresas que corresponde al rol de quien entró.
+// Diagramas: árbol de React (18), nodo Empresas.
 import { Link } from 'react-router';
 import { AdministrarEmpresas } from './AdministrarEmpresas';
 import { MiEmpresa } from './MiEmpresa';
 import { useSesion } from '../useSesion';
 import '../empresas.css';
 
-/** Pantalla de CU-02: según el rol, administra las empresas o la configuración de la propia. */
+/**
+ * Pantalla de CU-02: según el rol, administra las empresas o la configuración de la propia.
+ *
+ * Pantalla: «Empresas y seguridad». En producción: /empresas (declarada en
+ *   frontend/src/App.tsx:104).
+ *   Menú: «Mi empresa» (RRHH); «Empresas cliente» (Administrador de la plataforma).
+ *   Historias que se ven aquí: Registrar empresa, Consultar empresa, Modificar empresa, Eliminar
+ *     empresa.
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empresas («pantalla · /empresas»).
+ */
 export function Empresas() {
   const usuario = useSesion();
 

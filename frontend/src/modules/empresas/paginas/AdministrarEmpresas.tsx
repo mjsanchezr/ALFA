@@ -1,4 +1,5 @@
 // Pantalla del administrador de la plataforma para gestionar las empresas cliente. La muestra Empresas.tsx según el rol.
+// Diagramas: árbol de React (18), nodos PanelBaja, AdministrarEmpresas.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Empresa, PerfilEmpresa } from '@alfa/shared';
@@ -8,7 +9,14 @@ import { useLatido } from '../../../shared/hooks/useLatido';
 import { ConfirmarAccion } from '../../../shared/componentes/ConfirmarAccion';
 import { DetalleEmpresa } from './DetalleEmpresa';
 
-/** Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión. */
+/**
+ * Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:129 (cargar)
+ *   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:160 (registrar)
+ *   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:202 (desactivar)
+ */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
@@ -21,6 +29,11 @@ const ETIQUETA_PERFIL: Record<PerfilEmpresa, string> = {
 /**
  * Confirmación de la historia «Eliminar empresa»: se escribe el nombre de la empresa para
  * evitar dar de baja otra por error. No se borra nada: queda inactiva con su historial.
+ *
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:104 (AdministrarEmpresas)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empresas > AdministrarEmpresas >
+ *   PanelBaja («componente»).
  */
 function PanelBaja({
   empresa,
@@ -72,6 +85,22 @@ function PanelBaja({
 //   donde se exige escribir el nombre exacto de la empresa; al confirmar llama a `desactivar(porDarDeBaja)` abajo
 //   -> SALTA A: `frontend/src/modules/empresas/api.ts` (`desactivarEmpresa`).
 // ============================================================================
+// Acciones: lo que hace y el recorrido que sigue
+//   cargar(), línea 129: EMR-02.01 «Listar las empresas cliente», GET /api/empresas
+//   registrar(), línea 160: EMR-01.01 «Registrar la empresa», POST /api/empresas
+//   desactivar(), línea 202: EMR-09.01 «Dar de baja la empresa», DELETE /api/empresas/:id
+//   [INICIO HU] Aquí empieza la historia Registrar empresa (HU 7 del primer Sprint, Gestión de
+//     empresas). Sus tramos: EMR-01 Registrar la empresa.
+//   [INICIO HU] Aquí empieza la historia Consultar empresa (HU 8 del primer Sprint, Gestión de
+//     empresas). Sus tramos: EMR-02 Listar las empresas cliente; EMR-03 Ver la ficha de la empresa;
+//     EMR-04 Listar los tipos de anticipo de la empresa; EMR-05 Consultar a quién se avisa en cada
+//     evento.
+//   [INICIO HU] Aquí empieza la historia Eliminar empresa (HU 8 del segundo Sprint, Gestión de
+//     empresas). Sus tramos: EMR-09 Dar de baja la empresa.
+// Secuencia: lo dibuja
+//   Antes:   frontend/src/modules/empresas/paginas/Empresas.tsx:19 (Empresas)
+// Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empresas > AdministrarEmpresas
+//   («componente»).
 export function AdministrarEmpresas() {
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +119,13 @@ export function AdministrarEmpresas() {
   const campoNombre = useRef<HTMLInputElement>(null);
 
   // useCallback mantiene la misma función entre renders para poder usarla como dependencia del efecto.
+  // Secuencia: [EMR-02.01] recorrido «Listar las empresas cliente» (GET /api/empresas), paso 1 de
+  //   10.
+  //   Historia Consultar empresa (Gestión de empresas, primer Sprint).
+  //   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:104 (AdministrarEmpresas), donde está el botón o el formulario
+  //   Después: EMR-02.02 frontend/src/modules/empresas/api.ts:31 (listarEmpresas)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empresas >
+  //   AdministrarEmpresas.
   const cargar = useCallback(() => {
     listarEmpresas()
       .then((p) => setEmpresas(p.datos))
@@ -102,6 +138,10 @@ export function AdministrarEmpresas() {
 
   // Al presionar «Registrar» (el navegador ya validó los campos) no se guarda todavía:
   // se muestra el resumen para que el administrador confirme.
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:104 (AdministrarEmpresas)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empresas >
+  //   AdministrarEmpresas.
   function revisar(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -111,6 +151,12 @@ export function AdministrarEmpresas() {
 
   // Desde el resumen, «Sí, registrar»: registra la empresa y vacía el formulario. Si la API rechaza
   // (RIF repetido, por ejemplo) se muestra su mensaje y se vuelve al formulario con lo escrito.
+  // Secuencia: [EMR-01.01] recorrido «Registrar la empresa» (POST /api/empresas), paso 1 de 16.
+  //   Historia Registrar empresa (Gestión de empresas, primer Sprint).
+  //   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:104 (AdministrarEmpresas), donde está el botón o el formulario
+  //   Después: EMR-01.02 frontend/src/modules/empresas/api.ts:55 (registrarEmpresa)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empresas >
+  //   AdministrarEmpresas.
   async function registrar(datos: EmpresaNueva) {
     setRegistrando(true);
     try {
@@ -133,6 +179,11 @@ export function AdministrarEmpresas() {
   // Cierra el resumen y enfoca el nombre: tras registrar (formulario vacío), si la API rechaza o con
   // «Corregir datos» (con lo escrito). `flushSync` muestra el formulario ya, para que el foco no caiga
   // en un elemento que aún no existe.
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:104 (AdministrarEmpresas)
+  //   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:160 (registrar)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empresas >
+  //   AdministrarEmpresas.
   function volverAlFormulario() {
     flushSync(() => setPorRegistrar(null));
     campoNombre.current?.focus();
@@ -141,6 +192,13 @@ export function AdministrarEmpresas() {
   // Se cierra el panel antes de llamar a la API. Si la ficha abierta es de esta empresa, se cierra.
   // [HU 8 SPRINT 2: ELIMINAR EMPRESA - PASO 1 FRONTEND]
   // Tras escribir el nombre exacto de la empresa y confirmar en `PanelBaja` -> SALTA A: `frontend/src/modules/empresas/api.ts` -> `desactivarEmpresa`
+  // Secuencia: [EMR-09.01] recorrido «Dar de baja la empresa» (DELETE /api/empresas/:id), paso 1 de
+  //   13.
+  //   Historia Eliminar empresa (Gestión de empresas, segundo Sprint).
+  //   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:104 (AdministrarEmpresas), donde está el botón o el formulario
+  //   Después: EMR-09.02 frontend/src/modules/empresas/api.ts:68 (desactivarEmpresa)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empresas >
+  //   AdministrarEmpresas.
   async function desactivar(empresa: Empresa) {
     setPorDarDeBaja(null);
     try {

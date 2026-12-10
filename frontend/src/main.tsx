@@ -1,4 +1,6 @@
 // Punto de entrada del frontend: monta la aplicación React dentro del <div id="root"> de index.html.
+// Diagramas: contenedor Aplicación web del diagrama de contenedores (01); no es un componente de
+//   React, así que en el árbol (18) solo se ve en los nodos que lo usan.
 // Primero los estilos base: los de cada módulo, que se cargan con sus pantallas, los ajustan.
 import '@fontsource-variable/inter';
 import './estilos.css';

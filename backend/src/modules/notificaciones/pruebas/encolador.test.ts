@@ -2,6 +2,10 @@
  * Suite unitaria de `EncoladorPgBoss`: arranque diferido y compartido, opciones de la cola
  * (iguales a las del worker), reintento tras un arranque fallido y cierre ordenado. Usa un
  * pg-boss falso, sin base de datos.
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/modules/notificaciones/index.ts,
+ *   backend/src/modules/notificaciones/servicios/encolador-correos.ts.
+ * Diagramas: componentes (33), notificaciones/pruebas (src > modules > notificaciones).
  */
 import type { Pool } from 'pg';
 import { MAX_REINTENTOS_CORREO } from '@alfa/shared';

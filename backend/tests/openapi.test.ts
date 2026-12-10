@@ -2,6 +2,8 @@
  * Suite del contrato OpenAPI (docs/api/openapi.yaml): que describa los endpoints esperados,
  * que cada operación tenga un operationId único y que el backend implemente cada operación
  * declarada (ninguna responde "ruta inexistente").
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/app.ts.
  */
 import fs from 'node:fs';
 import request from 'supertest';

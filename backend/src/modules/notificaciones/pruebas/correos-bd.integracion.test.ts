@@ -2,6 +2,10 @@
  * Suite de integración del worker de correos (`procesarCorreo`) contra PostgreSQL real:
  * verifica estado de envío, contador de intentos, restricción CHECK (0..3) y que solo se
  * toquen filas del canal CORREO. Complementa a `correos.test.ts`, que usa una base falsa.
+ *
+ * Qué prueba: backend/src/modules/notificaciones/contrato.ts,
+ *   backend/src/modules/notificaciones/servicios/procesador-correos.ts.
+ * Diagramas: componentes (33), notificaciones/pruebas (src > modules > notificaciones).
  */
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';

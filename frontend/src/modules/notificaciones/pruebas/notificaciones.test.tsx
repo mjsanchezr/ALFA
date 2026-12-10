@@ -1,4 +1,5 @@
 // Pruebas de la bandeja de avisos: listado, filtro de no leídos, paginación, marcar como leído, errores y acceso por rol.
+// Qué prueba: shared/src/index.ts, frontend/src/App.tsx.
 // Se monta toda la App con un router en memoria y se simula la API reemplazando fetch.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';

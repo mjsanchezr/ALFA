@@ -1,12 +1,20 @@
 /**
  * Capa de dominio: genera en PDF la planilla de la solicitud (RN-07). Funciona solo con los datos
  * que recibe; no consulta la base de datos. La llama ServicioGestionSolicitudes.enviar.
+ *
+ * Diagramas: componentes (33), solicitudes/dominio (src > modules > solicitudes); clases (21),
+ *   cajas DatosPlanilla, «utility» planilla.
  */
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { ETIQUETA_CAUSAL, type CausalPrestaciones } from '@alfa/shared';
 
-/** Datos que se imprimen en la planilla de solicitud (RN-07: la genera ALFA). */
+/**
+ * Datos que se imprimen en la planilla de solicitud (RN-07: la genera ALFA).
+ *
+ * Diagramas: clases (21), caja DatosPlanilla, fila «Funciones de apoyo», columna «Solicitudes
+ *   (CU-01)».
+ */
 export interface DatosPlanilla {
   solicitudId: string;
   fecha: Date;
@@ -21,13 +29,38 @@ export interface DatosPlanilla {
 
 // Colores de la planilla: azul para títulos y gris para textos secundarios.
 const AZUL = rgb(0.12, 0.31, 0.47);
+/**
+ * Color gris de la planilla, para los textos secundarios y las líneas.
+ */
 const GRIS = rgb(0.35, 0.4, 0.47);
 
-/** Nombre legible de la causal; si no es una conocida, muestra el texto tal cual. */
+/**
+ * Nombre legible de la causal; si no es una conocida, muestra el texto tal cual.
+ *
+ * Secuencia: [SOL-05.43] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+ *   43 de 69.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-05.42 backend/src/modules/solicitudes/dominio/planilla.ts:244 (partir)
+ *   Después: SOL-05.44 backend/src/modules/solicitudes/dominio/planilla.ts:64 (formatoMonto)
+ *   También es [SOL-10.27] «Descargar la constancia del pago».
+ * Diagramas: clases (21), caja «utility» planilla, fila «Funciones de apoyo», columna «Solicitudes
+ *   (CU-01)»; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+ */
 export const etiquetaCausal = (causal: string) =>
   ETIQUETA_CAUSAL[causal as CausalPrestaciones] ?? causal;
 
-/** "1500.00" -> "1.500,00 VES": puntos para miles y coma para decimales, como se escribe en Venezuela. */
+/**
+ * "1500.00" -> "1.500,00 VES": puntos para miles y coma para decimales, como se escribe en Venezuela.
+ *
+ * Secuencia: [SOL-05.44] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+ *   44 de 69.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-05.43 backend/src/modules/solicitudes/dominio/planilla.ts:49 (etiquetaCausal)
+ *   Después: SOL-05.45 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1616 (guardarSoporte)
+ *   También es [SOL-10.22] «Descargar la constancia del pago».
+ * Diagramas: clases (21), caja «utility» planilla, fila «Funciones de apoyo», columna «Solicitudes
+ *   (CU-01)»; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+ */
 export const formatoMonto = (monto: string, moneda: string) => {
   const [enteros, decimales] = monto.split('.');
   return `${enteros.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decimales} ${moneda}`;
@@ -38,7 +71,18 @@ export const formatoMonto = (monto: string, moneda: string) => {
  * Cualquier otro carácter se reemplaza para que la generación nunca falle.
  */
 const WIN_ANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
-/** Cambia por "?" los caracteres que la fuente estándar del PDF no puede dibujar. */
+/**
+ * Cambia por "?" los caracteres que la fuente estándar del PDF no puede dibujar.
+ *
+ * Secuencia: [SOL-05.39] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+ *   39 de 69.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-05.38 backend/src/modules/solicitudes/dominio/planilla.ts:133 (texto)
+ *   Después: SOL-05.40 backend/src/modules/solicitudes/dominio/planilla.ts:158 (seccion)
+ *   También es [SOL-10.21] «Descargar la constancia del pago».
+ * Diagramas: clases (21), caja «utility» planilla, fila «Funciones de apoyo», columna «Solicitudes
+ *   (CU-01)»; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+ */
 export const imprimible = (texto: string) =>
   [...texto]
     .map((c) => {
@@ -51,7 +95,18 @@ export const imprimible = (texto: string) =>
     })
     .join('');
 
-/** Genera la planilla en PDF (A4). */
+/**
+ * Genera la planilla en PDF (A4).
+ *
+ * Secuencia: [SOL-05.37] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+ *   37 de 69.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 34,
+ *     mensaje 20; 05, mensaje 38.
+ *   Antes:   SOL-05.36 backend/src/modules/solicitudes/dominio/montos.ts:63 (aMonto)
+ *   Después: SOL-05.38 backend/src/modules/solicitudes/dominio/planilla.ts:133 (texto)
+ * Diagramas: clases (21), caja «utility» planilla, fila «Funciones de apoyo», columna «Solicitudes
+ *   (CU-01)»; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+ */
 export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Planilla de solicitud ${d.solicitudId}`);
@@ -63,6 +118,18 @@ export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
 
   // `y` es la posición vertical actual; en PDF el origen está abajo, así que se va restando.
   let y = 790;
+  /**
+   * Escribe un texto en la página de la planilla a la altura actual, con la posición horizontal, la
+   * fuente, el tamaño y el color indicados.
+   *
+   * Secuencia: [SOL-05.38] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   38 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-05.37 backend/src/modules/solicitudes/dominio/planilla.ts:110 (generarPlanilla)
+   *   Después: SOL-05.39 backend/src/modules/solicitudes/dominio/planilla.ts:86 (imprimible)
+   * Diagramas: clases (21), caja «utility» planilla, fila «Funciones de apoyo», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+   */
   const texto = (t: string, x: number, fuente: PDFFont, tam: number, color = rgb(0, 0, 0)) =>
     pagina.drawText(imprimible(t), { x, y, size: tam, font: fuente, color });
 
@@ -81,6 +148,13 @@ export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
   y -= 30;
 
   // Dibuja un título con una línea y luego pares etiqueta/valor; los valores largos se parten en renglones.
+  // Secuencia: [SOL-05.40] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+  //   40 de 69.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   SOL-05.39 backend/src/modules/solicitudes/dominio/planilla.ts:86 (imprimible)
+  //   Después: SOL-05.41 backend/src/modules/solicitudes/dominio/planilla.ts:228 (linea)
+  // Diagramas: clases (21), caja «utility» planilla, fila «Funciones de apoyo», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/dominio (src > modules > solicitudes).
   const seccion = (titulo: string, filas: [string, string][]) => {
     texto(titulo, 50, negrita, 11, AZUL);
     y -= 6;
@@ -139,12 +213,34 @@ export async function generarPlanilla(d: DatosPlanilla): Promise<Buffer> {
   return Buffer.from(await pdf.save());
 }
 
-/** Dibuja una línea horizontal gris de margen a margen. */
+/**
+ * Dibuja una línea horizontal gris de margen a margen.
+ *
+ * Secuencia: [SOL-05.41] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+ *   41 de 69.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-05.40 backend/src/modules/solicitudes/dominio/planilla.ts:158 (seccion)
+ *   Después: SOL-05.42 backend/src/modules/solicitudes/dominio/planilla.ts:244 (partir)
+ *   También es [SOL-10.25] «Descargar la constancia del pago».
+ * Diagramas: clases (21), caja «utility» planilla, fila «Funciones de apoyo», columna «Solicitudes
+ *   (CU-01)»; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+ */
 export function linea(pagina: PDFPage, y: number) {
   pagina.drawLine({ start: { x: 50, y }, end: { x: 545, y }, thickness: 0.5, color: GRIS });
 }
 
-/** Parte un texto en renglones que caben en `ancho` puntos. */
+/**
+ * Parte un texto en renglones que caben en `ancho` puntos.
+ *
+ * Secuencia: [SOL-05.42] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+ *   42 de 69.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-05.41 backend/src/modules/solicitudes/dominio/planilla.ts:228 (linea)
+ *   Después: SOL-05.43 backend/src/modules/solicitudes/dominio/planilla.ts:49 (etiquetaCausal)
+ *   También es [SOL-10.26] «Descargar la constancia del pago».
+ * Diagramas: clases (21), caja «utility» planilla, fila «Funciones de apoyo», columna «Solicitudes
+ *   (CU-01)»; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+ */
 export function partir(t: string, fuente: PDFFont, tam: number, ancho: number): string[] {
   const renglones: string[] = [];
   let actual = '';

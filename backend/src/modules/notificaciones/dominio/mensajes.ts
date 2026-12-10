@@ -2,6 +2,9 @@
  * Redacción de los avisos (título y texto) que reciben empleados y personal de la empresa.
  * Capa de dominio puro: sin base de datos ni HTTP. Lo usa el servicio de notificaciones
  * al crear cada aviso interno y cada correo.
+ *
+ * Diagramas: componentes (33), notificaciones/dominio (src > modules > notificaciones); clases
+ *   (21), cajas DatosMensaje, Mensaje, «utility» mensajes.
  */
 import {
   ETIQUETA_ROL,
@@ -10,7 +13,12 @@ import {
   type PerfilEmpresa,
 } from '@alfa/shared';
 
-/** Datos disponibles para redactar un aviso. Todo lo que pueda faltar es opcional. */
+/**
+ * Datos disponibles para redactar un aviso. Todo lo que pueda faltar es opcional.
+ *
+ * Diagramas: clases (21), caja DatosMensaje, fila «Funciones de apoyo», columna «Notificaciones
+ *   (CU-04)».
+ */
 export interface DatosMensaje {
   evento: EventoDominio;
   /** A quién va dirigido: el empleado dueño de la solicitud o un rol de la empresa. */
@@ -24,7 +32,12 @@ export interface DatosMensaje {
   motivo?: string | null;
 }
 
-/** Aviso ya redactado, listo para guardarse y mostrarse. */
+/**
+ * Aviso ya redactado, listo para guardarse y mostrarse.
+ *
+ * Diagramas: clases (21), caja Mensaje, fila «Funciones de apoyo», columna «Notificaciones
+ *   (CU-04)».
+ */
 export interface Mensaje {
   titulo: string;
   mensaje: string;
@@ -36,6 +49,12 @@ const MONTO = /^(\d{1,15})(?:\.(\d{1,2}))?$/;
 /**
  * "1500.00" → "1.500,00 VES". Trabaja sobre el texto, sin convertir a número,
  * para no perder céntimos (RNF-08). Devuelve null si el monto falta o no es válido.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/notificaciones/dominio/mensajes.ts:95 (construirMensaje)
+ * Diagramas: clases (21), caja «utility» mensajes, fila «Funciones de apoyo», columna
+ *   «Notificaciones (CU-04)»; componentes (33), notificaciones/dominio (src > modules >
+ *   notificaciones).
  */
 export function formatearMonto(monto: string | null | undefined, moneda: string): string | null {
   const m = typeof monto === 'string' ? MONTO.exec(monto.trim()) : null;
@@ -44,7 +63,15 @@ export function formatearMonto(monto: string | null | undefined, moneda: string)
   return `${enteros},${(m[2] ?? '').padEnd(2, '0')} ${moneda}`;
 }
 
-/** Recorta espacios; devuelve null si el texto falta o queda vacío. */
+/**
+ * Recorta espacios; devuelve null si el texto falta o queda vacío.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/notificaciones/dominio/mensajes.ts:95 (construirMensaje)
+ * Diagramas: clases (21), caja «utility» mensajes, fila «Funciones de apoyo», columna
+ *   «Notificaciones (CU-04)»; componentes (33), notificaciones/dominio (src > modules >
+ *   notificaciones).
+ */
 const limpio = (texto: string | null | undefined): string | null => {
   const t = texto?.trim();
   return t ? t : null;
@@ -55,6 +82,15 @@ const limpio = (texto: string | null | undefined): string | null => {
  * lo recibe: el empleado lee "tu solicitud"; el personal de la empresa lee el
  * nombre del empleado. Si falta un dato (nombre, montos, motivo) se omite la frase
  * en lugar de mostrar valores vacíos.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:266 (avisar)
+ *   Después: backend/src/modules/notificaciones/dominio/mensajes.ts:75 (limpio)
+ *   Después: backend/src/modules/notificaciones/dominio/mensajes.ts:59 (formatearMonto)
+ *   Después: backend/src/modules/notificaciones/dominio/mensajes.ts:117 (porMonto)
+ * Diagramas: clases (21), caja «utility» mensajes, fila «Funciones de apoyo», columna
+ *   «Notificaciones (CU-04)»; componentes (33), notificaciones/dominio (src > modules >
+ *   notificaciones).
  */
 export function construirMensaje(datos: DatosMensaje): Mensaje {
   const paraEmpleado = datos.destinatario === 'EMPLEADO_SOLICITANTE';
@@ -68,6 +104,16 @@ export function construirMensaje(datos: DatosMensaje): Mensaje {
   const aPagar = aprobable ?? solicitado;
   const quien = nombre ?? 'Un empleado';
   const deQuien = nombre ? `de ${nombre}` : 'de un empleado';
+  /**
+   * Devuelve el texto « por » seguido del monto, para completar una frase del aviso; si no hay
+   * monto, devuelve un texto vacío.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   backend/src/modules/notificaciones/dominio/mensajes.ts:95 (construirMensaje)
+   * Diagramas: clases (21), caja «utility» mensajes, fila «Funciones de apoyo», columna
+   *   «Notificaciones (CU-04)»; componentes (33), notificaciones/dominio (src > modules >
+   *   notificaciones).
+   */
   const porMonto = (monto: string | null) => (monto ? ` por ${monto}` : '');
 
   // Un caso por evento de la solicitud; dentro de cada uno, el texto cambia según el destinatario.

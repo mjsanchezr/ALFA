@@ -1,6 +1,9 @@
 /**
  * Pruebas unitarias de dominio/montos.ts: conversión texto <-> céntimos, validación de formato y
  * cálculo del monto aprobable (RN-03 y RN-04). No usan base de datos.
+ *
+ * Qué prueba: backend/src/modules/solicitudes/dominio/montos.ts.
+ * Diagramas: componentes (33), solicitudes/pruebas (src > modules > solicitudes).
  */
 
 import { aCentimos, aMonto, calcularAprobable, esMontoValido } from '../dominio/montos';

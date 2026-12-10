@@ -1,4 +1,5 @@
 // Paso de confirmación antes de guardar (regla del curso: nada se guarda sin que la persona lo confirme).
+// Diagramas: árbol de React (18), nodo ConfirmarAccion.
 // Lo usan Registrar empresa (AdministrarEmpresas), Crear notificación (NotificacionesRrhh) y
 // Enviar o descartar una solicitud (DetalleSolicitud).
 import { Fragment, useEffect, useId, useRef, type ReactNode } from 'react';
@@ -13,6 +14,13 @@ export interface DatoResumen {
  * Resumen de lo que se va a guardar con dos botones: confirmar (guarda) y corregir (vuelve sin
  * guardar). Es un `alertdialog` con el título como pregunta; al aparecer, el foco pasa al botón de
  * confirmar para que Enter confirme. Mientras se espera a la API (`ocupado`) los botones se bloquean.
+ *
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:104 (AdministrarEmpresas)
+ *   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:51 (FormularioComunicado)
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:597 (AccionesBorrador)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > DetalleSolicitud >
+ *   AccionesBorrador > ConfirmarAccion («componente»).
  */
 export function ConfirmarAccion({
   titulo,

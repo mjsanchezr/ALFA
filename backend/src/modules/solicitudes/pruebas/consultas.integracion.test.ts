@@ -1,3 +1,9 @@
+/**
+ * Pruebas de «Consultar solicitudes» contra PostgreSQL: totales por estado y por tipo con filtros,
+ * tiempos de respuesta, exportación a CSV, constancia en PDF y aislamiento por empresa.
+ *
+ * Diagramas: componentes (33), solicitudes/pruebas (src > modules > solicitudes).
+ */
 import {
   appCu01,
   nuevoEmpleado,

@@ -3,6 +3,10 @@
  * tope, máquina de estados, soportes cifrados, aprobación y pago). Las rutas lo llaman con el
  * usuario autenticado; cada consulta filtra por empresa. Usa la capa de datos para el SQL y la de
  * dominio para los cálculos puros.
+ *
+ * Diagramas: componentes (33), solicitudes/servicios (src > modules > solicitudes); clases (21),
+ *   cajas FiltrosSolicitudes, «utility» servicio-gestion-solicitudes, DatosBorrador, «type»
+ *   Decision, «type» ConfirmacionPago, ArchivoSubido y 4 más.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -55,7 +59,12 @@ import { generarConstancia } from '../dominio/constancia';
 import { aCsv, fechaCsv, montoCsv } from '../dominio/csv';
 import type { ContextoSolicitudes } from '../contexto';
 
-/** Filtros del listado; `desde` y `hasta` son fechas AAAA-MM-DD en hora de Caracas. */
+/**
+ * Filtros del listado; `desde` y `hasta` son fechas AAAA-MM-DD en hora de Caracas.
+ *
+ * Diagramas: clases (21), caja FiltrosSolicitudes, fila «Datos de entrada y salida (DTO)», columna
+ *   «Solicitudes (CU-01)».
+ */
 export interface FiltrosSolicitudes {
   estado?: EstadoSolicitud;
   tipoId?: string;
@@ -96,36 +105,66 @@ export interface TiemposSolicitudes {
 /** Límite de filas de una exportación: cabe en Excel y en memoria sin problemas. */
 export const MAXIMO_EXPORTACION = 5000;
 
-/** Datos mínimos para abrir una solicitud: tipo de anticipo, causal y monto pedido (texto, ej. "1500.00"). */
+/**
+ * Datos mínimos para abrir una solicitud: tipo de anticipo, causal y monto pedido (texto, ej. "1500.00").
+ *
+ * Diagramas: clases (21), caja DatosBorrador, fila «Datos de entrada y salida (DTO)», columna
+ *   «Solicitudes (CU-01)».
+ */
 export interface DatosBorrador {
   tipoId: string;
   causal: string;
   montoSolicitado: string;
 }
 
-/** Decisión de RRHH sobre una solicitud EN_REVISION; rechazar exige motivo (RN-08). */
+/**
+ * Decisión de RRHH sobre una solicitud EN_REVISION; rechazar exige motivo (RN-08).
+ *
+ * Diagramas: clases (21), caja «type» Decision, fila «Alias de tipo», columna «Solicitudes
+ *   (CU-01)».
+ */
 export type Decision =
   { decision: 'APROBAR'; canalPago: CanalPago } | { decision: 'RECHAZAR'; motivo: string };
 
-/** Resultado de Tesorería: PAGADO cierra la solicitud; INCIDENCIA la deja en PAGO_INSTRUIDO. */
+/**
+ * Resultado de Tesorería: PAGADO cierra la solicitud; INCIDENCIA la deja en PAGO_INSTRUIDO.
+ *
+ * Diagramas: clases (21), caja «type» ConfirmacionPago, fila «Alias de tipo», columna «Solicitudes
+ *   (CU-01)».
+ */
 export type ConfirmacionPago =
   | { resultado: 'PAGADO'; referenciaPago: string; fechaPago: string }
   | { resultado: 'INCIDENCIA'; incidencia: string };
 
-/** Archivo recibido por HTTP: nombre original y bytes sin cifrar. */
+/**
+ * Archivo recibido por HTTP: nombre original y bytes sin cifrar.
+ *
+ * Diagramas: clases (21), caja ArchivoSubido, fila «Datos de entrada y salida (DTO)», columna
+ *   «Solicitudes (CU-01)».
+ */
 export interface ArchivoSubido {
   nombre: string;
   contenido: Buffer;
 }
 
-/** Soporte ya descifrado y listo para enviarse al navegador. */
+/**
+ * Soporte ya descifrado y listo para enviarse al navegador.
+ *
+ * Diagramas: clases (21), caja SoporteDescargado, fila «Datos de entrada y salida (DTO)», columna
+ *   «Solicitudes (CU-01)».
+ */
 export interface SoporteDescargado {
   nombre: string;
   mime: string;
   contenido: Buffer;
 }
 
-/** Solicitud completa: datos, soportes e instrucción de pago (null hasta que RRHH aprueba). */
+/**
+ * Solicitud completa: datos, soportes e instrucción de pago (null hasta que RRHH aprueba).
+ *
+ * Diagramas: clases (21), caja «type» DetalleSolicitud, fila «Alias de tipo», columna «Solicitudes
+ *   (CU-01)».
+ */
 export type DetalleSolicitud = SolicitudDeAnticipo & {
   soportes: Soporte[];
   instruccionPago: ReturnType<typeof aInstruccion> | null;
@@ -137,11 +176,31 @@ const SOPORTES_ADJUNTABLES: readonly TipoSoporte[] = ['PRESUPUESTO', 'FACTURA', 
 /** En el MVP solo existe el anticipo de prestaciones; los demás tipos llegan en entregas siguientes. */
 const TIPOS_DEL_MVP = new Set(['PRESTACIONES']);
 
-/** Error 422: la petición es válida pero viola una regla de negocio. */
+/**
+ * Error 422: la petición es válida pero viola una regla de negocio.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:930 (enviar)
+ *   Antes:   backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1095 (decidir)
+ *   Antes:   backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1431 (tipoDisponible) y 3 más
+ * Diagramas: clases (21), caja «utility» servicio-gestion-solicitudes, fila «Funciones de apoyo»,
+ *   columna «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules >
+ *   solicitudes).
+ */
 const reglaDeNegocio = (codigo: string, mensaje: string, detalles?: unknown) =>
   new ErrorHttp(422, codigo, mensaje, detalles);
 
-/** Error 409: la acción no se permite desde el estado actual de la solicitud. */
+/**
+ * Error 409: la acción no se permite desde el estado actual de la solicitud.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:753 (editar)
+ *   Antes:   backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:803 (adjuntarSoporte)
+ *   Antes:   backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:852 (eliminarSoporte) y 5 más
+ * Diagramas: clases (21), caja «utility» servicio-gestion-solicitudes, fila «Funciones de apoyo»,
+ *   columna «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules >
+ *   solicitudes).
+ */
 const transicionInvalida = (estado: EstadoSolicitud, accion: string) =>
   new ErrorHttp(
     409,
@@ -149,7 +208,12 @@ const transicionInvalida = (estado: EstadoSolicitud, accion: string) =>
     `No se puede ${accion} una solicitud en estado ${estado}`,
   );
 
-/** Lo que pasó en una operación: la auditoría va en la transacción; el resto, después del COMMIT. */
+/**
+ * Lo que pasó en una operación: la auditoría va en la transacción; el resto, después del COMMIT.
+ *
+ * Diagramas: clases (21), caja Efectos, fila «Datos de entrada y salida (DTO)», columna
+ *   «Solicitudes (CU-01)».
+ */
 interface Efectos {
   auditoria: { accion: string; detalle: Record<string, unknown> }[];
   evento?: { tipo: EventoDominio; motivo?: string };
@@ -161,8 +225,20 @@ interface Efectos {
  *
  * Reglas que aplica: RN-03 a RN-09, la máquina de estados de `shared/src/estados.ts`
  * y el aislamiento por empresa (RN-13) en cada consulta.
+ *
+ * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+ *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
  */
 export class ServicioGestionSolicitudes {
+  /**
+   * Recibe el contexto del módulo de solicitudes: base de datos, configuración, servicios de los
+   * otros módulos, almacén de soportes y cifrador.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   backend/src/modules/solicitudes/rutas/rutas-solicitudes.ts:145 (crearRutasSolicitudes)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   constructor(private readonly ctx: ContextoSolicitudes) {}
 
   // -------------------------------------------------------------------------
@@ -175,6 +251,12 @@ export class ServicioGestionSolicitudes {
   // 1. Filtra siempre por `empresa_id` del token (RN-13) y convierte fechas a `America/Caracas`.
   // 2. Consulta `solicitud_anticipo` en PostgreSQL y pide nombres/cédulas a CU-03 (`deps.empleados.obtenerEmpleado`).
   // 3. REGRESA la página paginada a `ConsultarSolicitudes.tsx` (o `Solicitudes.tsx`).
+  // Secuencia: [SOL-11.08] recorrido «Listar las solicitudes» (GET /api/solicitudes), paso 8 de 18.
+  //   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-11.07 backend/src/shared/http/paginacion.ts:47 (leerPaginacion)
+  //   Después: SOL-11.09 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1309 (empresaDe)
+  // Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
   async listar(
     usuario: UsuarioAutenticado,
     filtros: FiltrosSolicitudes,
@@ -185,6 +267,14 @@ export class ServicioGestionSolicitudes {
     const condiciones = ['s.empresa_id = $1'];
     const params: unknown[] = [empresaId];
     // Añade una condición cuyo `?` se reemplaza por el siguiente número de parámetro.
+    // Secuencia: [SOL-11.11] recorrido «Listar las solicitudes» (GET /api/solicitudes), paso 11 de
+    //   18.
+    //   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+    //   Antes:   SOL-11.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1326 (empleadoDe)
+    //   Después: SOL-11.12 backend/src/modules/solicitudes/datos/filas.ts:74 (aSolicitud)
+    // Diagramas: clases (21), caja «utility» servicio-gestion-solicitudes, fila «Funciones de
+    //   apoyo», columna «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src >
+    //   modules > solicitudes).
     const agregar = (condicion: string, valor: unknown) => {
       params.push(valor);
       condiciones.push(condicion.replace('?', `$${params.length}`));
@@ -223,11 +313,34 @@ export class ServicioGestionSolicitudes {
   }
 
   /** Totales por estado y por tipo de la empresa, con los filtros de la lista (sin paginar). */
-  /** Condiciones SQL y parámetros de los filtros de la lista, sobre el alias `s`. */
+  /**
+   * Condiciones SQL y parámetros de los filtros de la lista, sobre el alias `s`.
+   *
+   * Secuencia: [SOL-13.08] recorrido «Ver los totales con filtros» (GET /api/solicitudes/totales),
+   *   paso 8 de 18.
+   *   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+   *   Antes:   SOL-13.07 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:371 (totales)
+   *   Después: SOL-13.09 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1309 (empresaDe)
+   *   También es [SOL-14.08] «Exportar la consulta a Excel».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior y no lo lista);
+   *   componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private condicionesDe(usuario: UsuarioAutenticado, filtros: FiltrosSolicitudes) {
     const empresaId = this.empresaDe(usuario);
     const condiciones = ['s.empresa_id = $1'];
     const params: unknown[] = [empresaId];
+    /**
+     * Secuencia: [SOL-13.11] recorrido «Ver los totales con filtros» (GET
+     *   /api/solicitudes/totales), paso 11 de 18.
+     *   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+     *   Antes:   SOL-13.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1326 (empleadoDe)
+     *   Después: SOL-13.12 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:393 (horas)
+     *   También es [SOL-14.11] «Exportar la consulta a Excel».
+     * Diagramas: clases (21), caja «utility» servicio-gestion-solicitudes, fila «Funciones de
+     *   apoyo», columna «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src >
+     *   modules > solicitudes).
+     */
     const agregar = (condicion: string, valor: unknown) => {
       params.push(valor);
       condiciones.push(condicion.replace('?', `$${params.length}`));
@@ -247,6 +360,14 @@ export class ServicioGestionSolicitudes {
   // 1. Ejecuta 3 consultas SQL en paralelo sobre `solicitud_anticipo`: totales por estado, totales por tipo y `tiempos` (horas promedio y <= 48h).
   // 2. Traduce cada `tipo_id` a su código pidiendo `obtenerTipoAnticipo` a CU-02 (`deps.empresas`).
   // 3. REGRESA `{ porEstado, porTipo, tiempos }` -> se pinta en `ConsultarSolicitudes.tsx`.
+  // Secuencia: [SOL-13.07] recorrido «Ver los totales con filtros» (GET /api/solicitudes/totales),
+  //   paso 7 de 18.
+  //   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-13.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  //   Después: SOL-13.08 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:329 (condicionesDe)
+  // Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+  //   «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior y no lo lista);
+  //   componentes (33), solicitudes/servicios (src > modules > solicitudes).
   async totales(
     usuario: UsuarioAutenticado,
     filtros: FiltrosSolicitudes,
@@ -256,6 +377,19 @@ export class ServicioGestionSolicitudes {
     // El monto se suma en PostgreSQL (NUMERIC) y se lee como texto: exacto al céntimo (RNF-08).
     const monto =
       'coalesce(sum(coalesce(s.monto_aprobable, s.monto_solicitado)), 0)::numeric(14,2)::text';
+    /**
+     * Arma la expresión SQL que promedia las horas entre dos fechas de la solicitud, contando solo
+     * las que tienen ambas fechas.
+     *
+     * Secuencia: [SOL-13.12] recorrido «Ver los totales con filtros» (GET
+     *   /api/solicitudes/totales), paso 12 de 18.
+     *   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+     *   Antes:   SOL-13.11 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:344 (agregar)
+     *   Después: SOL-13.13 backend/src/modules/empresas/servicios/servicio-empresas-pg.ts:111 (obtenerTipoAnticipo)
+     * Diagramas: clases (21), caja «utility» servicio-gestion-solicitudes, fila «Funciones de
+     *   apoyo», columna «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior
+     *   y no lo lista); componentes (33), solicitudes/servicios (src > modules > solicitudes).
+     */
     const horas = (desde: string, hasta: string) =>
       `avg(EXTRACT(EPOCH FROM (s.${hasta} - s.${desde})) / 3600) FILTER (WHERE s.${desde} IS NOT NULL AND s.${hasta} IS NOT NULL)`;
     const [estados, tipos, tiempos] = await Promise.all([
@@ -294,6 +428,19 @@ export class ServicioGestionSolicitudes {
       ),
     ]);
     const t = tiempos.rows[0];
+    /**
+     * Convierte a número el promedio de horas que llega como texto y lo redondea a un decimal; si
+     * no hay dato, devuelve null.
+     *
+     * Secuencia: [SOL-13.18] recorrido «Ver los totales con filtros» (GET
+     *   /api/solicitudes/totales), paso 18 de 18.
+     *   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+     *   Antes:   SOL-13.17 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:466 (orden)
+     *   Después: la respuesta vuelve a SOL-13.01 frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:113 (ConsultarSolicitudes)
+     * Diagramas: clases (21), caja «utility» servicio-gestion-solicitudes, fila «Funciones de
+     *   apoyo», columna «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior
+     *   y no lo lista); componentes (33), solicitudes/servicios (src > modules > solicitudes).
+     */
     const horasRedondeadas = (v: string | null) =>
       v === null ? null : Math.round(Number(v) * 10) / 10;
 
@@ -303,6 +450,19 @@ export class ServicioGestionSolicitudes {
       const tipo = await this.ctx.deps.empresas.obtenerTipoAnticipo(empresaId, fila.tipo_id);
       if (tipo) porTipo.push({ codigo: tipo.codigo, cantidad: fila.cantidad, monto: fila.monto });
     }
+    /**
+     * Dada una lista de referencia, devuelve una función que da la posición de un elemento en ella;
+     * sirve para ordenar los totales según el catálogo.
+     *
+     * Secuencia: [SOL-13.17] recorrido «Ver los totales con filtros» (GET
+     *   /api/solicitudes/totales), paso 17 de 18.
+     *   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+     *   Antes:   SOL-13.16 backend/src/modules/empresas/datos/filas.ts:136 (aTipo)
+     *   Después: SOL-13.18 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:444 (horasRedondeadas)
+     * Diagramas: clases (21), caja «utility» servicio-gestion-solicitudes, fila «Funciones de
+     *   apoyo», columna «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior
+     *   y no lo lista); componentes (33), solicitudes/servicios (src > modules > solicitudes).
+     */
     const orden =
       <T>(lista: readonly T[]) =>
       (x: T) =>
@@ -335,6 +495,14 @@ export class ServicioGestionSolicitudes {
   // 1. Consulta `solicitud_anticipo LEFT JOIN instruccion_pago` en PostgreSQL.
   // 2. Cruza tipos (CU-02) y empleados (CU-03), genera el CSV con `aCsv` (`dominio/csv.ts`) y audita `EXPORTACION_SOLICITUDES` en CU-02.
   // 3. REGRESA el archivo CSV -> `ConsultarSolicitudes.tsx` lo descarga con `guardarArchivo`.
+  // Secuencia: [SOL-14.07] recorrido «Exportar la consulta a Excel» (GET
+  //   /api/solicitudes/exportar), paso 7 de 26.
+  //   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-14.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  //   Después: SOL-14.08 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:329 (condicionesDe)
+  // Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+  //   «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior y no lo lista);
+  //   componentes (33), solicitudes/servicios (src > modules > solicitudes).
   async exportar(
     usuario: UsuarioAutenticado,
     filtros: FiltrosSolicitudes,
@@ -432,6 +600,14 @@ export class ServicioGestionSolicitudes {
   // Viene de `GET /api/solicitudes/:id/constancia` en `rutas/rutas-solicitudes.ts`.
   // 1. Verifica que la solicitud esté `PAGADA`, lee `instruccion_pago`, empresa (CU-02) y empleado (CU-03).
   // 2. Genera el PDF con `generarConstancia` (`dominio/constancia.ts`), audita `DESCARGA_CONSTANCIA` y REGRESA el PDF a `DetalleSolicitud.tsx`.
+  // Secuencia: [SOL-10.09] recorrido «Descargar la constancia del pago» (GET
+  //   /api/solicitudes/:id/constancia), paso 9 de 31.
+  //   Historia Pagar solicitud (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-10.08 backend/src/shared/http/ids.ts:29 (esUuid)
+  //   Después: SOL-10.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1346 (cargar)
+  // Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+  //   «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior y no lo lista);
+  //   componentes (33), solicitudes/servicios (src > modules > solicitudes).
   async constancia(usuario: UsuarioAutenticado, id: string): Promise<SoporteDescargado> {
     const solicitud = await this.cargar(this.ctx.db, usuario, id);
     if (solicitud.estado !== 'PAGADA') {
@@ -492,7 +668,17 @@ export class ServicioGestionSolicitudes {
     };
   }
 
-  /** Detalle de una solicitud; 404 si es de otra empresa o, para el empleado, de otro empleado. */
+  /**
+   * Detalle de una solicitud; 404 si es de otra empresa o, para el empleado, de otro empleado.
+   *
+   * Secuencia: [SOL-12.09] recorrido «Ver el detalle de la solicitud» (GET /api/solicitudes/:id),
+   *   paso 9 de 18.
+   *   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+   *   Antes:   SOL-12.08 backend/src/shared/http/ids.ts:29 (esUuid)
+   *   Después: SOL-12.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1346 (cargar)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   async obtener(usuario: UsuarioAutenticado, id: string): Promise<DetalleSolicitud> {
     const fila = await this.cargar(this.ctx.db, usuario, id);
     return this.detalle(this.ctx.db, fila);
@@ -502,7 +688,17 @@ export class ServicioGestionSolicitudes {
   // Borrador (UC-01.1 pasos 1 y 2)
   // -------------------------------------------------------------------------
 
-  /** Crea la solicitud en BORRADOR y devuelve el saldo y el monto aprobable (RF-SOL-01, RF-SOL-02). */
+  /**
+   * Crea la solicitud en BORRADOR y devuelve el saldo y el monto aprobable (RF-SOL-01, RF-SOL-02).
+   *
+   * Secuencia: [SOL-01.07] recorrido «Guardar el borrador» (POST /api/solicitudes), paso 7 de 31.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 34,
+   *     mensaje 3; 04, mensaje 18.
+   *   Antes:   SOL-01.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+   *   Después: SOL-01.08 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1309 (empresaDe)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   async crear(usuario: UsuarioAutenticado, datos: DatosBorrador): Promise<SolicitudConVistaPrevia> {
     const empresaId = this.empresaDe(usuario);
     const empleadoId = this.empleadoDe(usuario);
@@ -543,7 +739,17 @@ export class ServicioGestionSolicitudes {
     };
   }
 
-  /** Edita causal o monto de un BORRADOR y recalcula la vista previa. */
+  /**
+   * Edita causal o monto de un BORRADOR y recalcula la vista previa.
+   *
+   * Secuencia: [SOL-02.09] recorrido «Cambiar el monto del borrador» (PATCH /api/solicitudes/:id),
+   *   paso 9 de 25.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-02.08 backend/src/shared/http/ids.ts:29 (esUuid)
+   *   Después: SOL-02.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1309 (empresaDe)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   async editar(
     usuario: UsuarioAutenticado,
     id: string,
@@ -582,7 +788,18 @@ export class ServicioGestionSolicitudes {
   // Soportes (RF-SOL-03, RNF-03)
   // -------------------------------------------------------------------------
 
-  /** Adjunta un soporte (PDF, JPG o PNG) a un BORRADOR: valida tipo y contenido real, lo cifra y lo guarda. */
+  /**
+   * Adjunta un soporte (PDF, JPG o PNG) a un BORRADOR: valida tipo y contenido real, lo cifra y lo guarda.
+   *
+   * Secuencia: [SOL-03.11] recorrido «Adjuntar un soporte» (POST /api/solicitudes/:id/soportes),
+   *   paso 11 de 24.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 34,
+   *     mensaje 10; 05, mensaje 5.
+   *   Antes:   SOL-03.10 backend/src/modules/solicitudes/rutas/rutas-solicitudes.ts:106 (recibirArchivo)
+   *   Después: SOL-03.12 backend/src/modules/solicitudes/dominio/archivos.ts:38 (detectarMime)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   async adjuntarSoporte(
     usuario: UsuarioAutenticado,
     id: string,
@@ -621,7 +838,17 @@ export class ServicioGestionSolicitudes {
     });
   }
 
-  /** Quita un soporte de un BORRADOR: primero la fila (en transacción) y después el archivo del almacén. */
+  /**
+   * Quita un soporte de un BORRADOR: primero la fila (en transacción) y después el archivo del almacén.
+   *
+   * Secuencia: [SOL-04.09] recorrido «Quitar un soporte» (DELETE
+   *   /api/solicitudes/:id/soportes/:soporteId), paso 9 de 15.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-04.08 backend/src/shared/http/ids.ts:29 (esUuid)
+   *   Después: SOL-04.10 backend/src/shared/db/transaccion.ts:29 (enTransaccion)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   async eliminarSoporte(usuario: UsuarioAutenticado, id: string, soporteId: string): Promise<void> {
     const clave = await enTransaccion(this.ctx.db, async (c) => {
       const solicitud = await this.cargar(c, usuario, id, true);
@@ -639,7 +866,17 @@ export class ServicioGestionSolicitudes {
     await this.ctx.almacen.eliminar(clave).catch(registrarFallo('eliminar el soporte'));
   }
 
-  /** Solo el dueño y RRHH de su empresa pueden descargar (RNF-03); cada descarga se audita. */
+  /**
+   * Solo el dueño y RRHH de su empresa pueden descargar (RNF-03); cada descarga se audita.
+   *
+   * Secuencia: [SOL-08.08] recorrido «Descargar un soporte» (GET
+   *   /api/solicitudes/:id/soportes/:soporteId), paso 8 de 17.
+   *   Historia Aprobar solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-08.07 backend/src/shared/http/ids.ts:29 (esUuid)
+   *   Después: SOL-08.09 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1346 (cargar)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   async descargarSoporte(
     usuario: UsuarioAutenticado,
     id: string,
@@ -680,6 +917,15 @@ export class ServicioGestionSolicitudes {
    * - Faltan soportes o el saldo es cero → 422 y sigue en BORRADOR (UC-01.1 3a, RN-05, RN-07).
    * - Causal no permitida → RECHAZADA por el sistema (UC-01.2 2a).
    * - Si no → EN_REVISION con el monto aprobable fijado (RN-04) y aviso a RRHH.
+   *
+   * Secuencia: [SOL-05.09] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   9 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 34,
+   *     mensaje 18; 05, mensaje 24.
+   *   Antes:   SOL-05.08 backend/src/shared/http/ids.ts:29 (esUuid)
+   *   Después: SOL-05.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1309 (empresaDe)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
    */
   async enviar(usuario: UsuarioAutenticado, id: string): Promise<DetalleSolicitud> {
     const empresaId = this.empresaDe(usuario);
@@ -799,7 +1045,18 @@ export class ServicioGestionSolicitudes {
     }
   }
 
-  /** El empleado cancela en BORRADOR o EN_REVISION (RF-SOL-05). */
+  /**
+   * El empleado cancela en BORRADOR o EN_REVISION (RF-SOL-05).
+   *
+   * Secuencia: [SOL-06.09] recorrido «Descartar o cancelar la solicitud» (POST
+   *   /api/solicitudes/:id/cancelar), paso 9 de 40.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 05,
+   *     mensaje 74.
+   *   Antes:   SOL-06.08 backend/src/shared/http/ids.ts:29 (esUuid)
+   *   Después: SOL-06.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1676 (enTransaccionAuditada)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   async cancelar(usuario: UsuarioAutenticado, id: string): Promise<DetalleSolicitud> {
     const { fila, efectos } = await this.enTransaccionAuditada(usuario, async (c) => {
       const solicitud = await this.cargar(c, usuario, id, true);
@@ -826,6 +1083,14 @@ export class ServicioGestionSolicitudes {
    * RRHH aprueba o rechaza una solicitud EN_REVISION.
    * - Rechazar: pasa a RECHAZADA con motivo y libera el saldo comprometido.
    * - Aprobar: pasa a APROBADA y, en la misma transacción, a PAGO_INSTRUIDO con su instrucción de pago.
+   *
+   * Secuencia: [SOL-07.09] recorrido «Aprobar o rechazar la solicitud» (PATCH
+   *   /api/solicitudes/:id/decision), paso 9 de 48.
+   *   Historia Aprobar solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-07.08 backend/src/shared/http/ids.ts:29 (esUuid)
+   *   Después: SOL-07.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1309 (empresaDe)
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
    */
   async decidir(usuario: UsuarioAutenticado, id: string, d: Decision): Promise<DetalleSolicitud> {
     const empresaId = this.empresaDe(usuario);
@@ -946,6 +1211,13 @@ export class ServicioGestionSolicitudes {
   //    - Publica evento `pago_confirmado` en el bus -> SALTA A CU-04 (`modules/notificaciones/servicios/servicio-notificaciones-pg.ts`) para avisar a Empleado y Finanzas.
   //    - Llama `deps.empleados.recalcularSaldo` -> SALTA A CU-03 (`modules/empleados/servicios/servicio-empleados-pg.ts`) para actualizar el saldo del empleado.
   // 6. REGRESA el detalle actualizado -> `DetalleSolicitud.tsx` muestra estado "Pagada" y el botón "Descargar constancia (PDF)".
+  // Secuencia: [SOL-09.09] recorrido «Confirmar el pago» (POST
+  //   /api/solicitudes/:id/confirmacion-pago), paso 9 de 41.
+  //   Historia Pagar solicitud (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-09.08 backend/src/shared/http/ids.ts:29 (esUuid)
+  //   Después: SOL-09.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1676 (enTransaccionAuditada)
+  // Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
   async confirmarPago(
     usuario: UsuarioAutenticado,
     id: string,
@@ -1020,13 +1292,37 @@ export class ServicioGestionSolicitudes {
   // Auxiliares
   // -------------------------------------------------------------------------
 
-  /** Empresa del usuario; lanza 403 para quien no pertenece a una (por ejemplo, el administrador de la plataforma). */
+  /**
+   * Empresa del usuario; lanza 403 para quien no pertenece a una (por ejemplo, el administrador de la plataforma).
+   *
+   * Secuencia: paso común de 14 recorridos. Por ejemplo, [SOL-01.08] «Guardar el borrador» (POST
+   *   /api/solicitudes), paso 8 de 31.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-01.07 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:702 (crear)
+   *   Después: SOL-01.09 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1326 (empleadoDe)
+   *   Es el paso [SOL-01.08] [SOL-02.10] [SOL-03.15] [SOL-04.12] [SOL-05.10] [SOL-06.15]
+   *     [SOL-07.10] [SOL-08.10] [SOL-09.15] [SOL-10.11] [SOL-11.09] [SOL-12.11] [SOL-13.09]
+   *     [SOL-14.09]. Para seguir otro recorrido, busca su código con el número siguiente.
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private empresaDe(usuario: UsuarioAutenticado): string {
     if (!usuario.empresaId) throw accesoDenegado('El usuario no pertenece a una empresa');
     return usuario.empresaId;
   }
 
-  /** Empleado vinculado al usuario; lanza 403 si no lo tiene. */
+  /**
+   * Empleado vinculado al usuario; lanza 403 si no lo tiene.
+   *
+   * Secuencia: [SOL-01.09] recorrido «Guardar el borrador» (POST /api/solicitudes), paso 9 de 31.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-01.08 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1309 (empresaDe)
+   *   Después: SOL-01.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1410 (exigirConsentimiento)
+   *   También es [SOL-11.10] «Listar las solicitudes»; [SOL-13.10] «Ver los totales con filtros»;
+   *     [SOL-14.10] «Exportar la consulta a Excel».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private empleadoDe(usuario: UsuarioAutenticado): string {
     if (!usuario.empleadoId) throw accesoDenegado('El usuario no está vinculado a un empleado');
     return usuario.empleadoId;
@@ -1035,6 +1331,17 @@ export class ServicioGestionSolicitudes {
   /**
    * Carga una solicitud de la empresa del usuario (RN-13). Si es de otra empresa o de otro
    * empleado (para el rol Empleado), responde 404: no se revela que existe.
+   *
+   * Secuencia: paso común de 10 recorridos. Por ejemplo, [SOL-02.11] «Cambiar el monto del
+   *   borrador» (PATCH /api/solicitudes/:id), paso 11 de 25.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-02.10 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1309 (empresaDe)
+   *   Después: SOL-02.12 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1472 (saldoBase)
+   *   Es el paso [SOL-02.11] [SOL-03.14] [SOL-04.11] [SOL-05.14] [SOL-06.14] [SOL-07.11]
+   *     [SOL-08.09] [SOL-09.14] [SOL-10.10] [SOL-12.10]. Para seguir otro recorrido, busca su
+   *     código con el número siguiente.
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
    */
   private async cargar(
     db: Consultor,
@@ -1054,7 +1361,21 @@ export class ServicioGestionSolicitudes {
     return fila;
   }
 
-  /** Arma el detalle de una fila: soportes, instrucción de pago y resumen del empleado, en paralelo. */
+  /**
+   * Arma el detalle de una fila: soportes, instrucción de pago y resumen del empleado, en paralelo.
+   *
+   * Secuencia: [SOL-05.65] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   65 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 05,
+   *     mensaje 52.
+   *   Antes:   SOL-05.64 backend/src/modules/empleados/servicios/servicio-empleados-pg.ts:135 (recalcularSaldo)
+   *   Después: SOL-05.66 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1526 (resumenesDeEmpleados)
+   *   También es [SOL-06.35] «Descartar o cancelar la solicitud»; [SOL-07.43] «Aprobar o rechazar
+   *     la solicitud»; [SOL-09.36] «Confirmar el pago»; [SOL-12.12] «Ver el detalle de la
+   *     solicitud».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private async detalle(db: Consultor, fila: FilaSolicitud): Promise<DetalleSolicitud> {
     const [soportes, instruccion, resumenes] = await Promise.all([
       db.query<FilaSoporte>(
@@ -1075,7 +1396,17 @@ export class ServicioGestionSolicitudes {
     };
   }
 
-  /** El empleado debe haber aceptado la política de protección de datos antes de crear o enviar solicitudes. */
+  /**
+   * El empleado debe haber aceptado la política de protección de datos antes de crear o enviar solicitudes.
+   *
+   * Secuencia: [SOL-01.10] recorrido «Guardar el borrador» (POST /api/solicitudes), paso 10 de 31.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-01.09 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1326 (empleadoDe)
+   *   Después: SOL-01.11 backend/src/modules/empresas/servicios/servicio-empresas-pg.ts:219 (tieneConsentimiento)
+   *   También es [SOL-05.11] «Enviar la solicitud».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private async exigirConsentimiento(usuario: UsuarioAutenticado): Promise<void> {
     if (!(await this.ctx.deps.empresas.tieneConsentimiento(usuario.id))) {
       throw new ErrorHttp(
@@ -1086,7 +1417,17 @@ export class ServicioGestionSolicitudes {
     }
   }
 
-  /** Obtiene el tipo de anticipo de la empresa; lo rechaza si está inactivo o aún no existe en el MVP. */
+  /**
+   * Obtiene el tipo de anticipo de la empresa; lo rechaza si está inactivo o aún no existe en el MVP.
+   *
+   * Secuencia: [SOL-01.13] recorrido «Guardar el borrador» (POST /api/solicitudes), paso 13 de 31.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-01.12 backend/src/modules/empresas/servicios/servicio-empresas-pg.ts:46 (sonUuids)
+   *   Después: SOL-01.14 backend/src/modules/empresas/servicios/servicio-empresas-pg.ts:111 (obtenerTipoAnticipo)
+   *   También es [SOL-05.15] «Enviar la solicitud».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private async tipoDisponible(empresaId: string, tipoId: string): Promise<TipoDeAnticipo> {
     const tipo = await this.ctx.deps.empresas.obtenerTipoAnticipo(empresaId, tipoId);
     if (!tipo || !tipo.activo) {
@@ -1098,7 +1439,17 @@ export class ServicioGestionSolicitudes {
     return tipo;
   }
 
-  /** Obtiene al empleado de la empresa; falla si no existe o está inactivo. */
+  /**
+   * Obtiene al empleado de la empresa; falla si no existe o está inactivo.
+   *
+   * Secuencia: [SOL-01.16] recorrido «Guardar el borrador» (POST /api/solicitudes), paso 16 de 31.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-01.15 backend/src/modules/empresas/datos/filas.ts:136 (aTipo)
+   *   Después: SOL-01.17 backend/src/modules/empleados/servicios/servicio-empleados-pg.ts:75 (obtenerEmpleado)
+   *   También es [SOL-05.18] «Enviar la solicitud».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private async empleadoActivo(empresaId: string, empleadoId: string): Promise<Empleado> {
     const empleado = await this.ctx.deps.empleados.obtenerEmpleado(empresaId, empleadoId);
     if (!empleado) throw reglaDeNegocio('EMPLEADO_NO_ENCONTRADO', 'No se encontró el empleado');
@@ -1106,7 +1457,18 @@ export class ServicioGestionSolicitudes {
     return empleado;
   }
 
-  /** Saldo precalculado por CU-03: de él se toma el tope (RN-02). */
+  /**
+   * Saldo precalculado por CU-03: de él se toma el tope (RN-02).
+   *
+   * Secuencia: [SOL-01.20] recorrido «Guardar el borrador» (POST /api/solicitudes), paso 20 de 31.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-01.19 backend/src/modules/empleados/datos/filas.ts:48 (aEmpleado)
+   *   Después: SOL-01.21 backend/src/modules/empleados/servicios/servicio-empleados-pg.ts:101 (obtenerSaldo)
+   *   También es [SOL-02.12] «Cambiar el monto del borrador»; [SOL-05.23] «Enviar la solicitud»;
+   *     [SOL-07.12] «Aprobar o rechazar la solicitud».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private async saldoBase(
     empresaId: string,
     empleadoId: string,
@@ -1122,7 +1484,17 @@ export class ServicioGestionSolicitudes {
     return saldo;
   }
 
-  /** Saldo con lo pagado y lo comprometido calculados en vivo (RN-03). */
+  /**
+   * Saldo con lo pagado y lo comprometido calculados en vivo (RN-03).
+   *
+   * Secuencia: [SOL-01.31] recorrido «Guardar el borrador» (POST /api/solicitudes), paso 31 de 31.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-01.30 backend/src/modules/solicitudes/datos/filas.ts:59 (iso)
+   *   Después: la respuesta vuelve a SOL-01.01 frontend/src/modules/solicitudes/paginas/NuevaSolicitud.tsx:92 (guardar)
+   *   También es [SOL-02.25] «Cambiar el monto del borrador».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private saldoVivo(
     base: SaldoDisponible,
     pagado: number,
@@ -1138,7 +1510,19 @@ export class ServicioGestionSolicitudes {
     };
   }
 
-  /** Datos básicos de varios empleados en un mapa por id; un empleado no encontrado simplemente no aparece. */
+  /**
+   * Datos básicos de varios empleados en un mapa por id; un empleado no encontrado simplemente no aparece.
+   *
+   * Secuencia: paso común de 7 recorridos. Por ejemplo, [SOL-05.66] «Enviar la solicitud» (POST
+   *   /api/solicitudes/:id/enviar), paso 66 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-05.65 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1379 (detalle)
+   *   Después: SOL-05.67 backend/src/modules/solicitudes/datos/filas.ts:74 (aSolicitud)
+   *   Es el paso [SOL-05.66] [SOL-06.36] [SOL-07.44] [SOL-09.37] [SOL-11.14] [SOL-12.13]
+   *     [SOL-14.16]. Para seguir otro recorrido, busca su código con el número siguiente.
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private async resumenesDeEmpleados(
     empresaId: string,
     ids: string[],
@@ -1154,7 +1538,18 @@ export class ServicioGestionSolicitudes {
     return mapa;
   }
 
-  /** Pide a la máquina de estados (shared) la transición de origen + acción; lanza 409 si no existe. */
+  /**
+   * Pide a la máquina de estados (shared) la transición de origen + acción; lanza 409 si no existe.
+   *
+   * Secuencia: [SOL-06.16] recorrido «Descartar o cancelar la solicitud» (POST
+   *   /api/solicitudes/:id/cancelar), paso 16 de 40.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-06.15 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1309 (empresaDe)
+   *   Después: SOL-06.17 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1574 (actualizarEstado)
+   *   También es [SOL-07.23] «Aprobar o rechazar la solicitud»; [SOL-09.17] «Confirmar el pago».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private transicion(origen: EstadoSolicitud, accion: AccionSolicitud, verbo: string) {
     const t = buscarTransicion(origen, accion);
     if (!t) throw transicionInvalida(origen, verbo);
@@ -1165,6 +1560,16 @@ export class ServicioGestionSolicitudes {
    * Cambia el estado de la solicitud. El WHERE exige que siga en el estado de origen, así dos
    * peticiones simultáneas no pueden aplicar la misma transición dos veces (control optimista).
    * `extra` fija opcionalmente el monto aprobable (puede ponerlo en null) o el motivo de rechazo.
+   *
+   * Secuencia: [SOL-05.54] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   54 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-05.53 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1653 (cambio)
+   *   Después: SOL-05.55 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1714 (aplicarEfectos)
+   *   También es [SOL-06.17] «Descartar o cancelar la solicitud»; [SOL-07.24] «Aprobar o rechazar
+   *     la solicitud»; [SOL-09.18] «Confirmar el pago».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
    */
   private async actualizarEstado(
     c: PoolClient,
@@ -1198,6 +1603,15 @@ export class ServicioGestionSolicitudes {
   /**
    * Cifra el archivo, lo guarda en el almacén y registra su fila con la huella del contenido original.
    * La clave es empresa/solicitud/soporte. Si el INSERT falla, borra el archivo recién guardado.
+   *
+   * Secuencia: [SOL-03.17] recorrido «Adjuntar un soporte» (POST /api/solicitudes/:id/soportes),
+   *   paso 17 de 24.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-03.16 backend/src/modules/solicitudes/dominio/archivos.ts:54 (nombreSeguro)
+   *   Después: SOL-03.18 backend/src/modules/solicitudes/dominio/cifrado.ts:76 (cifrar)
+   *   También es [SOL-05.45] «Enviar la solicitud».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
    */
   private async guardarSoporte(
     c: PoolClient,
@@ -1223,7 +1637,19 @@ export class ServicioGestionSolicitudes {
     }
   }
 
-  /** Entrada de auditoría de un cambio de estado: de qué estado, con qué acción y a cuál. */
+  /**
+   * Entrada de auditoría de un cambio de estado: de qué estado, con qué acción y a cuál.
+   *
+   * Secuencia: [SOL-05.53] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   53 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-05.52 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1763 (registrarFallo)
+   *   Después: SOL-05.54 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1574 (actualizarEstado)
+   *   También es [SOL-06.18] «Descartar o cancelar la solicitud»; [SOL-07.25] «Aprobar o rechazar
+   *     la solicitud»; [SOL-09.19] «Confirmar el pago».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
+   */
   private cambio(
     de: EstadoSolicitud,
     accion: AccionSolicitud,
@@ -1236,6 +1662,16 @@ export class ServicioGestionSolicitudes {
   /**
    * Transacción de un cambio de estado. La auditoría (RF-EMR-06) se escribe con el mismo
    * cliente antes del COMMIT: no hay cambio sin su registro ni registro sin su cambio.
+   *
+   * Secuencia: [SOL-05.28] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   28 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-05.27 backend/src/modules/empleados/servicios/servicio-empleados-pg.ts:188 (recalcular)
+   *   Después: SOL-05.29 backend/src/shared/db/transaccion.ts:29 (enTransaccion)
+   *   También es [SOL-06.10] «Descartar o cancelar la solicitud»; [SOL-07.19] «Aprobar o rechazar
+   *     la solicitud»; [SOL-09.10] «Confirmar el pago».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
    */
   private enTransaccionAuditada<T extends { fila: FilaSolicitud; efectos: Efectos }>(
     usuario: UsuarioAutenticado,
@@ -1264,6 +1700,16 @@ export class ServicioGestionSolicitudes {
    * Lo que ocurre después de confirmar la transacción: evento para CU-04 y recálculo del
    * saldo en CU-03. Un fallo en el aviso o en el recálculo no deshace la operación del
    * usuario (RNF-10). La auditoría ya se escribió dentro de la transacción.
+   *
+   * Secuencia: [SOL-05.55] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   55 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-05.54 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:1574 (actualizarEstado)
+   *   Después: SOL-05.56 backend/src/shared/eventos/bus.ts:68 (publicar)
+   *   También es [SOL-06.19] «Descartar o cancelar la solicitud»; [SOL-07.31] «Aprobar o rechazar
+   *     la solicitud»; [SOL-09.20] «Confirmar el pago».
+   * Diagramas: clases (21), caja «control» ServicioGestionSolicitudes, fila «Servicios», columna
+   *   «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules > solicitudes).
    */
   private async aplicarEfectos(fila: FilaSolicitud, efectos: Efectos): Promise<void> {
     if (efectos.evento) {
@@ -1286,11 +1732,34 @@ export class ServicioGestionSolicitudes {
   }
 }
 
-/** Error 422 cuando el empleado no tiene saldo disponible (RN-05). */
+/**
+ * Error 422 cuando el empleado no tiene saldo disponible (RN-05).
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:702 (crear)
+ *   Antes:   backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:930 (enviar)
+ * Diagramas: clases (21), caja «utility» servicio-gestion-solicitudes, fila «Funciones de apoyo»,
+ *   columna «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules >
+ *   solicitudes).
+ */
 const saldoCero = () =>
   reglaDeNegocio('SALDO_CERO', 'No tienes saldo disponible para este tipo de anticipo (RN-05)');
 
-/** Manejador para tareas secundarias: registra el fallo en consola (salvo en pruebas) sin interrumpir. */
+/**
+ * Manejador para tareas secundarias: registra el fallo en consola (salvo en pruebas) sin interrumpir.
+ *
+ * Secuencia: [SOL-03.24] recorrido «Adjuntar un soporte» (POST /api/solicitudes/:id/soportes), paso
+ *   24 de 24.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-03.23 backend/src/modules/solicitudes/datos/almacen.ts:206 (eliminar)
+ *   Después: la respuesta vuelve a SOL-03.01 frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:490 (subir)
+ *   También es [SOL-04.15] «Quitar un soporte»; [SOL-05.52] «Enviar la solicitud»; [SOL-06.30]
+ *     «Descartar o cancelar la solicitud»; [SOL-07.41] «Aprobar o rechazar la solicitud»;
+ *     [SOL-09.31] «Confirmar el pago».
+ * Diagramas: clases (21), caja «utility» servicio-gestion-solicitudes, fila «Funciones de apoyo»,
+ *   columna «Solicitudes (CU-01)»; componentes (33), solicitudes/servicios (src > modules >
+ *   solicitudes).
+ */
 function registrarFallo(que: string) {
   return (err: unknown) => {
     if (process.env.NODE_ENV !== 'test') console.error(`[cu-01] no se pudo ${que}`, err);

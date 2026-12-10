@@ -1,4 +1,5 @@
 // Pruebas de la autenticación en la web: ingresar, salir, credenciales inválidas, recuperar y restablecer la clave.
+// Qué prueba: frontend/src/App.tsx, frontend/src/modules/empresas/api.ts.
 // Se monta toda la App con un router en memoria y se simula la API reemplazando fetch.
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

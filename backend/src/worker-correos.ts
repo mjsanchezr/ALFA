@@ -1,4 +1,6 @@
 // Capa de infraestructura: consume la cola de correos de CU-04 y los envía por SMTP.
+// Diagramas: componentes (33), Archivos propios de src/ (src) y Worker de correos (32); clases
+//   (21), caja «utility» worker-correos.
 import { PgBoss } from 'pg-boss';
 import { MAX_REINTENTOS_CORREO } from '@alfa/shared';
 import type { Env } from './config/env';
@@ -16,6 +18,16 @@ import { obtenerPool } from './shared/db/pool';
  *
  * Corre en su propio contenedor (`worker.ts`, Docker Compose) o dentro de la API cuando
  * WORKER_EN_PROCESO=true (Render gratis no tiene procesos de fondo). Devuelve cómo detenerlo.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/server.ts:28 (al cargar el archivo)
+ *   Antes:   backend/src/worker.ts:18 (main)
+ *   Después: backend/src/shared/db/pool.ts:22 (obtenerPool)
+ *   Después: backend/src/shared/correo/transporte.ts:18 (crearTransporteSmtp)
+ *   Después: backend/src/modules/notificaciones/servicios/procesador-correos.ts:73 (procesarCorreo)
+ * Diagramas: clases (21), caja «utility» worker-correos, fila «Funciones de apoyo», columna «Común
+ *   a todos los módulos»; componentes (33), Archivos propios de src/ (src) y Worker de correos
+ *   (32).
  */
 export async function iniciarWorkerCorreos(env: Env): Promise<() => Promise<void>> {
   const boss = new PgBoss(env.DATABASE_URL);

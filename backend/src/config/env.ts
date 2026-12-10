@@ -2,6 +2,9 @@
  * Configuración del servidor: define y valida con zod las variables de entorno. Si falta o es
  * inválida alguna, el arranque falla con un mensaje claro. La usan `app.ts`, `server.ts` y los
  * workers.
+ *
+ * Diagramas: componentes (33), config (src) y Worker de correos (32); clases (21), cajas «utility»
+ *   env, «type» Env.
  */
 import { z } from 'zod';
 
@@ -58,7 +61,12 @@ const esquema = z.object({
   LIMITE_RESTABLECER_MAX: z.coerce.number().int().positive().default(10), // por 15 minutos, por IP
 });
 
-/** Configuración ya validada y tipada. */
+/**
+ * Configuración ya validada y tipada.
+ *
+ * Diagramas: clases (21), caja «type» Env, fila «Alias de tipo», columna «Común a todos los
+ *   módulos».
+ */
 export type Env = z.infer<typeof esquema>;
 
 // Regla entre campos: en producción los soportes siempre deben cifrarse (RNF-03).
@@ -71,6 +79,12 @@ const esquemaConReglas = esquema.refine((e) => e.NODE_ENV !== 'production' || !!
  * Valida las variables de entorno y devuelve la configuración tipada.
  * @param fuente de dónde leer las variables (por defecto `process.env`; las pruebas pasan un objeto).
  * @throws Error con la lista de variables inválidas.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/server.ts:13 (env)
+ *   Antes:   backend/src/worker.ts:18 (main)
+ * Diagramas: clases (21), caja «utility» env, fila «Funciones de apoyo», columna «Común a todos los
+ *   módulos»; componentes (33), config (src) y Worker de correos (32).
  */
 export function cargarEnv(fuente: NodeJS.ProcessEnv = process.env): Env {
   const resultado = esquemaConReglas.safeParse(fuente);

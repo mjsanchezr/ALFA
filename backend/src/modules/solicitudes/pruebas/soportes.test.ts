@@ -1,6 +1,11 @@
 /**
  * Pruebas unitarias de los soportes: cifrado AES-GCM (dominio/cifrado.ts), detección del tipo por
  * contenido y nombre seguro (dominio/archivos.ts) y los almacenes de archivos en memoria y disco.
+ *
+ * Qué prueba: backend/src/modules/solicitudes/datos/almacen.ts,
+ *   backend/src/modules/solicitudes/dominio/archivos.ts,
+ *   backend/src/modules/solicitudes/dominio/cifrado.ts.
+ * Diagramas: componentes (33), solicitudes/pruebas (src > modules > solicitudes).
  */
 
 import { randomBytes } from 'node:crypto';

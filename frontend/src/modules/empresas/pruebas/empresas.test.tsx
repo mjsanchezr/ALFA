@@ -1,4 +1,5 @@
 // Pruebas de la pantalla de empresas: alta con confirmación, errores, consulta de RRHH, modificación de la empresa y sus tipos de anticipo, baja con confirmación y acceso por rol.
+// Qué prueba: shared/src/index.ts, frontend/src/App.tsx, frontend/src/modules/empresas/api.ts.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';

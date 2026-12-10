@@ -1,4 +1,6 @@
 // Contrato público de CU-02 hacia los demás módulos: solo interfaces, sin lógica. Implementado por `ServicioEmpresasPg` y `ServicioEmpresasMock`.
+// Diagramas: componentes (33), Archivos propios de empresas/ (src > modules > empresas); clases
+//   (21), cajas EntradaAuditoria, «interface» ServicioEmpresas.
 import type {
   Empresa,
   EventoDominio,
@@ -9,7 +11,12 @@ import type {
 } from '@alfa/shared';
 import type { Consultor } from '../../shared/db/transaccion';
 
-/** Entrada del registro de auditoría inmutable (RF-EMR-06). */
+/**
+ * Entrada del registro de auditoría inmutable (RF-EMR-06).
+ *
+ * Diagramas: clases (21), caja EntradaAuditoria, fila «Datos de entrada y salida (DTO)», columna
+ *   «Empresas y seguridad (CU-02)».
+ */
 export interface EntradaAuditoria {
   empresaId: string | null;
   usuarioId: string | null;
@@ -24,6 +31,9 @@ export interface EntradaAuditoria {
  * Responsable: Marcel Garavito.
  * Consumidores: CU-01 (tipos, roles, auditoría, consentimiento),
  *               CU-03 (roles), CU-04 (reglas y usuarios destinatarios).
+ *
+ * Diagramas: clases (21), caja «interface» ServicioEmpresas, fila «Contratos», columna «Empresas y
+ *   seguridad (CU-02)».
  */
 export interface ServicioEmpresas {
   /** Empresa por id, o null si no existe. */

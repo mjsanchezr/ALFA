@@ -1,4 +1,7 @@
 // Pruebas de integración (PostgreSQL temporal) de usuarios y roles de una empresa: creación con
+// Qué prueba: shared/src/index.ts, backend/src/dependencias.ts,
+//   backend/src/modules/empleados/index.ts.
+// Diagramas: componentes (33), empresas/pruebas (src > modules > empresas).
 // correo de activación, cambios de rol, desactivación, regla del último administrador y aislamiento por empresa.
 import request from 'supertest';
 import type { Pool } from 'pg';

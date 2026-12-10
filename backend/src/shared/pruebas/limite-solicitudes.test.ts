@@ -1,4 +1,7 @@
 // Pruebas del límite de intentos de las rutas públicas de autenticación: por correo y por IP,
+// Qué prueba: backend/src/app.ts, backend/src/config/env.ts, backend/src/shared/http/errores.ts,
+//   backend/src/shared/middleware/limite-solicitudes.ts.
+// Diagramas: componentes (33), shared/pruebas (src > shared).
 // ventana de tiempo, activación por configuración y saltos de proxy de confianza (TRUST_PROXY).
 import express from 'express';
 import request from 'supertest';

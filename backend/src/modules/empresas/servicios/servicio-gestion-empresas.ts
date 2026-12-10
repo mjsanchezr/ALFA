@@ -2,6 +2,10 @@
  * Capa de servicios (reglas de negocio) de CU-02 para la gestión de empresas: registro,
  * modificación, desactivación y configuración de tipos de anticipo. Solo ADMIN_PLATAFORMA las
  * ejecuta (el rol se exige en las rutas). Cada cambio se audita dentro de su transacción.
+ *
+ * Diagramas: componentes (33), empresas/servicios (src > modules > empresas); clases (21), cajas
+ *   EmpresaNueva, «type» EmpresaCambios, TipoConfig, «utility» servicio-gestion-empresas, «control»
+ *   ServicioGestionEmpresas.
  */
 import {
   CANALES_NOTIFICACION,
@@ -37,7 +41,12 @@ import {
 } from '../datos/filas';
 import { ServicioAutenticacion } from './servicio-autenticacion';
 
-/** Datos para registrar una empresa y su primer Administrador de RRHH. */
+/**
+ * Datos para registrar una empresa y su primer Administrador de RRHH.
+ *
+ * Diagramas: clases (21), caja EmpresaNueva, fila «Datos de entrada y salida (DTO)», columna
+ *   «Empresas y seguridad (CU-02)».
+ */
 export interface EmpresaNueva {
   nombre: string;
   rif: string;
@@ -46,10 +55,20 @@ export interface EmpresaNueva {
   adminRrhh: { email: string };
 }
 
-/** Campos de la empresa que se pueden modificar. */
+/**
+ * Campos de la empresa que se pueden modificar.
+ *
+ * Diagramas: clases (21), caja «type» EmpresaCambios, fila «Alias de tipo», columna «Empresas y
+ *   seguridad (CU-02)».
+ */
 export type EmpresaCambios = Partial<Pick<Empresa, 'nombre' | 'perfil' | 'moneda'>>;
 
-/** Configuración deseada de un tipo de anticipo. Los campos opcionales usan los valores por defecto del catálogo. */
+/**
+ * Configuración deseada de un tipo de anticipo. Los campos opcionales usan los valores por defecto del catálogo.
+ *
+ * Diagramas: clases (21), caja TipoConfig, fila «Datos de entrada y salida (DTO)», columna
+ *   «Empresas y seguridad (CU-02)».
+ */
 export interface TipoConfig {
   codigo: CodigoTipoAnticipo;
   activo: boolean;
@@ -88,22 +107,69 @@ const CATALOGO_TIPOS: Record<
   },
 };
 
-/** Error 400 con un código propio para una regla de negocio incumplida. */
+/**
+ * Error 400 con un código propio para una regla de negocio incumplida.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/empresas/servicios/servicio-gestion-empresas.ts:407 (configurarTipos)
+ *   Antes:   backend/src/modules/empresas/servicios/servicio-gestion-empresas.ts:484 (validarTipo)
+ * Diagramas: clases (21), caja «utility» servicio-gestion-empresas, fila «Funciones de apoyo»,
+ *   columna «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+ *   empresas).
+ */
 const reglaDeNegocio = (codigo: string, mensaje: string) => new ErrorHttp(400, codigo, mensaje);
 
-/** true si ambas listas tienen los mismos elementos, sin importar el orden. */
+/**
+ * true si ambas listas tienen los mismos elementos, sin importar el orden.
+ *
+ * Secuencia: [EMR-07.13] recorrido «Configurar los tipos de anticipo» (PUT
+ *   /api/empresas/:id/tipos-anticipo), paso 13 de 19.
+ *   Historia Modificar empresa (Gestión de empresas, segundo Sprint).
+ *   Antes:   EMR-07.12 backend/src/modules/empresas/servicios/servicio-gestion-empresas.ts:484 (validarTipo)
+ *   Después: EMR-07.14 backend/src/shared/db/transaccion.ts:29 (enTransaccion)
+ * Diagramas: clases (21), caja «utility» servicio-gestion-empresas, fila «Funciones de apoyo»,
+ *   columna «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+ *   empresas).
+ */
 const mismosElementos = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
-/** Registro, modificación, desactivación y consulta de empresas (UC-02.1, RF-EMR-01/02). */
+/**
+ * Registro, modificación, desactivación y consulta de empresas (UC-02.1, RF-EMR-01/02).
+ *
+ * Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+ *   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+ *   empresas).
+ */
 export class ServicioGestionEmpresas {
   private readonly auth: ServicioAutenticacion;
 
+  /**
+   * Recibe el contexto del módulo y crea el servicio de autenticación, con el que envía el enlace
+   * para definir la clave al primer Administrador de RRHH.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   backend/src/modules/empresas/rutas/rutas-empresas.ts:272 (crearRutasEmpresas)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+   *   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+   *   empresas).
+   */
   constructor(private readonly ctx: ContextoEmpresas) {
     this.auth = new ServicioAutenticacion(ctx);
   }
 
-  /** Lista paginada de empresas, con filtro opcional por estado. `count(*) OVER ()` trae el total en la misma consulta. */
+  /**
+   * Lista paginada de empresas, con filtro opcional por estado. `count(*) OVER ()` trae el total en la misma consulta.
+   *
+   * Secuencia: [EMR-02.08] recorrido «Listar las empresas cliente» (GET /api/empresas), paso 8 de
+   *   10.
+   *   Historia Consultar empresa (Gestión de empresas, primer Sprint).
+   *   Antes:   EMR-02.07 backend/src/shared/http/paginacion.ts:47 (leerPaginacion)
+   *   Después: EMR-02.09 backend/src/modules/empresas/datos/filas.ts:91 (aEmpresa)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+   *   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+   *   empresas).
+   */
   async listar(p: Paginacion & { offset: number }, activa?: boolean): Promise<Paginado<Empresa>> {
     // Los parámetros $1 y $2 son paginación; el filtro por estado, si existe, usa $3.
     const filtro = activa === undefined ? '' : 'WHERE activa = $3';
@@ -119,7 +185,21 @@ export class ServicioGestionEmpresas {
     return paginar(rows.map(aEmpresa), Number(rows[0]?.total ?? 0), p);
   }
 
-  /** Empresa por id; con `db` puede leerse dentro de una transacción. @throws 404 si no existe. */
+  /**
+   * Empresa por id; con `db` puede leerse dentro de una transacción. @throws 404 si no existe.
+   *
+   * Secuencia: [EMR-03.11] recorrido «Ver la ficha de la empresa» (GET /api/empresas/:id), paso 11
+   *   de 12.
+   *   Historia Consultar empresa (Gestión de empresas, primer Sprint).
+   *   Antes:   EMR-03.10 backend/src/shared/middleware/autenticacion.ts:169 (verificarMismaEmpresa)
+   *   Después: EMR-03.12 backend/src/modules/empresas/datos/filas.ts:91 (aEmpresa)
+   *   También es [EMR-04.11] «Listar los tipos de anticipo de la empresa»; [EMR-05.09] «Consultar a
+   *     quién se avisa en cada evento»; [EMR-06.11] «Guardar los cambios de la empresa»;
+   *     [EMR-07.16] «Configurar los tipos de anticipo»; [EMR-09.11] «Dar de baja la empresa».
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+   *   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+   *   empresas).
+   */
   async obtener(id: string, db: Consultor = this.ctx.db): Promise<Empresa> {
     const { rows } = await db.query<FilaEmpresa>(
       `SELECT ${COLUMNAS_EMPRESA} FROM empresa WHERE id = $1`,
@@ -133,6 +213,15 @@ export class ServicioGestionEmpresas {
    * Crea la empresa con su configuración por defecto en una sola transacción:
    * tipo "prestaciones sociales", reglas de aviso según el perfil (RN-10) y el
    * primer Administrador de RRHH, que recibe un correo para definir su clave.
+   *
+   * Secuencia: [EMR-01.07] recorrido «Registrar la empresa» (POST /api/empresas), paso 7 de 16.
+   *   Historia Registrar empresa (Gestión de empresas, primer Sprint). Diagrama de secuencia 11,
+   *     mensaje 6.
+   *   Antes:   EMR-01.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+   *   Después: EMR-01.08 backend/src/modules/empresas/dominio/claves.ts:44 (hashInutilizable)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+   *   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+   *   empresas).
    */
   async registrar(datos: EmpresaNueva, actor: UsuarioAutenticado): Promise<Empresa> {
     // Clave aleatoria que nadie conoce: el administrador define la suya con el enlace del correo.
@@ -208,6 +297,14 @@ export class ServicioGestionEmpresas {
   // 2. Ejecuta `UPDATE empresa SET nombre..., perfil..., moneda...` en PostgreSQL.
   // 3. Audita `EMPRESA_MODIFICADA` con `{ antes, despues }` en `registro_auditoria` (`datos/auditoria.ts`).
   // 4. REGRESA la empresa actualizada -> `DetalleEmpresa.tsx` y `AdministrarEmpresas.tsx`.
+  // Secuencia: [EMR-06.09] recorrido «Guardar los cambios de la empresa» (PUT /api/empresas/:id),
+  //   paso 9 de 13.
+  //   Historia Modificar empresa (Gestión de empresas, segundo Sprint).
+  //   Antes:   EMR-06.08 backend/src/shared/http/ids.ts:29 (esUuid)
+  //   Después: EMR-06.10 backend/src/shared/db/transaccion.ts:29 (enTransaccion)
+  // Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+  //   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+  //   empresas).
   async modificar(
     id: string,
     cambios: EmpresaCambios,
@@ -244,6 +341,14 @@ export class ServicioGestionEmpresas {
   // 2. Audita `EMPRESA_DESACTIVADA` en `registro_auditoria`.
   // 3. Como `usuarioHabilitado` (en `app.ts` + `servicio-autenticacion.ts`) verifica `e.activa`, ningún usuario de esa empresa puede seguir usando su token ni volver a entrar.
   // 4. REGRESA 204 -> `AdministrarEmpresas.tsx` refresca la tabla mostrando estado "Inactiva".
+  // Secuencia: [EMR-09.09] recorrido «Dar de baja la empresa» (DELETE /api/empresas/:id), paso 9 de
+  //   13.
+  //   Historia Eliminar empresa (Gestión de empresas, segundo Sprint).
+  //   Antes:   EMR-09.08 backend/src/shared/http/ids.ts:29 (esUuid)
+  //   Después: EMR-09.10 backend/src/shared/db/transaccion.ts:29 (enTransaccion)
+  // Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+  //   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+  //   empresas).
   async desactivar(id: string, actor: UsuarioAutenticado): Promise<void> {
     await enTransaccion(this.ctx.db, async (c) => {
       const empresa = await this.obtener(id, c);
@@ -260,7 +365,19 @@ export class ServicioGestionEmpresas {
     });
   }
 
-  /** Tipos de anticipo de la empresa, ordenados por código. Falla con 404 si la empresa no existe. */
+  /**
+   * Tipos de anticipo de la empresa, ordenados por código. Falla con 404 si la empresa no existe.
+   *
+   * Secuencia: [EMR-04.10] recorrido «Listar los tipos de anticipo de la empresa» (GET
+   *   /api/empresas/:id/tipos-anticipo), paso 10 de 13.
+   *   Historia Consultar empresa (Gestión de empresas, primer Sprint).
+   *   Antes:   EMR-04.09 backend/src/shared/middleware/autenticacion.ts:169 (verificarMismaEmpresa)
+   *   Después: EMR-04.11 backend/src/modules/empresas/servicios/servicio-gestion-empresas.ts:203 (obtener)
+   *   También es [EMR-07.15] «Configurar los tipos de anticipo».
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+   *   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+   *   empresas).
+   */
   async listarTipos(empresaId: string, db: Consultor = this.ctx.db): Promise<TipoDeAnticipo[]> {
     await this.obtener(empresaId, db);
     const { rows } = await db.query<FilaTipo>(
@@ -279,6 +396,14 @@ export class ServicioGestionEmpresas {
   // [HU 7 SPRINT 2: MODIFICAR EMPRESA (TIPOS) - PASO 4B SERVICIO Y SQL]
   // Viene de `PUT /api/empresas/:id/tipos-anticipo` en `rutas/rutas-empresas.ts`.
   // Valida que Prestaciones (Art. 144 LOTTT, 75%) siga activo, hace upsert en `tipo_anticipo` y audita `CAMBIO_CONFIG`.
+  // Secuencia: [EMR-07.11] recorrido «Configurar los tipos de anticipo» (PUT
+  //   /api/empresas/:id/tipos-anticipo), paso 11 de 19.
+  //   Historia Modificar empresa (Gestión de empresas, segundo Sprint).
+  //   Antes:   EMR-07.10 backend/src/shared/middleware/autenticacion.ts:169 (verificarMismaEmpresa)
+  //   Después: EMR-07.12 backend/src/modules/empresas/servicios/servicio-gestion-empresas.ts:484 (validarTipo)
+  // Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+  //   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+  //   empresas).
   async configurarTipos(
     empresaId: string,
     config: TipoConfig[],
@@ -344,7 +469,18 @@ export class ServicioGestionEmpresas {
     });
   }
 
-  /** Reglas de negocio de cada tipo de anticipo. @throws ErrorHttp 400 con el código de la regla incumplida. */
+  /**
+   * Reglas de negocio de cada tipo de anticipo. @throws ErrorHttp 400 con el código de la regla incumplida.
+   *
+   * Secuencia: [EMR-07.12] recorrido «Configurar los tipos de anticipo» (PUT
+   *   /api/empresas/:id/tipos-anticipo), paso 12 de 19.
+   *   Historia Modificar empresa (Gestión de empresas, segundo Sprint).
+   *   Antes:   EMR-07.11 backend/src/modules/empresas/servicios/servicio-gestion-empresas.ts:407 (configurarTipos)
+   *   Después: EMR-07.13 backend/src/modules/empresas/servicios/servicio-gestion-empresas.ts:134 (mismosElementos)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+   *   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+   *   empresas).
+   */
   private validarTipo(t: TipoConfig): void {
     if (t.codigo === 'PRESTACIONES') {
       if (!t.activo) {
@@ -384,7 +520,18 @@ export class ServicioGestionEmpresas {
     }
   }
 
-  /** Destinatarios por evento. La configuración (RF-EMR-07) es de la Fase 2. */
+  /**
+   * Destinatarios por evento. La configuración (RF-EMR-07) es de la Fase 2.
+   *
+   * Secuencia: [EMR-05.08] recorrido «Consultar a quién se avisa en cada evento» (GET
+   *   /api/empresas/:id/reglas-notificacion), paso 8 de 11.
+   *   Historia Consultar empresa (Gestión de empresas, primer Sprint).
+   *   Antes:   EMR-05.07 backend/src/shared/middleware/autenticacion.ts:169 (verificarMismaEmpresa)
+   *   Después: EMR-05.09 backend/src/modules/empresas/servicios/servicio-gestion-empresas.ts:203 (obtener)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpresas, fila «Servicios», columna
+   *   «Empresas y seguridad (CU-02)»; componentes (33), empresas/servicios (src > modules >
+   *   empresas).
+   */
   async listarReglas(empresaId: string): Promise<ReglaDeNotificacion[]> {
     await this.obtener(empresaId);
     const { rows } = await this.ctx.db.query<FilaRegla>(

@@ -1,3 +1,10 @@
+/**
+ * Pruebas de los esquemas de validación de empleados (alta y modificación): cada campo en su borde,
+ * con el mensaje que ve la persona.
+ *
+ * Qué prueba: backend/src/modules/empleados/dominio/esquemas.ts.
+ * Diagramas: componentes (33), empleados/pruebas (src > modules > empleados).
+ */
 import {
   crearEsquemasEmpleado,
   escaparComodines,
