@@ -227,6 +227,9 @@ paths:
     get:
       tags: [CU-02 Empresas]
       summary: Consultar empresa
+      description: >-
+        El administrador de la plataforma consulta cualquier empresa; RRHH, solo la suya
+        y sin poder cambiarla (Brief v1.1). Otra empresa → 403.
       operationId: obtenerEmpresa
       responses:
         '200':
@@ -239,6 +242,9 @@ paths:
     put:
       tags: [CU-02 Empresas]
       summary: Modificar empresa
+      description: >-
+        Solo el administrador de la plataforma. Cambia nombre, perfil o moneda; los campos
+        ausentes no cambian. Queda en la auditoría con el antes y el después (EMPRESA_MODIFICADA).
       operationId: modificarEmpresa
       requestBody:
         required: true
@@ -258,6 +264,10 @@ paths:
     delete:
       tags: [CU-02 Empresas]
       summary: Desactivar empresa (RN-14, eliminación lógica)
+      description: >-
+        Solo el administrador de la plataforma. No se borra nada: sus usuarios ya no pueden
+        iniciar sesión y sus tokens dejan de servir (401). Queda en la auditoría
+        (EMPRESA_DESACTIVADA); repetir la baja responde 204 y no se audita de nuevo.
       operationId: desactivarEmpresa
       responses:
         '204': { description: Empresa desactivada; su historial se conserva }
@@ -286,6 +296,7 @@ paths:
       description: >-
         Reemplaza la configuración. Las causales de PRESTACIONES son fijas (RN-06).
         Solo el administrador de la plataforma; RRHH consulta, pero no modifica (Brief v1.1).
+        Queda en la auditoría con el antes y el después (CAMBIO_CONFIG).
       operationId: configurarTiposAnticipo
       requestBody:
         required: true
@@ -304,6 +315,7 @@ paths:
                 items: { $ref: '#/components/schemas/TipoDeAnticipo' }
         '400': { $ref: '#/components/responses/Validacion' }
         '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
 
   /empresas/{id}/reglas-notificacion:
     parameters:

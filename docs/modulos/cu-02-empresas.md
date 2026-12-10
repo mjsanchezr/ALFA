@@ -57,11 +57,18 @@ Cómo protege las cuentas:
   Un RIF o un correo duplicado → `409`, y no queda nada a medias.
 
 - **Formato del RIF**: `J-12345678-9`, con las letras J, G, V, E o P.
-- **Consultar:** RRHH solo ve su propia empresa (otra → `403`).
-- **Modificar:** nombre, perfil y moneda.
-- **Eliminar = desactivar (RN-14):** se conserva todo el historial y sus usuarios ya no
-  pueden ingresar.
-- **Tipos de anticipo** (`PUT /empresas/{id}/tipos-anticipo`, RRHH):
+- **Consultar (Sprint 2, Brief v1.1):** RRHH consulta su propia empresa y sus tipos de anticipo
+  en «Mi empresa», **sin poder cambiarlos** (otra empresa → `403`).
+- **Modificar (solo el administrador de la plataforma):** en «Empresas cliente», «Ver y
+  modificar» abre la ficha de la empresa: nombre, perfil, moneda y tipos de anticipo. Cada
+  cambio queda en la auditoría con el antes y el después (`EMPRESA_MODIFICADA`,
+  `CAMBIO_CONFIG`). Cualquier otro rol recibe `403` y no cambia nada.
+- **Eliminar = desactivar (RN-14, solo el administrador de la plataforma):** la baja se
+  confirma escribiendo el nombre de la empresa. Se conserva todo el historial, sus usuarios ya
+  no pueden ingresar y sus tokens dejan de servir (`401`). Repetir la baja no falla ni se
+  audita dos veces (`EMPRESA_DESACTIVADA`).
+- **Tipos de anticipo** (`PUT /empresas/{id}/tipos-anticipo`, solo el administrador de la
+  plataforma; RRHH recibe `403`):
   - Prestaciones no se puede desactivar. Sus causales (RN-06), soportes (RN-07) y tope del
     75% (RN-02) son fijos.
   - Jornada extendida activa exige un `topeMonto` (RN-11).
@@ -117,12 +124,12 @@ del servidor. Para pruebas sin base de datos existe `ServicioEmpresasMock`.
 
 ## 7. Pantallas
 
-| Ruta                                                  | Quién                          | Qué hace                                                                                          |
-| ----------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `/ingresar`, `/recuperar-clave`, `/restablecer-clave` | Todos                          | Inicio de sesión y recuperación de contraseña                                                     |
-| `/consentimiento`                                     | Empleado                       | Política de datos. Al ingresar, un empleado sin consentimiento llega aquí primero                 |
-| `/empresas`                                           | Administrador de la plataforma | Listado y registro de empresas                                                                    |
-| `/empresas`                                           | Administrador de RRHH          | Ficha de su empresa, tipos de anticipo y usuarios (en pyme se muestran Administración y Gerencia) |
+| Ruta                                                  | Quién                          | Qué hace                                                                                                                     |
+| ----------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `/ingresar`, `/recuperar-clave`, `/restablecer-clave` | Todos                          | Inicio de sesión y recuperación de contraseña                                                                                |
+| `/consentimiento`                                     | Empleado                       | Política de datos. Al ingresar, un empleado sin consentimiento llega aquí primero                                            |
+| `/empresas`                                           | Administrador de la plataforma | «Empresas cliente»: listado, registro, ficha para modificar (datos y tipos de anticipo) y baja                               |
+| `/empresas`                                           | Administrador de RRHH          | «Mi empresa»: consulta su ficha y sus tipos de anticipo, y gestiona usuarios (en pyme se muestran Administración y Gerencia) |
 
 Las pantallas sin sesión (`/ingresar`, recuperar y restablecer la clave, consentimiento) usan el
 layout de acceso: la marca a un lado y el formulario al otro. Con sesión, la barra lateral muestra al
