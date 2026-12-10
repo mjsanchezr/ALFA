@@ -24,7 +24,7 @@ import { useSesion } from '../../empresas/useSesion';
 import { ListaSolicitudes } from './ListaSolicitudes';
 import { etiquetaEstado, formatoHoras, formatoMonto } from '../formato';
 import '../../empresas/empresas.css';
-import '../../notificaciones/dashboard.css';
+import '../consultas.css';
 import '../solicitudes.css';
 
 const ROLES_CONSULTA = ['ADMIN_RRHH', 'TESORERIA', 'FINANZAS'] as const;

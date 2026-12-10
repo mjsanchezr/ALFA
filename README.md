@@ -99,7 +99,7 @@ El rol de Scrum Master rota por fase.
 | Backend          | Node.js 24 + Express 5 + TypeScript — monolito modular, un módulo por épica |
 | Base de datos    | PostgreSQL 17                                                               |
 | Cola de trabajos | pg-boss sobre PostgreSQL (worker de notificaciones)                         |
-| Documentos       | Almacén de objetos S3 (MinIO en local), cifrado en reposo                   |
+| Documentos       | Cifrados (AES-256-GCM) en PostgreSQL; S3 opcional                           |
 | Autenticación    | JWT con roles                                                               |
 | Pruebas          | Jest + Supertest (backend), Vitest + Testing Library (frontend), k6 (carga) |
 | Contratos        | OpenAPI 3.1 + mock con Prism                                                |
@@ -116,14 +116,13 @@ docker compose up --build
 docker compose run --rm api node dist/scripts/generar-datos.js --perfil demo   # datos de prueba
 ```
 
-| Servicio            | URL                                                         |
-| ------------------- | ----------------------------------------------------------- |
-| Aplicación web      | http://localhost:8080                                       |
-| API                 | http://localhost:3000/api                                   |
-| Documentación API   | http://localhost:3000/api/docs                              |
-| Mock de la API      | http://localhost:4010                                       |
-| Correos de prueba   | http://localhost:8025 (Mailpit)                             |
-| Consola de soportes | http://localhost:9001 (MinIO: `alfa` / `alfa-minio-secret`) |
+| Servicio          | URL                             |
+| ----------------- | ------------------------------- |
+| Aplicación web    | http://localhost:8080           |
+| API               | http://localhost:3000/api       |
+| Documentación API | http://localhost:3000/api/docs  |
+| Mock de la API    | http://localhost:4010           |
+| Correos de prueba | http://localhost:8025 (Mailpit) |
 
 Todos los usuarios de demostración tienen la clave `Alfa2026!`; el generador imprime la lista
 (por ejemplo `rrhh@industrias-demo.demo` o `admin@alfa.demo`).

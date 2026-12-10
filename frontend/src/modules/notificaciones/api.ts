@@ -1,15 +1,6 @@
-// Cliente de la API del módulo Notificaciones: avisos del usuario, comunicados de RRHH y dashboard de reportes.
+// Cliente de la API del módulo Notificaciones: avisos del usuario y comunicados de RRHH.
 // Lo usan las pantallas de paginas/ y el Layout (contador de avisos).
-import type {
-  Notificacion,
-  Paginado,
-  ComunicadoEnviado,
-  ComunicadoRecibido,
-  CodigoTipoAnticipo,
-  EstadoSolicitud,
-  Monto,
-  Rol,
-} from '@alfa/shared';
+import type { Notificacion, Paginado, ComunicadoEnviado, ComunicadoRecibido } from '@alfa/shared';
 import { api } from '../../shared/api/cliente';
 
 /** Llamadas de CU-04 Notificaciones. Responsable: José Berroterán. */
@@ -84,37 +75,3 @@ export const listarComunicadosRecibidos = (pagina = 1) =>
 /** PATCH /comunicados/:id/leido */
 export const marcarComunicadoLeido = (id: string) =>
   api<ComunicadoRecibido>(`/comunicados/${id}/leido`, { method: 'PATCH' });
-
-// --- Dashboard de reportes ---
-
-/** Llamadas de CU-04 Reportes. Responsable: José Berroterán. */
-
-/** Una fila del dashboard por estado de la solicitud. */
-export interface FilaPorEstado {
-  estado: EstadoSolicitud;
-  cantidad: number;
-  monto: Monto;
-}
-
-/** Una fila del dashboard por tipo de anticipo. */
-export interface FilaPorTipo {
-  codigo: CodigoTipoAnticipo;
-  cantidad: number;
-  monto: Monto;
-}
-
-/** Respuesta de `GET /reportes/dashboard`: el esquema `Dashboard` de docs/api/openapi.yaml. */
-export interface Dashboard {
-  porEstado: FilaPorEstado[];
-  porTipo: FilaPorTipo[];
-}
-
-/** Roles que ven el dashboard (matriz de impacto): los mismos que acepta la API. */
-const ROLES_DASHBOARD: readonly Rol[] = ['ADMIN_RRHH', 'FINANZAS'];
-
-/** Indica si el rol puede abrir el dashboard; las pantallas lo usan para mostrar u ocultar el enlace. */
-export const puedeVerDashboard = (rol: Rol) => ROLES_DASHBOARD.includes(rol);
-
-/** La empresa sale del token: no se envía ningún `empresaId` (RN-13). */
-// Los montos son textos decimales (Monto) para no perder exactitud con números flotantes.
-export const obtenerDashboard = () => api<Dashboard>('/reportes/dashboard');

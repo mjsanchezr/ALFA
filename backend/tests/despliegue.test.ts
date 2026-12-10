@@ -64,7 +64,7 @@ describe('Despliegue en un solo servicio (Render)', () => {
     });
 
     it('las rutas de la web devuelven index.html (recargar en /solicitudes/… funciona)', async () => {
-      for (const ruta of ['/', '/solicitudes', '/solicitudes/123', '/empleados', '/reportes']) {
+      for (const ruta of ['/', '/solicitudes', '/solicitudes/123', '/empleados', '/consultas']) {
         const r = await request(app).get(ruta);
         expect(r.status).toBe(200);
         expect(r.text).toContain('<title>ALFA</title>');

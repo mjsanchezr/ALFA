@@ -2,7 +2,8 @@ import type { EventoSolicitud } from '@alfa/shared';
 import type { BusDeEventos } from '../../shared/eventos/bus';
 
 /**
- * Contrato de CU-04 Notificaciones + reportes.
+ * Contrato de CU-04 Notificaciones. Los reportes (dashboard) se quitaron en el Sprint 2: los
+ * reemplaza «Consultar solicitudes» (`GET /solicitudes/totales`), de CU-01.
  * Responsable: José Berroterán.
  * CU-04 no expone métodos a CU-01: se suscribe a sus eventos en el bus.
  */

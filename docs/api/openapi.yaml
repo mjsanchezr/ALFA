@@ -37,8 +37,6 @@ tags:
     description: 'Responsable: Mario Sánchez'
   - name: CU-04 Notificaciones
     description: 'Responsable: José Berroterán'
-  - name: CU-04 Reportes
-    description: 'Responsable: José Berroterán'
   - name: Gestión de notificaciones
     description: 'Notificaciones de RRHH al personal (Brief v1.1). Responsable: José Berroterán'
 security:
@@ -229,6 +227,9 @@ paths:
     get:
       tags: [CU-02 Empresas]
       summary: Consultar empresa
+      description: >-
+        El administrador de la plataforma consulta cualquier empresa; RRHH, solo la suya
+        y sin poder cambiarla (Brief v1.1). Otra empresa → 403.
       operationId: obtenerEmpresa
       responses:
         '200':
@@ -241,6 +242,9 @@ paths:
     put:
       tags: [CU-02 Empresas]
       summary: Modificar empresa
+      description: >-
+        Solo el administrador de la plataforma. Cambia nombre, perfil o moneda; los campos
+        ausentes no cambian. Queda en la auditoría con el antes y el después (EMPRESA_MODIFICADA).
       operationId: modificarEmpresa
       requestBody:
         required: true
@@ -260,6 +264,10 @@ paths:
     delete:
       tags: [CU-02 Empresas]
       summary: Desactivar empresa (RN-14, eliminación lógica)
+      description: >-
+        Solo el administrador de la plataforma. No se borra nada: sus usuarios ya no pueden
+        iniciar sesión y sus tokens dejan de servir (401). Queda en la auditoría
+        (EMPRESA_DESACTIVADA); repetir la baja responde 204 y no se audita de nuevo.
       operationId: desactivarEmpresa
       responses:
         '204': { description: Empresa desactivada; su historial se conserva }
@@ -288,6 +296,7 @@ paths:
       description: >-
         Reemplaza la configuración. Las causales de PRESTACIONES son fijas (RN-06).
         Solo el administrador de la plataforma; RRHH consulta, pero no modifica (Brief v1.1).
+        Queda en la auditoría con el antes y el después (CAMBIO_CONFIG).
       operationId: configurarTiposAnticipo
       requestBody:
         required: true
@@ -306,6 +315,7 @@ paths:
                 items: { $ref: '#/components/schemas/TipoDeAnticipo' }
         '400': { $ref: '#/components/responses/Validacion' }
         '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
 
   /empresas/{id}/reglas-notificacion:
     parameters:
@@ -1069,47 +1079,6 @@ paths:
               schema: { $ref: '#/components/schemas/ComunicadoRecibido' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
-  /reportes/dashboard:
-    get:
-      tags: [CU-04 Reportes]
-      summary: Dashboard de solicitudes por estado y tipo (RF-REP-01)
-      operationId: obtenerDashboard
-      responses:
-        '200':
-          description: Conteos y montos agregados
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Dashboard' }
-        '403': { $ref: '#/components/responses/AccesoDenegado' }
-
-  /reportes/anticipos:
-    get:
-      tags: [CU-04 Reportes]
-      summary: Datos por total, tipo, empleado, área y periodo (RF-REP-02 — Fase 2)
-      operationId: reporteAnticipos
-      parameters:
-        - name: agrupar
-          in: query
-          required: true
-          schema: { type: string, enum: [total, tipo, empleado, area] }
-        - { name: desde, in: query, schema: { type: string, format: date } }
-        - { name: hasta, in: query, schema: { type: string, format: date } }
-        - name: formato
-          in: query
-          schema: { type: string, enum: [json, pdf, xlsx], default: json }
-      responses:
-        '200':
-          description: Filas del reporte (o archivo si formato es pdf/xlsx)
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/FilaReporte' }
-            application/pdf: { schema: { type: string, format: binary } }
-            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
-              schema: { type: string, format: binary }
-        '403': { $ref: '#/components/responses/AccesoDenegado' }
-
 components:
   securitySchemes:
     bearerAuth:
@@ -1710,11 +1679,3 @@ components:
               codigo: { $ref: '#/components/schemas/CodigoTipoAnticipo' }
               cantidad: { type: integer, example: 40 }
               monto: { $ref: '#/components/schemas/Monto' }
-    FilaReporte:
-      type: object
-      required: [grupo, cantidad, montoSolicitado, montoPagado]
-      properties:
-        grupo: { type: string, example: Operaciones }
-        cantidad: { type: integer, example: 18 }
-        montoSolicitado: { $ref: '#/components/schemas/Monto' }
-        montoPagado: { $ref: '#/components/schemas/Monto' }

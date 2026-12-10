@@ -101,8 +101,9 @@ Todo ocurre en **una transacción**. La solicitud nunca queda en `ENVIADA`.
 - Cada archivo se **cifra con AES-256-GCM** antes de guardarlo (clave `SOPORTES_CLAVE`,
   obligatoria en producción). La etiqueta de GCM y el hash SHA-256 guardado detectan
   cualquier alteración.
-- Dónde se guarda: en S3 o MinIO si existe `S3_ENDPOINT` (Docker Compose), y en una carpeta
-  local (`SOPORTES_DIR`) si no.
+- Dónde se guarda: en S3 si existe `S3_ENDPOINT`; si no, en PostgreSQL con
+  `ALMACEN_SOPORTES=postgres` (producción y Docker Compose) o en una carpeta local
+  (`SOPORTES_DIR`).
 - **Descargan** solo el dueño y RRHH de su empresa; Tesorería y Finanzas no. Cada descarga
   queda en `registro_auditoria` como `DESCARGA_SOPORTE`.
 - Los soportes se pueden quitar solo mientras la solicitud está en Borrador.
@@ -128,11 +129,10 @@ implementado sobre PostgreSQL en `ServicioSolicitudesPg` y registrado en `depend
 | -------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------- |
 | `montosPorEmpleado(empresaId, empleadoId, tipoId)` | CU-03, para calcular el saldo disponible | `{ pagado, comprometido }` en string decimal         |
 | `obtenerSolicitud(empresaId, solicitudId)`         | CU-04, para armar el texto de sus avisos | La solicitud o `null` (siempre dentro de la empresa) |
-| `resumenPorEstadoYTipo(empresaId)`                 | CU-04, para el dashboard (RF-REP-01)     | `{ porEstado, porTipo }` con `cantidad` y `monto`    |
 
-En el resumen, el `monto` de cada grupo es la suma del aprobable (o del solicitado si aún no
-hay ajuste), como string decimal. El `empresaId` siempre debe salir del token
-(`empresaDelUsuario`), nunca de un parámetro de la URL.
+El método `resumenPorEstadoYTipo` (para el dashboard de CU-04) se quitó en el Sprint 2 junto con el
+dashboard: los totales por estado y tipo los da `GET /solicitudes/totales`. El `empresaId` siempre
+debe salir del token (`empresaDelUsuario`), nunca de un parámetro de la URL.
 
 **Eventos que publica** en el bus (los consume CU-04):
 
@@ -226,7 +226,7 @@ Para la demo con Docker, después de `docker compose up --build`:
 - **Consultar solicitudes:** `GET /solicitudes/totales` da cantidades y montos por estado y por tipo
   con los mismos filtros de `GET /solicitudes` (estado, tipo, empleado, desde y hasta). Lo usan
   RRHH, Tesorería y Finanzas. La pantalla «Consultar solicitudes» (`/consultas`) junta los filtros,
-  los totales y la lista; reemplaza al «Dashboard» en el menú (la ruta `/reportes` sigue).
+  los totales y la lista; reemplaza al «Dashboard»: `/reportes` y su API (`GET /reportes/dashboard`) se quitaron en el Sprint 2 y la ruta de la web ahora redirige a `/consultas`.
 - **Tiempos del recorrido** (PR #85): `GET /solicitudes/totales` trae `tiempos`: promedio de horas
   del envío a la decisión, de la decisión al pago y del envío al pago, decididas en menos de 48 h
   y pendientes con más de 48 h. Salen de `fecha_envio`, `fecha_decision` y `fecha_pago`

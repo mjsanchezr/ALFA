@@ -422,7 +422,7 @@ Worker de notificaciones ──▶ Servicio de correo (externo)
 ```
 
 **Cómo se despliega.** En local, Docker Compose levanta cada contenedor por separado (web, API,
-worker, PostgreSQL, MinIO como almacén S3 y Mailpit como correo de pruebas). En producción (Render,
+worker, PostgreSQL y Mailpit como correo de pruebas; los soportes cifrados van a PostgreSQL). En producción (Render,
 plan gratuito) la API, la web y el worker van en **un solo contenedor** (`Dockerfile.render`), y los
 soportes cifrados se guardan en PostgreSQL. `main` se despliega solo cada vez que cambia. Detalle en
 [MVP.md](MVP.md#5-cómo-está-conectado-todo).
@@ -489,7 +489,6 @@ demás** hasta que la implementación real esté lista.
 | `/solicitudes/{id}/confirmacion-pago` | POST        | CU-01  | Registrar la confirmación del pago              |
 | `/notificaciones`                     | GET         | CU-04  | Bandeja del usuario autenticado                 |
 | `/notificaciones/{id}/leida`          | PATCH       | CU-04  | Marcar como leída                               |
-| `/reportes/anticipos`                 | GET         | CU-04  | Datos por total, tipo, empleado, área y periodo |
 
 En el Sprint 0 se agregaron los endpoints que faltaban para cubrir requisitos del MVP (usuarios,
 consentimiento, recuperación de clave, cancelación, dashboard, etc.); la lista está en

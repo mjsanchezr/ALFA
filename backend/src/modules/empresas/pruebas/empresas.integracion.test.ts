@@ -229,6 +229,39 @@ describirConBd('CU-02 empresas (PostgreSQL)', () => {
       expect(audit.rows.map((r) => r.accion)).toEqual(['EMPRESA_REGISTRADA', 'EMPRESA_MODIFICADA']);
     });
 
+    // Brief v1.1 («Acceso por rol»): los usuarios de la empresa solo la consultan; modificarla o
+    // darla de baja es del administrador de la plataforma.
+    it.each(['ADMIN_RRHH', 'TESORERIA', 'FINANZAS', 'EMPLEADO'] as const)(
+      '%s no modifica ni da de baja su empresa (403): nada cambia ni se audita',
+      async (rol) => {
+        const { res } = await registrar();
+        const { app } = appCu02(bd.pool);
+        const usuario = await insertarUsuario(bd.pool, rol, res.body.id);
+        const auth = `Bearer ${tokenDe(usuario)}`;
+
+        const modificar = await request(app)
+          .put(`/api/empresas/${res.body.id}`)
+          .set('Authorization', auth)
+          .send({ nombre: 'Cambio no autorizado C.A.' });
+        expect(modificar.status).toBe(403);
+
+        const baja = await request(app)
+          .delete(`/api/empresas/${res.body.id}`)
+          .set('Authorization', auth);
+        expect(baja.status).toBe(403);
+
+        const fila = await bd.pool.query(`SELECT nombre, activa FROM empresa WHERE id = $1`, [
+          res.body.id,
+        ]);
+        expect(fila.rows[0]).toEqual({ nombre: res.body.nombre, activa: true });
+        const audit = await bd.pool.query(
+          `SELECT accion FROM registro_auditoria WHERE entidad = 'empresa' AND entidad_id = $1`,
+          [res.body.id],
+        );
+        expect(audit.rows.map((r) => r.accion)).toEqual(['EMPRESA_REGISTRADA']);
+      },
+    );
+
     it('eliminar = desactivar: el historial se conserva y sus usuarios ya no entran (RN-14)', async () => {
       const { app } = appCu02(bd.pool);
       const empresa = await insertarEmpresa(bd.pool);
@@ -255,6 +288,14 @@ describirConBd('CU-02 empresas (PostgreSQL)', () => {
         .delete(`/api/empresas/${empresa}`)
         .set('Authorization', `Bearer ${tokenDe(plataforma)}`)
         .expect(204);
+
+      // La baja queda una sola vez en la auditoría, a nombre de quien la hizo.
+      const audit = await bd.pool.query(
+        `SELECT accion, usuario_id FROM registro_auditoria
+          WHERE entidad = 'empresa' AND entidad_id = $1`,
+        [empresa],
+      );
+      expect(audit.rows).toEqual([{ accion: 'EMPRESA_DESACTIVADA', usuario_id: plataforma.id }]);
     });
   });
 
@@ -324,6 +365,22 @@ describirConBd('CU-02 empresas (PostgreSQL)', () => {
         [plataforma.id, res.body.id],
       );
       expect(audit.rows[0].n).toBe(2);
+
+      // El último cambio guarda cómo estaban los tipos antes y cómo quedaron.
+      const ultimo = await bd.pool.query(
+        `SELECT detalle FROM registro_auditoria
+          WHERE accion = 'CAMBIO_CONFIG' AND empresa_id = $1 ORDER BY id DESC LIMIT 1`,
+        [res.body.id],
+      );
+      type TipoAuditado = { codigo: string; activo: boolean };
+      const { antes, despues } = ultimo.rows[0].detalle as {
+        antes: TipoAuditado[];
+        despues: TipoAuditado[];
+      };
+      const jornada = (tipos: TipoAuditado[]) =>
+        tipos.find((t) => t.codigo === 'JORNADA_EXTENDIDA');
+      expect(jornada(antes)?.activo).toBe(true);
+      expect(jornada(despues)?.activo).toBe(false);
     });
 
     it('RRHH solo consulta los tipos de su empresa: no puede cambiarlos (Brief v1.1)', async () => {
