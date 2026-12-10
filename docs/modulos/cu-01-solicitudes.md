@@ -101,8 +101,9 @@ Todo ocurre en **una transacción**. La solicitud nunca queda en `ENVIADA`.
 - Cada archivo se **cifra con AES-256-GCM** antes de guardarlo (clave `SOPORTES_CLAVE`,
   obligatoria en producción). La etiqueta de GCM y el hash SHA-256 guardado detectan
   cualquier alteración.
-- Dónde se guarda: en S3 o MinIO si existe `S3_ENDPOINT` (Docker Compose), y en una carpeta
-  local (`SOPORTES_DIR`) si no.
+- Dónde se guarda: en S3 si existe `S3_ENDPOINT`; si no, en PostgreSQL con
+  `ALMACEN_SOPORTES=postgres` (producción y Docker Compose) o en una carpeta local
+  (`SOPORTES_DIR`).
 - **Descargan** solo el dueño y RRHH de su empresa; Tesorería y Finanzas no. Cada descarga
   queda en `registro_auditoria` como `DESCARGA_SOPORTE`.
 - Los soportes se pueden quitar solo mientras la solicitud está en Borrador.

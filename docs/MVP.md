@@ -172,7 +172,7 @@ va junto en una imagen:
 | Soportes cifrados | Presupuestos y planillas, cifrados con AES-256-GCM, guardados en la base | `ALMACEN_SOPORTES=postgres` |
 
 En tu computadora, Docker Compose sigue separando todo en contenedores: `api`, `web`, `worker`,
-`db`, `minio` y `mailpit`. Ver el [README](../README.md#empezar).
+`db` y `mailpit`; los soportes van a PostgreSQL, igual que en Render. Ver el [README](../README.md#empezar).
 
 ### Variables de entorno en Render (panel → _Environment_)
 

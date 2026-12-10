@@ -422,7 +422,7 @@ Worker de notificaciones ──▶ Servicio de correo (externo)
 ```
 
 **Cómo se despliega.** En local, Docker Compose levanta cada contenedor por separado (web, API,
-worker, PostgreSQL, MinIO como almacén S3 y Mailpit como correo de pruebas). En producción (Render,
+worker, PostgreSQL y Mailpit como correo de pruebas; los soportes cifrados van a PostgreSQL). En producción (Render,
 plan gratuito) la API, la web y el worker van en **un solo contenedor** (`Dockerfile.render`), y los
 soportes cifrados se guardan en PostgreSQL. `main` se despliega solo cada vez que cambia. Detalle en
 [MVP.md](MVP.md#5-cómo-está-conectado-todo).
