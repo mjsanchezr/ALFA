@@ -45,7 +45,6 @@ describe('contrato OpenAPI', () => {
       ['/solicitudes/{id}/confirmacion-pago', ['post']],
       ['/notificaciones', ['get']],
       ['/notificaciones/{id}/leida', ['patch']],
-      ['/reportes/anticipos', ['get']],
     ];
     for (const [ruta, metodos] of esperados) {
       expect(spec.paths[ruta]).toBeDefined();

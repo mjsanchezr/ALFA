@@ -12,7 +12,6 @@ import { RecuperarClave } from './modules/empresas/paginas/RecuperarClave';
 import { RestablecerClave } from './modules/empresas/paginas/RestablecerClave';
 import { useSesion } from './modules/empresas/useSesion';
 import { NoEncontrado } from './shared/paginas/NoEncontrado';
-import { DashboardReportes } from './modules/notificaciones/paginas/DashboardReportes';
 import { Notificaciones } from './modules/notificaciones/paginas/Notificaciones';
 import { NotificacionesRrhh } from './modules/notificaciones/paginas/NotificacionesRrhh';
 import { ConsultarSolicitudes } from './modules/solicitudes/paginas/ConsultarSolicitudes';
@@ -70,7 +69,8 @@ export function App() {
         <Route path="empresas" element={<Empresas />} />
         <Route path="empleados" element={<Empleados />} />
         <Route path="notificaciones" element={<Notificaciones />} />
-        <Route path="reportes" element={<DashboardReportes />} />
+        {/* El dashboard de reportes se quitó en el Sprint 2: los enlaces viejos llevan a Consultar solicitudes. */}
+        <Route path="reportes" element={<Navigate to="/consultas" replace />} />
         <Route path="comunicados" element={<NotificacionesRrhh />} />
       </Route>
       <Route element={<LayoutAcceso />}>

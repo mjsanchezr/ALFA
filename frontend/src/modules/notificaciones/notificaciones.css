@@ -10,11 +10,6 @@
   font-weight: 600;
 }
 
-/* Enlace al dashboard, visible solo para RRHH y Finanzas. */
-.enlace-dashboard {
-  margin: 0.75rem 0 0;
-}
-
 /* Lista de avisos sin viñetas, uno por tarjeta. */
 .avisos {
   display: grid;

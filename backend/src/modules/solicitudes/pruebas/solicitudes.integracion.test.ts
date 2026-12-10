@@ -660,39 +660,6 @@ describirConBd('CU-01 Gestión de solicitudes de anticipo', () => {
     });
   });
 
-  it('resumen por estado y tipo para el dashboard de CU-04 (RF-REP-01)', async () => {
-    const empresa = await prepararEmpresa(pool, 'PYME');
-    // `ctx.como(usuario)` devuelve un cliente HTTP que actúa con la sesión de ese usuario.
-    const ana = ctx.como(await nuevoEmpleado(pool, empresa.id));
-    const beto = ctx.como(await nuevoEmpleado(pool, empresa.id));
-    await solicitudEnviada(ana, empresa.tipoId, '100.10'); // EN_REVISION por 100,10
-    await solicitudEnviada(beto, empresa.tipoId, '900.00'); // EN_REVISION ajustada a 750,00
-    await ana.post('/solicitudes', {
-      tipoId: empresa.tipoId,
-      causal: 'SALUD',
-      montoSolicitado: '50.00',
-    }); // BORRADOR
-
-    const contrato = new ServicioSolicitudesPg(pool);
-    const resumen = await contrato.resumenPorEstadoYTipo(empresa.id);
-    expect(resumen.porEstado).toEqual(
-      expect.arrayContaining([
-        { estado: 'EN_REVISION', cantidad: 2, monto: '850.10' },
-        { estado: 'BORRADOR', cantidad: 1, monto: '50.00' },
-      ]),
-    );
-    expect(resumen.porEstado).toHaveLength(2);
-    expect(resumen.porTipo).toEqual([{ tipoId: empresa.tipoId, cantidad: 3, monto: '900.10' }]);
-
-    // Solo cuenta las solicitudes de esa empresa (RN-13).
-    const vacia = await prepararEmpresa(pool, 'GRANDE');
-    expect(await contrato.resumenPorEstadoYTipo(vacia.id)).toEqual({ porEstado: [], porTipo: [] });
-    expect(await contrato.resumenPorEstadoYTipo('no-es-uuid')).toEqual({
-      porEstado: [],
-      porTipo: [],
-    });
-  });
-
   // ---------------------------------------------------------------------------
   describe('consulta, historial y aislamiento (RF-SOL-09, RN-13)', () => {
     it('el empleado ve solo las suyas; RRHH, Tesorería y Finanzas las de su empresa', async () => {

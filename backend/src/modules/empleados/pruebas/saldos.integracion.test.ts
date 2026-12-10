@@ -298,7 +298,6 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
             return real.montosPorEmpleado(...args);
           },
           obtenerSolicitud: real.obtenerSolicitud.bind(real),
-          resumenPorEstadoYTipo: real.resumenPorEstadoYTipo.bind(real),
         },
       }));
       const [primero, segundo] = await Promise.allSettled([
@@ -350,7 +349,6 @@ describirConBd('CU-03 saldos (PostgreSQL)', () => {
               return { pagado: '0.00', comprometido: '400.00' };
             },
             obtenerSolicitud: real.obtenerSolicitud.bind(real),
-            resumenPorEstadoYTipo: real.resumenPorEstadoYTipo.bind(real),
           },
         }));
       };
