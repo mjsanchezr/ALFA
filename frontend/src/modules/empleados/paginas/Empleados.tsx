@@ -25,6 +25,9 @@ export function Empleados() {
       </section>
     );
   }
+  // [FLUJO BÁSICO - ENTRADA A /empleados]
+  // - Si entra `ADMIN_RRHH` (desde opción "Empleados" del menú lateral en `Layout.tsx`) -> SALTA A: `GestionEmpleados.tsx` [HU 5 y HU 6 Sprint 2].
+  // - Si entra `EMPLEADO` (desde opción "Mi información" del menú) -> SALTA A: `MiInformacion.tsx`.
   // Cada rol ve una pantalla distinta; el resto (Tesorería, Finanzas) no tiene datos de empleados aquí.
   if (usuario.rol === 'ADMIN_RRHH') return <GestionEmpleados />;
   if (usuario.rol === 'EMPLEADO') return <MiInformacion empleadoId={usuario.empleadoId} />;

@@ -151,6 +151,17 @@ function FormularioComunicado({
  * Épica Gestión de notificaciones (Brief v1.1): el Administrador de RRHH crea, consulta,
  * modifica y elimina notificaciones para todo el personal de su empresa.
  */
+// ============================================================================
+// [HU 3 Y HU 4 SPRINT 2: MODIFICAR Y ELIMINAR NOTIFICACIÓN (+ CREAR/CONSULTAR)]
+// Ruta `/comunicados` (Rol: `ADMIN_RRHH`):
+// - Tras el Login en `Ingresar.tsx`, RRHH hace clic en "Notificaciones" en el menú lateral (`Layout.tsx` + `navegacion.ts`) y salta aquí.
+// - Recordatorio clave: lo que el Brief llama "Notificación" de RRHH, en el código se llama `comunicado`.
+// Operaciones del flujo básico en esta pantalla:
+// - Consultar enviadas (`cargar`): llama `listarComunicadosEnviados()` -> SALTA A `frontend/src/modules/notificaciones/api.ts`
+// - Crear (`crear`):               llama `crearComunicado(datos)`      -> SALTA A `frontend/src/modules/notificaciones/api.ts`
+// - [HU 3] Modificar (`modificar`): llama `modificarComunicado(id, ..)` -> SALTA A `frontend/src/modules/notificaciones/api.ts`
+// - [HU 4] Eliminar (`eliminar`):   llama `eliminarComunicado(c.id)`    -> SALTA A `frontend/src/modules/notificaciones/api.ts`
+// ============================================================================
 export function NotificacionesRrhh() {
   const usuario = useSesion();
   // Solo ADMIN_RRHH gestiona comunicados; los demás roles ven un aviso con enlace a su bandeja.
@@ -211,6 +222,8 @@ export function NotificacionesRrhh() {
   }
 
   // Guarda la corrección y cierra la edición; si falla, el formulario sigue abierto con lo escrito.
+  // [HU 3 SPRINT 2: MODIFICAR NOTIFICACIÓN - PASO 1 FRONTEND]
+  // Al guardar el formulario de edición -> SALTA A: `frontend/src/modules/notificaciones/api.ts` -> `modificarComunicado`
   async function modificar(id: string, datos: DatosComunicado) {
     setError(null);
     setAviso(null);
@@ -226,6 +239,8 @@ export function NotificacionesRrhh() {
     }
   }
 
+  // [HU 4 SPRINT 2: ELIMINAR NOTIFICACIÓN - PASO 1 FRONTEND]
+  // Tras confirmar en el diálogo "¿Eliminar «...»?" -> SALTA A: `frontend/src/modules/notificaciones/api.ts` -> `eliminarComunicado`
   async function eliminar(c: ComunicadoEnviado) {
     setPorEliminar(null);
     setError(null);

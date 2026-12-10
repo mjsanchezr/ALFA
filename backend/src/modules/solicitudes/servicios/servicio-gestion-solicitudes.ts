@@ -170,6 +170,11 @@ export class ServicioGestionSolicitudes {
   // -------------------------------------------------------------------------
 
   /** Lista paginada de la empresa; el empleado solo ve las suyas (RF-SOL-09) y los demás roles, con el resumen del empleado. */
+  // [HU 2 SPRINT 2: CONSULTAR SOLICITUDES - PASO 4 SERVICIO Y SQL (LISTADO)]
+  // Viene de `GET /api/solicitudes` en `rutas/rutas-solicitudes.ts`.
+  // 1. Filtra siempre por `empresa_id` del token (RN-13) y convierte fechas a `America/Caracas`.
+  // 2. Consulta `solicitud_anticipo` en PostgreSQL y pide nombres/cédulas a CU-03 (`deps.empleados.obtenerEmpleado`).
+  // 3. REGRESA la página paginada a `ConsultarSolicitudes.tsx` (o `Solicitudes.tsx`).
   async listar(
     usuario: UsuarioAutenticado,
     filtros: FiltrosSolicitudes,
@@ -237,6 +242,11 @@ export class ServicioGestionSolicitudes {
     return { empresaId, donde: condiciones.join(' AND '), params };
   }
 
+  // [HU 2 SPRINT 2: CONSULTAR SOLICITUDES - PASO 4 SERVICIO Y SQL (TOTALES + TIEMPOS)]
+  // Viene de `GET /api/solicitudes/totales` en `rutas/rutas-solicitudes.ts`.
+  // 1. Ejecuta 3 consultas SQL en paralelo sobre `solicitud_anticipo`: totales por estado, totales por tipo y `tiempos` (horas promedio y <= 48h).
+  // 2. Traduce cada `tipo_id` a su código pidiendo `obtenerTipoAnticipo` a CU-02 (`deps.empresas`).
+  // 3. REGRESA `{ porEstado, porTipo, tiempos }` -> se pinta en `ConsultarSolicitudes.tsx`.
   async totales(
     usuario: UsuarioAutenticado,
     filtros: FiltrosSolicitudes,
@@ -320,6 +330,11 @@ export class ServicioGestionSolicitudes {
    * Historia «Consultar solicitudes»: la lista completa que cumple los filtros, como CSV para
    * Excel (hasta MAXIMO_EXPORTACION filas). RRHH, Tesorería y Finanzas; queda en la auditoría.
    */
+  // [HU 2 SPRINT 2: CONSULTAR SOLICITUDES - PASO 4 SERVICIO Y SQL (EXPORTAR EXCEL)]
+  // Viene de `GET /api/solicitudes/exportar` en `rutas/rutas-solicitudes.ts`.
+  // 1. Consulta `solicitud_anticipo LEFT JOIN instruccion_pago` en PostgreSQL.
+  // 2. Cruza tipos (CU-02) y empleados (CU-03), genera el CSV con `aCsv` (`dominio/csv.ts`) y audita `EXPORTACION_SOLICITUDES` en CU-02.
+  // 3. REGRESA el archivo CSV -> `ConsultarSolicitudes.tsx` lo descarga con `guardarArchivo`.
   async exportar(
     usuario: UsuarioAutenticado,
     filtros: FiltrosSolicitudes,
@@ -413,6 +428,10 @@ export class ServicioGestionSolicitudes {
    * en su liquidación (Art. 144 LOTTT). La pueden descargar el dueño, RRHH, Tesorería y
    * Finanzas de la empresa; cada descarga se audita.
    */
+  // [HU 1 SPRINT 2: PAGAR SOLICITUD - PASO 4 SERVICIO (CONSTANCIA PDF)]
+  // Viene de `GET /api/solicitudes/:id/constancia` en `rutas/rutas-solicitudes.ts`.
+  // 1. Verifica que la solicitud esté `PAGADA`, lee `instruccion_pago`, empresa (CU-02) y empleado (CU-03).
+  // 2. Genera el PDF con `generarConstancia` (`dominio/constancia.ts`), audita `DESCARGA_CONSTANCIA` y REGRESA el PDF a `DetalleSolicitud.tsx`.
   async constancia(usuario: UsuarioAutenticado, id: string): Promise<SoporteDescargado> {
     const solicitud = await this.cargar(this.ctx.db, usuario, id);
     if (solicitud.estado !== 'PAGADA') {
@@ -916,6 +935,17 @@ export class ServicioGestionSolicitudes {
    * PAGADO la pasa a PAGADA (el monto se vuelve "pagado" y sale de "comprometido");
    * INCIDENCIA solo anota el problema y deja la solicitud en PAGO_INSTRUIDO.
    */
+  // [HU 1 SPRINT 2: PAGAR SOLICITUD - PASO 4 SERVICIO, TRANSACCIÓN SQL Y EVENTOS]
+  // Viene de `POST /api/solicitudes/:id/confirmacion-pago` en `rutas/rutas-solicitudes.ts`.
+  // Flujo básico (`resultado === 'PAGADO'`):
+  // 1. Abre transacción (`enTransaccionAuditada`) y bloquea solicitud e `instruccion_pago` con `FOR UPDATE`.
+  // 2. Valida `fechaPago` en hora de Caracas (`shared/fechas/zona-caracas.ts`).
+  // 3. Actualiza `instruccion_pago` (`referencia_pago`, `fecha_confirmacion`) y pasa `solicitud_anticipo` a `PAGADA` (`actualizarEstado`).
+  // 4. Audita `CAMBIO_ESTADO` (`CONFIRMAR_PAGO`) dentro de la transacción (vía CU-02).
+  // 5. En `aplicarEfectos` (post-commit):
+  //    - Publica evento `pago_confirmado` en el bus -> SALTA A CU-04 (`modules/notificaciones/servicios/servicio-notificaciones-pg.ts`) para avisar a Empleado y Finanzas.
+  //    - Llama `deps.empleados.recalcularSaldo` -> SALTA A CU-03 (`modules/empleados/servicios/servicio-empleados-pg.ts`) para actualizar el saldo del empleado.
+  // 6. REGRESA el detalle actualizado -> `DetalleSolicitud.tsx` muestra estado "Pagada" y el botón "Descargar constancia (PDF)".
   async confirmarPago(
     usuario: UsuarioAutenticado,
     id: string,

@@ -50,6 +50,17 @@ const limpiar = (f: Filtros): Filtros =>
  * totales por estado y por tipo, filtrables por estado, tipo, empleado y fechas. Lo que antes era
  * el dashboard de reportes ahora es esta consulta de la épica de solicitudes.
  */
+// ============================================================================
+// [HU 2 SPRINT 2: CONSULTAR SOLICITUDES - INTERFAZ FRONTEND]
+// Ruta `/consultas`:
+// - El rol `FINANZAS` salta aquí directamente tras el Login (`Ingresar.tsx` -> `App.tsx` -> `navegacion.ts`).
+// - El rol `ADMIN_RRHH` llega aquí desde la opción "Consultar solicitudes" del menú lateral (`Layout.tsx`).
+// Operaciones del flujo básico en esta pantalla:
+// 1. Al cargar o pulsar "Consultar", el `useEffect` ejecuta en paralelo `listarSolicitudes` y `obtenerTotales`
+//    -> SALTAN A: `frontend/src/modules/solicitudes/api.ts`.
+// 2. Al pulsar "Exportar a Excel (CSV)", la función `exportar()` llama a `exportarSolicitudes(filtros)`
+//    -> SALTA A: `frontend/src/modules/solicitudes/api.ts`.
+// ============================================================================
 export function ConsultarSolicitudes() {
   const usuario = useSesion();
   const puede = !!usuario && (ROLES_CONSULTA as readonly string[]).includes(usuario.rol);
@@ -83,6 +94,8 @@ export function ConsultarSolicitudes() {
   useEffect(() => {
     if (!puede) return;
     let vigente = true;
+    // [HU 2 SPRINT 2 - PASO 1 FRONTEND] Pide en paralelo la lista paginada y los totales + tiempos de respuesta:
+    // SALTA A: `frontend/src/modules/solicitudes/api.ts` -> `listarSolicitudes` y `obtenerTotales`
     Promise.all([
       listarSolicitudes({ ...filtros, pagina, tamanoPagina: TAMANO_PAGINA }),
       obtenerTotales(filtros),
@@ -135,6 +148,7 @@ export function ConsultarSolicitudes() {
     setExportando(true);
     setError(null);
     try {
+      // [HU 2 SPRINT 2 - EXPORTAR A EXCEL] SALTA A: `frontend/src/modules/solicitudes/api.ts` -> `exportarSolicitudes`
       const { blob, nombre } = await exportarSolicitudes(filtros);
       guardarArchivo(blob, nombre);
     } catch (err) {

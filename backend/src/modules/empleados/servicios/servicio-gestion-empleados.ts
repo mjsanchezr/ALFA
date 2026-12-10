@@ -252,6 +252,13 @@ export class ServicioGestionEmpleados {
    * el salario o la fecha de ingreso, el saldo se recalcula en la misma transacción con lo
    * pagado y lo comprometido reales de CU-01 (UC-03.3). Sin cambios reales no se escribe nada.
    */
+  // [HU 5 SPRINT 2: MODIFICAR EMPLEADO - PASO 4 SERVICIO, RECÁLCULO LOTTT Y TRANSACCIÓN SQL]
+  // Viene de `PUT /api/empleados/:id` en `rutas/rutas-empleados.ts`.
+  // 1. `cargarEmpleadoAutorizado` verifica que exista y sea de la empresa del token (RN-13).
+  // 2. Si cambió salario o ingreso, pide antes de la transacción los tipos activos a CU-02 y `montosPorEmpleado` a CU-01.
+  // 3. Abre `enTransaccion`, bloquea con `FOR NO KEY UPDATE` y ejecuta `UPDATE empleado SET ...`.
+  // 4. Si cambió salario o ingreso, llama a `guardarSaldo` (`datos/saldos.ts` + `dominio/calculo.ts`) que recalcula garantía (Art. 142 LOTTT) y tope 75% (Art. 144 LOTTT) en `saldo_disponible`.
+  // 5. Audita `EMPLEADO_MODIFICADO` en CU-02 dentro de la transacción y REGRESA el `Empleado` -> `FormularioEmpleado.tsx` y `GestionEmpleados.tsx`.
   async modificar(
     usuario: UsuarioAutenticado,
     empleadoId: string,
@@ -344,6 +351,11 @@ export class ServicioGestionEmpleados {
    * del empleado no se tocan. Es idempotente: desactivar a quien ya está inactivo responde igual
    * y no repite la auditoría.
    */
+  // [HU 6 SPRINT 2: ELIMINAR EMPLEADO - PASO 4 SERVICIO, BAJA LÓGICA SQL Y AUDITORÍA]
+  // Viene de `DELETE /api/empleados/:id` en `rutas/rutas-empleados.ts`.
+  // 1. Verifica autorización y empresa del token (`cargarEmpleadoAutorizado`).
+  // 2. En transacción, ejecuta baja lógica `UPDATE empleado SET activo = FALSE` (conserva historial, solicitudes y saldos, RN-14).
+  // 3. Audita `EMPLEADO_DESACTIVADO` en CU-02 y REGRESA 204 -> `GestionEmpleados.tsx` actualiza la tabla.
   async desactivar(usuario: UsuarioAutenticado, empleadoId: string): Promise<void> {
     const empresaId = empresaDelUsuario(usuario);
     const empleado = await this.cargarEmpleadoAutorizado(usuario, empleadoId);

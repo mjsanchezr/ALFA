@@ -199,6 +199,12 @@ export class ServicioComunicados {
   }
 
   /** Historia «Modificar notificación»: corrige el título o el mensaje; queda marcada como editada. */
+  // [HU 3 SPRINT 2: MODIFICAR NOTIFICACIÓN - PASO 4 SERVICIO, TRANSACCIÓN SQL Y AUDITORÍA]
+  // Viene de `PUT /api/comunicados/:id` en `rutas/rutas-comunicados.ts`.
+  // 1. Abre transacción (`enTransaccion`) y bloquea la fila con `this.cargar(..., true)` (`FOR UPDATE`, filtrando por `empresa_id` del token).
+  // 2. Ejecuta `UPDATE comunicado SET titulo..., mensaje..., fecha_edicion = now()` en PostgreSQL.
+  // 3. Audita `COMUNICADO_MODIFICADO` en la misma transacción (vía CU-02 `deps.empresas.registrarAuditoria`).
+  // 4. REGRESA la notificación actualizada con conteos de destinatarios y lecturas -> `NotificacionesRrhh.tsx` refresca la lista.
   async modificar(
     usuario: UsuarioAutenticado,
     id: string,
@@ -223,6 +229,12 @@ export class ServicioComunicados {
   }
 
   /** Historia «Eliminar notificación»: deja de verse en las bandejas; no se borra de la base. */
+  // [HU 4 SPRINT 2: ELIMINAR NOTIFICACIÓN - PASO 4 SERVICIO, TRANSACCIÓN SQL Y AUDITORÍA]
+  // Viene de `DELETE /api/comunicados/:id` en `rutas/rutas-comunicados.ts`.
+  // 1. Abre transacción y verifica pertenencia a la empresa con `this.cargar(..., true)` (`FOR UPDATE`).
+  // 2. Hace baja lógica en PostgreSQL: `UPDATE comunicado SET fecha_eliminacion = now()` (no borra la fila).
+  // 3. Audita `COMUNICADO_ELIMINADO` en la misma transacción (CU-02).
+  // 4. REGRESA 204 -> `NotificacionesRrhh.tsx` recarga la lista y desaparece de todas las bandejas.
   async eliminar(usuario: UsuarioAutenticado, id: string): Promise<void> {
     const empresaId = empresaDelUsuario(usuario);
     await enTransaccion(this.db, async (c) => {

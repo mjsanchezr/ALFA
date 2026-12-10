@@ -36,6 +36,14 @@ export interface ItemMenu {
 const detalleSolicitud = (r: string) => /^\/solicitudes\/(?!nueva$)[^/]+$/.test(r);
 
 /** Lo que ve cada rol en el menú, en el orden en que lo usa. La primera opción es su inicio. */
+// [FLUJO BÁSICO - MENÚ Y PANTALLA INICIAL POR ROL]
+// La primera opción (`[0]`) de cada arreglo es a donde salta automáticamente tras el Login (`inicioDeRol`).
+// Las demás opciones son los botones del menú lateral en `Layout.tsx`:
+// - EMPLEADO         -> abre `/solicitudes` (`frontend/src/modules/solicitudes/paginas/Solicitudes.tsx`)
+// - ADMIN_RRHH       -> abre `/solicitudes`, y desde el menú salta a `/empleados` (HU 5/6), `/consultas` (HU 2), `/comunicados` (HU 3/4), `/empresas`
+// - TESORERIA        -> abre `/solicitudes` (pestaña "Pago instruido") -> al abrir una fila salta a `/solicitudes/:id` (`DetalleSolicitud.tsx`, HU 1)
+// - FINANZAS         -> abre `/consultas` (`frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx`, HU 2)
+// - ADMIN_PLATAFORMA -> abre `/empresas` (`frontend/src/modules/empresas/paginas/Empresas.tsx` -> `AdministrarEmpresas.tsx`, HU 7/8)
 export const MENU_POR_ROL: Record<Rol, ItemMenu[]> = {
   EMPLEADO: [
     {

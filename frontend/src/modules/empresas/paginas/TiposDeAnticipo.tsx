@@ -44,6 +44,8 @@ export function TiposDeAnticipo({
   }, [empresaId]);
 
   // El tope de PRESTACIONES lo define la ley (porcentaje de la garantía), por eso no se reenvía monto ni soportes.
+  // [HU 7 SPRINT 2: MODIFICAR EMPRESA - PASO 1B FRONTEND (TIPOS DE ANTICIPO)]
+  // Al pulsar "Guardar configuración" -> SALTA A: `frontend/src/modules/empresas/api.ts` -> `configurarTipos(empresaId, config)`.
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError(null);

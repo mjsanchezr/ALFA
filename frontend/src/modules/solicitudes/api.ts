@@ -38,6 +38,9 @@ export interface FiltrosSolicitudes {
 }
 
 /** `GET /solicitudes`: lista paginada (por defecto página 1, 20 por página). */
+// [HU 2 SPRINT 2 - PASO 2 CLIENTE API] Viene de `ConsultarSolicitudes.tsx` (o `Solicitudes.tsx`).
+// Envía GET /api/solicitudes con token JWT -> SALTA A: `backend/src/app.ts` (middleware `autenticar`)
+// -> `backend/src/modules/solicitudes/rutas/rutas-solicitudes.ts` (`r.get('/', ...)`).
 export function listarSolicitudes(f: FiltrosSolicitudes = {}) {
   const q = new URLSearchParams({
     pagina: String(f.pagina ?? 1),
@@ -122,6 +125,9 @@ export type ConfirmacionPago =
   | { resultado: 'INCIDENCIA'; incidencia: string };
 
 /** `POST /solicitudes/:id/confirmacion-pago`: pasa a PAGADA o deja registrada la incidencia. */
+// [HU 1 SPRINT 2: PAGAR SOLICITUD - PASO 2 CLIENTE API] Viene de `DetalleSolicitud.tsx` (`InstruccionPago`).
+// Envía POST /api/solicitudes/:id/confirmacion-pago -> SALTA A: `backend/src/app.ts` (`autenticar`)
+// -> `backend/src/modules/solicitudes/rutas/rutas-solicitudes.ts` (`r.post('/:id/confirmacion-pago', ...)`).
 export const confirmarPago = (id: string, datos: ConfirmacionPago) =>
   api<DetalleSolicitud>(`/solicitudes/${id}/confirmacion-pago`, {
     method: 'POST',
@@ -175,6 +181,8 @@ export function guardarArchivo(blob: Blob, nombre: string) {
 }
 
 /** Historia «Consultar solicitudes»: la lista filtrada como CSV para Excel. */
+// [HU 2 SPRINT 2: EXPORTAR A EXCEL - PASO 2 CLIENTE API] Viene de `ConsultarSolicitudes.tsx` (`exportar`).
+// Envía GET /api/solicitudes/exportar -> SALTA A: `backend/src/modules/solicitudes/rutas/rutas-solicitudes.ts` (`r.get('/exportar', ...)`).
 export async function exportarSolicitudes(
   f: Omit<FiltrosSolicitudes, 'pagina' | 'tamanoPagina'> = {},
 ): Promise<{ blob: Blob; nombre: string }> {
@@ -183,6 +191,8 @@ export async function exportarSolicitudes(
 }
 
 /** Constancia en PDF de un anticipo pagado. */
+// [HU 1 SPRINT 2: CONSTANCIA PDF - PASO 2 CLIENTE API] Viene de `DetalleSolicitud.tsx`.
+// Envía GET /api/solicitudes/:id/constancia -> SALTA A: `backend/src/modules/solicitudes/rutas/rutas-solicitudes.ts` (`r.get('/:id/constancia', ...)`).
 export async function descargarConstancia(id: string): Promise<{ blob: Blob; nombre: string }> {
   const { blob, nombre } = await descargar(`/solicitudes/${id}/constancia`);
   return { blob, nombre: nombre ?? `constancia-${id.slice(0, 8)}.pdf` };
@@ -199,5 +209,7 @@ function consultaDe(f: Omit<FiltrosSolicitudes, 'pagina' | 'tamanoPagina'>): str
   return consulta ? `?${consulta}` : '';
 }
 
+// [HU 2 SPRINT 2: TOTALES Y TIEMPOS - PASO 2 CLIENTE API] Viene de `ConsultarSolicitudes.tsx`.
+// Envía GET /api/solicitudes/totales -> SALTA A: `backend/src/modules/solicitudes/rutas/rutas-solicitudes.ts` (`r.get('/totales', ...)`).
 export const obtenerTotales = (f: Omit<FiltrosSolicitudes, 'pagina' | 'tamanoPagina'> = {}) =>
   api<TotalesSolicitudes>(`/solicitudes/totales${consultaDe(f)}`);

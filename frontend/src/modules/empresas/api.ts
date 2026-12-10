@@ -29,6 +29,9 @@ export const registrarEmpresa = (datos: EmpresaNueva) =>
   api<Empresa>('/empresas', { method: 'POST', body: JSON.stringify(datos) });
 
 /** DELETE /empresas/:id: baja lógica; la empresa queda inactiva y conserva su historial. */
+// [HU 8 SPRINT 2: ELIMINAR EMPRESA - PASO 2 CLIENTE API] Viene de `AdministrarEmpresas.tsx` (`desactivar`).
+// Envía DELETE /api/empresas/:id con JWT -> SALTA A: `backend/src/app.ts` (`autenticar`)
+// -> `backend/src/modules/empresas/rutas/rutas-empresas.ts` (`r.delete('/:id', ...)`).
 export const desactivarEmpresa = (id: string) => api<void>(`/empresas/${id}`, { method: 'DELETE' });
 
 /** Historia «Modificar empresa»: solo el administrador de la plataforma. */
@@ -40,6 +43,9 @@ export interface CambiosEmpresa {
 }
 
 /** PUT /empresas/:id */
+// [HU 7 SPRINT 2: MODIFICAR EMPRESA - PASO 2 CLIENTE API] Viene de `DetalleEmpresa.tsx` (`guardar`).
+// Envía PUT /api/empresas/:id con JWT -> SALTA A: `backend/src/app.ts` (`autenticar`)
+// -> `backend/src/modules/empresas/rutas/rutas-empresas.ts` (`r.put('/:id', ...)`).
 export const modificarEmpresa = (id: string, cambios: CambiosEmpresa) =>
   api<Empresa>(`/empresas/${id}`, { method: 'PUT', body: JSON.stringify(cambios) });
 
@@ -48,6 +54,8 @@ export const listarTipos = (empresaId: string) =>
   api<TipoDeAnticipo[]>(`/empresas/${empresaId}/tipos-anticipo`);
 
 /** PUT /empresas/:id/tipos-anticipo: reemplaza la configuración de los tipos (solo ADMIN_PLATAFORMA). */
+// [HU 7 SPRINT 2: MODIFICAR EMPRESA (TIPOS) - PASO 2B CLIENTE API] Viene de `TiposDeAnticipo.tsx` (`guardar`).
+// Envía PUT /api/empresas/:id/tipos-anticipo -> SALTA A: `backend/src/modules/empresas/rutas/rutas-empresas.ts` (`r.put('/:id/tipos-anticipo', ...)`).
 export const configurarTipos = (empresaId: string, tipos: TipoConfig[]) =>
   api<TipoDeAnticipo[]>(`/empresas/${empresaId}/tipos-anticipo`, {
     method: 'PUT',
@@ -114,6 +122,9 @@ export function usuarioEnSesion(): Usuario | null {
 }
 
 /** POST /auth/login: guarda token y usuario en sessionStorage y avisa del cambio de sesión. */
+// [FLUJO BÁSICO - LOGIN PASO 2 CLIENTE API] Viene desde `Ingresar.tsx` (`enviar`).
+// 1. Envía POST /api/auth/login -> SALTA A: `backend/src/app.ts` -> `backend/src/modules/empresas/rutas/rutas-empresas.ts` (`r.post('/login', ...)`).
+// 2. Cuando la API responde `{ token, usuario }`, guarda el JWT en `sessionStorage`, dispara `EVENTO_SESION` y REGRESA el `usuario` a `Ingresar.tsx`.
 export async function iniciarSesion(email: string, clave: string): Promise<Usuario> {
   const r = await api<RespuestaLogin>('/auth/login', {
     method: 'POST',

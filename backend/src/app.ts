@@ -116,6 +116,7 @@ export function crearApp(
   }
 
   // Rutas públicas
+  // [FLUJO BÁSICO - ENTRADA BACKEND LOGIN] POST /api/auth/login SALTA A: `backend/src/modules/empresas/rutas/rutas-empresas.ts` (`crearRutasAuthPublicas`)
   // Login y recuperación de clave: son las únicas rutas que no exigen token.
   api.use('/auth', crearRutasAuthPublicas(cu02));
 
@@ -126,14 +127,22 @@ export function crearApp(
     infra.db || env.NODE_ENV !== 'test'
       ? (id: string) => usuarioHabilitado(cu02.db, id)
       : undefined;
+  // [FLUJO BÁSICO - MIDDLEWARE GLOBAL DE TODAS LAS HISTORIAS]
+  // Toda petición autenticada pasa primero por `autenticar` (`backend/src/shared/middleware/autenticacion.ts`)
+  // y `usuarioHabilitado` (`backend/src/modules/empresas/servicios/servicio-autenticacion.ts`), que llenan `req.usuario`
+  // con `{ id, rol, empresaId, empleadoId }`. Luego salta al router de cada épica:
   // Desde aquí, cualquier ruta sin un JWT válido responde 401. Cada módulo luego exige su rol.
   api.use(autenticar(env.JWT_SECRET, verificarActivo));
   api.use('/auth', crearRutasAuthPrivadas(cu02));
+  // CU-02 Empresas (HU 7 Modificar empresa, HU 8 Eliminar empresa) -> SALTA A: `modules/empresas/rutas/rutas-empresas.ts`
   api.use('/empresas', crearRutasEmpresas(cu02));
   api.use('/auditoria', crearRutasAuditoria(cu02));
+  // CU-03 Empleados (HU 5 Modificar empleado, HU 6 Eliminar empleado) -> SALTA A: `modules/empleados/rutas/rutas-empleados.ts`
   api.use('/empleados', crearRutasEmpleados({ db: cu02.db, deps }));
+  // CU-01 Solicitudes (HU 1 Pagar solicitud, HU 2 Consultar solicitudes) -> SALTA A: `modules/solicitudes/rutas/rutas-solicitudes.ts`
   api.use('/solicitudes', crearRutasSolicitudes(cu01));
   api.use('/notificaciones', crearRutasNotificaciones({ db: cu02.db, deps }));
+  // CU-04 Notificaciones RRHH (HU 3 Modificar notificación, HU 4 Eliminar notificación) -> SALTA A: `modules/notificaciones/rutas/rutas-comunicados.ts`
   // Épica Gestión de notificaciones (Brief v1.1): notificaciones de RRHH para todo el personal.
   api.use('/comunicados', crearRutasComunicados({ db: cu02.db, deps, correo: cu02.correo }));
 

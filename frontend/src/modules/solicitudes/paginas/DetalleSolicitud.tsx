@@ -735,6 +735,15 @@ function DecisionRrhh({
 }
 
 /** Instrucción de pago de una solicitud aprobada. Tesorería, en PAGO_INSTRUIDO, registra el pago o una incidencia. */
+// ============================================================================
+// [HU 1 SPRINT 2: PAGAR SOLICITUD - INTERFAZ FRONTEND (Rol: TESORERIA)]
+// Ruta `/solicitudes/:id` (llega al abrir una solicitud desde `Solicitudes.tsx`).
+// Flujo básico:
+// 1. Tesorería llena "Referencia del pago" y "Fecha del pago" y pulsa "Confirmar pago".
+// 2. El `onSubmit` llama a `confirmarPago(solicitud.id, ...)` -> SALTA A: `frontend/src/modules/solicitudes/api.ts`.
+// 3. Una vez en estado `PAGADA`, aparece el botón "Descargar constancia (PDF)" que llama a
+//    `descargarConstancia(solicitud.id)` -> SALTA A: `frontend/src/modules/solicitudes/api.ts`.
+// ============================================================================
 function InstruccionPago({
   solicitud,
   usuario,
@@ -791,6 +800,7 @@ function InstruccionPago({
             className="boton"
             disabled={ocupado}
             onClick={() =>
+              // [HU 1 SPRINT 2 - CONSTANCIA PDF] SALTA A: `frontend/src/modules/solicitudes/api.ts` -> `descargarConstancia`
               void ejecutar(async () => {
                 const { blob, nombre } = await descargarConstancia(solicitud.id);
                 guardarArchivo(blob, nombre);
@@ -813,6 +823,8 @@ function InstruccionPago({
             className="formulario bloque"
             onSubmit={(e) => {
               e.preventDefault();
+              // [HU 1 SPRINT 2 - PASO 1 FRONTEND] Al enviar confirmación de pago:
+              // SALTA A: `frontend/src/modules/solicitudes/api.ts` -> función `confirmarPago`
               void ejecutar(
                 () =>
                   confirmarPago(solicitud.id, {

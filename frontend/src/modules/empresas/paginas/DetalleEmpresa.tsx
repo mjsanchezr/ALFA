@@ -36,6 +36,9 @@ export function DetalleEmpresa({
   }, [empresa.id]);
 
   // La moneda se envía en mayúsculas (código de 3 letras, p. ej. VES o USD).
+  // [HU 7 SPRINT 2: MODIFICAR EMPRESA - PASO 1 FRONTEND (DATOS DE LA EMPRESA)]
+  // Al pulsar "Guardar datos" -> SALTA A: `frontend/src/modules/empresas/api.ts` -> `modificarEmpresa(empresa.id, ...)`.
+  // Nota: abajo también renderiza `<TiposDeAnticipo editable />` (`TiposDeAnticipo.tsx`), cuyo formulario salta a `configurarTipos`.
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError(null);
