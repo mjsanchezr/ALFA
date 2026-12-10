@@ -2,6 +2,10 @@
  * Ayudantes de las pruebas de integración de CU-01 (solicitudes): empleados de prueba, empresas
  * con sus roles y tipo de anticipo, y una app con cliente HTTP por usuario para recorrer el flujo
  * BORRADOR a PAGADA contra PostgreSQL real.
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/app.ts, backend/src/dependencias.ts,
+ *   backend/src/modules/empleados/index.ts, backend/src/modules/empresas/index.ts,
+ *   backend/src/modules/notificaciones/index.ts y 1 archivos más.
  */
 import type { Pool } from 'pg';
 import request from 'supertest';

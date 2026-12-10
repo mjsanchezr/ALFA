@@ -1,3 +1,7 @@
+/**
+ * Pruebas de punta a punta del anticipo en el navegador: el trabajador lo pide, RRHH lo aprueba,
+ * Tesorería lo paga y Finanzas lo consulta. Corren en orden y comparten la misma solicitud.
+ */
 import { expect, test } from '@playwright/test';
 import { PDF, USUARIOS, api, empleadoLibre, ingresar, salir } from './ayudantes';
 

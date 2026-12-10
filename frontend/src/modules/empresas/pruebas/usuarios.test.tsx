@@ -1,4 +1,5 @@
 // Pruebas de la sección de usuarios de la empresa: listado con etiquetas de pyme, alta, cambio de rol y de estado.
+// Qué prueba: frontend/src/modules/empresas/paginas/UsuariosEmpresa.tsx.
 // Se monta solo el componente UsuariosEmpresa, sin router.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

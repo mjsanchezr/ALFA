@@ -2,6 +2,8 @@
  * Pantalla para crear una solicitud de anticipo (CU-01, paso 1 y 2). Solo la ve el rol EMPLEADO.
  * Al guardar, `POST /solicitudes` la crea en BORRADOR y se navega al detalle, donde se adjuntan
  * soportes y se envía.
+ *
+ * Diagramas: árbol de React (18), nodo NuevaSolicitud.
  */
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -17,7 +19,24 @@ import '../solicitudes.css';
 /** En el MVP solo se solicita el anticipo de prestaciones; los demás llegan en entregas siguientes. */
 const TIPOS_DEL_MVP = new Set(['PRESTACIONES']);
 
-/** Planilla digital de solicitud (UC-01.1 pasos 1 y 2, RF-SOL-01). */
+/**
+ * Planilla digital de solicitud (UC-01.1 pasos 1 y 2, RF-SOL-01).
+ *
+ * Pantalla: «Nueva solicitud» / «Nueva solicitud de anticipo». En producción: /solicitudes/nueva
+ *   (declarada en frontend/src/App.tsx:98).
+ *   Menú: «Nueva solicitud» (Empleado).
+ *   Historias que se ven aquí: Crear solicitud, Consultar empresa.
+ * Acciones: lo que hace y el recorrido que sigue
+ *   al abrir o actualizar: [EMR-04.01] «Listar los tipos de anticipo de la empresa», GET /api/empresas/:id/tipos-anticipo
+ *     Después: EMR-04.02 frontend/src/modules/empresas/api.ts:103 (listarTipos)
+ *   guardar(), línea 92: SOL-01.01 «Guardar el borrador», POST /api/solicitudes
+ *   [INICIO HU] Aquí empieza la historia Crear solicitud (HU 1 del primer Sprint, Gestión de
+ *     solicitudes). Sus tramos: SOL-01 Guardar el borrador; SOL-02 Cambiar el monto del borrador;
+ *     SOL-03 Adjuntar un soporte; SOL-04 Quitar un soporte; SOL-05 Enviar la solicitud; SOL-06
+ *     Descartar o cancelar la solicitud.
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > NuevaSolicitud («pantalla ·
+ *   /solicitudes/nueva»).
+ */
 export function NuevaSolicitud() {
   const usuario = useSesion();
   const navegar = useNavigate();
@@ -61,7 +80,15 @@ export function NuevaSolicitud() {
   // El tipo elegido define qué causales se ofrecen.
   const tipo = tipos.find((t) => t.id === tipoId);
 
-  /** Valida el monto en el navegador y crea la solicitud; si la API rechaza, muestra su mensaje. */
+  /**
+   * Valida el monto en el navegador y crea la solicitud; si la API rechaza, muestra su mensaje.
+   *
+   * Secuencia: [SOL-01.01] recorrido «Guardar el borrador» (POST /api/solicitudes), paso 1 de 31.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   frontend/src/modules/solicitudes/paginas/NuevaSolicitud.tsx:40 (NuevaSolicitud), donde está el botón o el formulario
+   *   Después: SOL-01.02 frontend/src/modules/solicitudes/api.ts:87 (crearSolicitud)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > NuevaSolicitud.
+   */
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError(null);

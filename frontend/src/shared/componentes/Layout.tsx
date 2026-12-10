@@ -6,6 +6,8 @@
  * - En el teléfono y la tableta: una barra arriba con el logo y «Salir», y el menú como barra de
  *   navegación fija abajo (sin menú de hamburguesa), al alcance del pulgar.
  * Lo usa App.tsx como ruta padre de todas las pantallas protegidas; cada pantalla se dibuja en <Outlet />.
+ *
+ * Diagramas: árbol de React (18), nodo Layout.
  */
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { LogOut } from 'lucide-react';
@@ -15,7 +17,12 @@ import { useSesion } from '../../modules/empresas/useSesion';
 import { Logo } from './Logo';
 import { MENU_POR_ROL, type ItemMenu } from './navegacion';
 
-/** Iniciales para el avatar a partir del correo: «ana.perez@…» → «AP». */
+/**
+ * Iniciales para el avatar a partir del correo: «ana.perez@…» → «AP».
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/shared/componentes/Layout.tsx:40 (Layout)
+ */
 const iniciales = (email: string) =>
   email
     .split('@')[0]
@@ -25,7 +32,11 @@ const iniciales = (email: string) =>
     .map((p) => p[0]!.toUpperCase())
     .join('');
 
-/** Aplicación con sesión: menú (lateral o inferior según el ancho), usuario y contenido. */
+/**
+ * Aplicación con sesión: menú (lateral o inferior según el ancho), usuario y contenido.
+ *
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout («diseño»).
+ */
 export function Layout() {
   const usuario = useSesion();
   const navegar = useNavigate();
@@ -39,12 +50,22 @@ export function Layout() {
   // Una opción está activa en su ruta exacta y en sus subrutas (/empleados/123), salvo
   // «Solicitudes», que no debe encenderse en /solicitudes/nueva (esa es otra opción del menú);
   // `tambien` agrega rutas extra, como el detalle de una solicitud.
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   frontend/src/shared/componentes/Layout.tsx:40 (Layout)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout.
   const activo = (item: ItemMenu) =>
     pathname === item.ruta ||
     (item.ruta !== '/solicitudes' && pathname.startsWith(`${item.ruta}/`)) ||
     !!item.tambien?.(pathname);
 
-  /** Borra el token y el usuario guardados y vuelve al inicio de sesión. */
+  /**
+   * Borra el token y el usuario guardados y vuelve al inicio de sesión.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   frontend/src/shared/componentes/Layout.tsx:40 (Layout)
+   *   Después: frontend/src/modules/empresas/api.ts:247 (cerrarSesion)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout.
+   */
   function salir() {
     cerrarSesion();
     navegar('/ingresar');

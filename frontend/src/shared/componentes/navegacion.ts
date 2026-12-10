@@ -2,6 +2,9 @@
  * Menú de la aplicación por rol: qué opciones ve cada usuario, en qué orden y a qué ruta llevan.
  * Lo dibuja Layout.tsx (barra lateral en la computadora, barra inferior en el teléfono) y lo usa
  * App.tsx para saber a qué pantalla mandar a cada rol al iniciar sesión.
+ *
+ * Diagramas: contenedor Aplicación web del diagrama de contenedores (01); no es un componente de
+ *   React, así que en el árbol (18) solo se ve en los nodos que lo usan.
  */
 import {
   BarChart3,
@@ -32,7 +35,12 @@ export interface ItemMenu {
   tambien?: (ruta: string) => boolean;
 }
 
-/** ¿La ruta es el detalle de una solicitud (/solicitudes/<id>)? «/solicitudes/nueva» no cuenta. */
+/**
+ * ¿La ruta es el detalle de una solicitud (/solicitudes/<id>)? «/solicitudes/nueva» no cuenta.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/shared/componentes/navegacion.ts:55 (MENU_POR_ROL)
+ */
 const detalleSolicitud = (r: string) => /^\/solicitudes\/(?!nueva$)[^/]+$/.test(r);
 
 /** Lo que ve cada rol en el menú, en el orden en que lo usa. La primera opción es su inicio. */
@@ -87,5 +95,11 @@ export const MENU_POR_ROL: Record<Rol, ItemMenu[]> = {
   ],
 };
 
-/** Pantalla con la que abre cada rol al iniciar sesión: la primera opción de su menú. */
+/**
+ * Pantalla con la que abre cada rol al iniciar sesión: la primera opción de su menú.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/App.tsx:29 (InicioSegunRol)
+ *   Antes:   frontend/src/App.tsx:39 (SoloSinSesion)
+ */
 export const inicioDeRol = (rol: Rol) => MENU_POR_ROL[rol][0].ruta;

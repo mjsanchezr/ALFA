@@ -1,3 +1,11 @@
+/**
+ * Ayudantes de las pruebas de integración: crean una base de datos temporal ya migrada, insertan
+ * empresas, empleados y usuarios de prueba y arman la aplicación con un correo falso.
+ *
+ * Qué prueba: shared/src/index.ts, backend/scripts/migrar.ts, backend/src/app.ts,
+ *   backend/src/dependencias.ts, backend/src/modules/empresas/index.ts,
+ *   backend/src/shared/middleware/autenticacion.ts.
+ */
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Client, Pool } from 'pg';

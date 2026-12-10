@@ -1,6 +1,9 @@
 /**
  * Suite del despliegue en un solo servicio (Render): lectura de las variables de entorno de
  * despliegue, elección del almacén de soportes (disco o PostgreSQL) y servicio del frontend.
+ *
+ * Qué prueba: backend/src/app.ts, backend/src/config/env.ts,
+ *   backend/src/modules/solicitudes/index.ts.
  */
 import fs from 'node:fs';
 import os from 'node:os';

@@ -1,4 +1,5 @@
 // Pruebas de los comunicados de RRHH: crear (con confirmación), corregir, eliminar, ver cuántos los leyeron y lo que ve el personal.
+// Qué prueba: shared/src/index.ts, frontend/src/App.tsx, frontend/src/modules/empresas/api.ts.
 // Se monta toda la App con un router en memoria y se simula la API reemplazando fetch.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

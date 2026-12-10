@@ -1,3 +1,9 @@
+/**
+ * Pantalla de empleados según el rol: RRHH gestiona los empleados de su empresa, el empleado
+ * consulta sus datos y su saldo, y los demás roles ven un aviso.
+ *
+ * Diagramas: árbol de React (18), nodo Empleados.
+ */
 import { Link } from 'react-router';
 import { useSesion } from '../../empresas/useSesion';
 import { GestionEmpleados } from './GestionEmpleados';
@@ -8,6 +14,13 @@ import '../empleados.css';
 /**
  * Pantalla de CU-03 según el rol: el Administrador de RRHH gestiona los empleados de su empresa
  * y el empleado consulta sus propios datos y su saldo.
+ *
+ * Pantalla: «Empleados». En producción: /empleados (declarada en frontend/src/App.tsx:106).
+ *   Menú: «Mi información» (Empleado); «Empleados» (RRHH).
+ *   Historias que se ven aquí: Registrar empleado, Consultar empleado, Modificar empleado, Eliminar
+ *     empleado, Consultar empresa.
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empleados («pantalla ·
+ *   /empleados»).
  */
 export function Empleados() {
   const usuario = useSesion();

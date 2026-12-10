@@ -1,4 +1,5 @@
 // Pantalla pública de aceptación de la política de datos. Ingresar.tsx envía aquí al empleado que aún no la acepta.
+// Diagramas: árbol de React (18), nodo Consentimiento.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { VERSION_POLITICA_DATOS } from '@alfa/shared';
@@ -7,7 +8,16 @@ import { ErrorDeApi } from '../../../shared/api/cliente';
 import { useSesion } from '../useSesion';
 import '../empresas.css';
 
-/** Aceptación de la política de protección de datos (RF-EMR-05). */
+/**
+ * Aceptación de la política de protección de datos (RF-EMR-05).
+ *
+ * Pantalla: «Política de protección de datos». En producción: /consentimiento (declarada en
+ *   frontend/src/App.tsx:83).
+ * Acciones: lo que hace y el recorrido que sigue
+ *   aceptar(), línea 47: ACC-03.01 «Aceptar la política de datos», POST /api/auth/consentimiento
+ * Diagramas: árbol de React (18), App > LayoutAcceso > Consentimiento («pantalla ·
+ *   /consentimiento»).
+ */
 export function Consentimiento() {
   const usuario = useSesion();
   const navegar = useNavigate();
@@ -28,6 +38,12 @@ export function Consentimiento() {
   }
 
   // Tras aceptar se vuelve a "/", que redirige a la pantalla principal del rol.
+  // Secuencia: [ACC-03.01] recorrido «Aceptar la política de datos» (POST
+  //   /api/auth/consentimiento), paso 1 de 8.
+  //   Acceso (inicio de sesión y clave, común a todas las historias).
+  //   Antes:   frontend/src/modules/empresas/paginas/Consentimiento.tsx:21 (Consentimiento), donde está el botón o el formulario
+  //   Después: ACC-03.02 frontend/src/modules/empresas/api.ts:311 (aceptarConsentimiento)
+  // Diagramas: árbol de React (18), dentro de App > LayoutAcceso > Consentimiento.
   async function aceptar() {
     setError(null);
     try {

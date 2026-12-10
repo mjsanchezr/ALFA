@@ -1,6 +1,9 @@
 /**
  * Suite de integración del proceso worker real: comprueba que sobrevive a un corte de
  * conexión de su pool de PostgreSQL y sigue enviando correos.
+ *
+ * Qué prueba: backend/src/modules/notificaciones/contrato.ts.
+ * Diagramas: componentes (33), notificaciones/pruebas (src > modules > notificaciones).
  */
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { promisify } from 'node:util';

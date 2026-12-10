@@ -2,6 +2,9 @@
  * Capa de rutas HTTP de CU-01: valida la entrada con zod, exige el rol y delega todo en
  * ServicioGestionSolicitudes. No contiene reglas de negocio. Se monta bajo /api/solicitudes y
  * requiere un usuario ya autenticado (el middleware de autenticación llena `req.usuario`).
+ *
+ * Diagramas: componentes (33), solicitudes/rutas (src > modules > solicitudes); clases (21), caja
+ *   «control» RouterSolicitudes.
  */
 
 import { Router, type RequestHandler } from 'express';
@@ -20,6 +23,10 @@ import { ServicioGestionSolicitudes } from '../servicios/servicio-gestion-solici
 // Esquemas de validación de la entrada. Si un dato no cumple, zod lanza un error que el manejador
 // de errores global convierte en una respuesta 400.
 const esquemaUuid = z.uuid('Id inválido');
+/**
+ * Valida que una fecha llegue como texto con formato AAAA-MM-DD; se usa en los filtros desde y
+ * hasta y en la fecha de pago.
+ */
 const esquemaFecha = z.iso.date('Fecha con formato AAAA-MM-DD');
 /** Monto como texto con hasta dos decimales y mayor que cero; nunca se recibe como número flotante. */
 const esquemaMonto = z
@@ -85,7 +92,17 @@ const subida = multer({
   limits: { fileSize: SOPORTE_MAX_BYTES, files: 1, fields: 5 },
 }).single('archivo');
 
-/** Ejecuta multer y traduce sus errores a errores HTTP (413 si el archivo es demasiado grande). */
+/**
+ * Ejecuta multer y traduce sus errores a errores HTTP (413 si el archivo es demasiado grande).
+ *
+ * Secuencia: [SOL-03.10] recorrido «Adjuntar un soporte» (POST /api/solicitudes/:id/soportes), paso
+ *   10 de 24.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-03.09 backend/src/shared/http/ids.ts:29 (esUuid)
+ *   Después: SOL-03.11 backend/src/modules/solicitudes/servicios/servicio-gestion-solicitudes.ts:803 (adjuntarSoporte)
+ * Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+ *   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
+ */
 const recibirArchivo: RequestHandler = (req, res, next) => {
   subida(req, res, (err: unknown) => {
     if (err instanceof multer.MulterError) {
@@ -100,11 +117,31 @@ const recibirArchivo: RequestHandler = (req, res, next) => {
   });
 };
 
-/** Content-Disposition con el nombre original, a salvo de caracteres especiales (RFC 6266). */
+/**
+ * Content-Disposition con el nombre original, a salvo de caracteres especiales (RFC 6266).
+ *
+ * Secuencia: [SOL-08.17] recorrido «Descargar un soporte» (GET
+ *   /api/solicitudes/:id/soportes/:soporteId), paso 17 de 17.
+ *   Historia Aprobar solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-08.16 backend/src/modules/empresas/datos/auditoria.ts:26 (registrarAuditoria)
+ *   Después: la respuesta vuelve a SOL-08.01 frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:472 (descargar)
+ *   También es [SOL-10.31] «Descargar la constancia del pago»; [SOL-14.26] «Exportar la consulta a
+ *     Excel».
+ * Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+ *   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
+ */
 const disposicion = (nombre: string) =>
   `attachment; filename="${nombre.replace(/[^\x20-\x7e]|["\\]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(nombre)}`;
 
-/** CU-01 Gestión de solicitudes de anticipo. Responsable: Mario Sánchez. */
+/**
+ * CU-01 Gestión de solicitudes de anticipo. Responsable: Mario Sánchez.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/app.ts:89 (crearApp)
+ *   Después: backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+ * Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+ *   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
+ */
 export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   // Un rol por tipo de operación; el servicio vuelve a comprobar la empresa y, para el empleado,
   // que la solicitud sea suya.
@@ -120,12 +157,25 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   // Listado paginado y filtrable de la empresa (el empleado solo ve las suyas).
   // [HU 2 SPRINT 2 - PASO 3 RUTA BACKEND] Viene de `frontend/src/modules/solicitudes/api.ts` (`listarSolicitudes`).
   // Valida rol (`deLaEmpresa`) y filtros con Zod (`esquemaFiltros`) -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.listar(...)`.
+  // Secuencia: [SOL-11.05] recorrido «Listar las solicitudes» (GET /api/solicitudes), paso 5 de 18.
+  //   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-11.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-11.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.get('/', deLaEmpresa, async (req, res) => {
     const filtros = esquemaFiltros.parse(req.query);
     res.json(await servicio.listar(req.usuario!, filtros, leerPaginacion(req.query)));
   });
 
   // Crea un borrador.
+  // Secuencia: [SOL-01.05] recorrido «Guardar el borrador» (POST /api/solicitudes), paso 5 de 31.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 04,
+  //     mensaje 16; 05, mensaje 6.
+  //   Antes:   SOL-01.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-01.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.post('/', empleado, async (req, res) => {
     res.status(201).json(await servicio.crear(req.usuario!, esquemaBorrador.parse(req.body)));
   });
@@ -134,6 +184,14 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   // la lista. Va antes de /:id para que «totales» no se tome como un id.
   // [HU 2 SPRINT 2 - PASO 3 RUTA BACKEND (TOTALES Y TIEMPOS)] Viene de `obtenerTotales` (`solicitudes/api.ts`).
   // Exige rol RRHH/Tesorería/Finanzas y valida filtros -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.totales(...)`.
+  // Secuencia: [SOL-13.05] recorrido «Ver los totales con filtros» (GET /api/solicitudes/totales),
+  //   paso 5 de 18.
+  //   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-13.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-13.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior y no lo lista);
+  //   componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.get('/totales', requerirRol('ADMIN_RRHH', 'TESORERIA', 'FINANZAS'), async (req, res) => {
     res.json(await servicio.totales(req.usuario!, esquemaFiltros.parse(req.query)));
   });
@@ -141,6 +199,14 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   // Exportación a CSV (Excel) de la lista con los mismos filtros; queda en la auditoría.
   // [HU 2 SPRINT 2 - PASO 3 RUTA BACKEND (EXPORTAR EXCEL)] Viene de `exportarSolicitudes` (`solicitudes/api.ts`).
   // Exige rol RRHH/Tesorería/Finanzas -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.exportar(...)`.
+  // Secuencia: [SOL-14.05] recorrido «Exportar la consulta a Excel» (GET
+  //   /api/solicitudes/exportar), paso 5 de 26.
+  //   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-14.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-14.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior y no lo lista);
+  //   componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.get('/exportar', requerirRol('ADMIN_RRHH', 'TESORERIA', 'FINANZAS'), async (req, res) => {
     const archivo = await servicio.exportar(req.usuario!, esquemaFiltros.parse(req.query));
     res
@@ -155,23 +221,52 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   });
 
   // Detalle con soportes e instrucción de pago.
+  // Secuencia: [SOL-12.05] recorrido «Ver el detalle de la solicitud» (GET /api/solicitudes/:id),
+  //   paso 5 de 18.
+  //   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-12.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-12.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.get('/:id', deLaEmpresa, async (req, res) => {
     res.json(await servicio.obtener(req.usuario!, idDeRuta(req)));
   });
 
   // Edita un borrador.
+  // Secuencia: [SOL-02.05] recorrido «Cambiar el monto del borrador» (PATCH /api/solicitudes/:id),
+  //   paso 5 de 25.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   SOL-02.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-02.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.patch('/:id', empleado, async (req, res) => {
     const id = idDeRuta(req);
     res.json(await servicio.editar(req.usuario!, id, esquemaEdicion.parse(req.body)));
   });
 
   // El id se valida antes de que multer lea el archivo (hasta 10 MB en memoria).
+  // Secuencia: [SOL-03.07] recorrido «Adjuntar un soporte» (POST /api/solicitudes/:id/soportes),
+  //   paso 7 de 24.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   SOL-03.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  //   Después: SOL-03.08 backend/src/shared/http/ids.ts:48 (idDeRuta)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   const idValido: RequestHandler = (req, _res, next) => {
     idDeRuta(req);
     next();
   };
 
   // Adjunta un soporte (PDF, JPG o PNG) a un borrador.
+  // Secuencia: [SOL-03.05] recorrido «Adjuntar un soporte» (POST /api/solicitudes/:id/soportes),
+  //   paso 5 de 24.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 05,
+  //     mensaje 6.
+  //   Antes:   SOL-03.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-03.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.post('/:id/soportes', empleado, idValido, recibirArchivo, async (req, res) => {
     const id = idDeRuta(req);
     const { tipo } = esquemaTipoSoporte.parse(req.body);
@@ -185,6 +280,13 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   });
 
   // Descarga el soporte descifrado; solo el dueño o RRHH, y sin caché en el navegador.
+  // Secuencia: [SOL-08.04] recorrido «Descargar un soporte» (GET
+  //   /api/solicitudes/:id/soportes/:soporteId), paso 4 de 17.
+  //   Historia Aprobar solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   SOL-08.03 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-08.05 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.get('/:id/soportes/:soporteId', duenoORrhh, async (req, res) => {
     const archivo = await servicio.descargarSoporte(
       req.usuario!,
@@ -204,6 +306,14 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   // Constancia del anticipo pagado: dueño, RRHH, Tesorería y Finanzas de la empresa.
   // [HU 1 SPRINT 2 - PASO 3 RUTA BACKEND (CONSTANCIA PDF)] Viene de `descargarConstancia` (`solicitudes/api.ts`).
   // Valida rol `deLaEmpresa` y UUID -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.constancia(...)`.
+  // Secuencia: [SOL-10.05] recorrido «Descargar la constancia del pago» (GET
+  //   /api/solicitudes/:id/constancia), paso 5 de 31.
+  //   Historia Pagar solicitud (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-10.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-10.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)» (es del segundo Sprint: la caja publicada es anterior y no lo lista);
+  //   componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.get('/:id/constancia', deLaEmpresa, async (req, res) => {
     const archivo = await servicio.constancia(req.usuario!, idDeRuta(req));
     res
@@ -217,22 +327,52 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   });
 
   // Quita un soporte de un borrador.
+  // Secuencia: [SOL-04.05] recorrido «Quitar un soporte» (DELETE
+  //   /api/solicitudes/:id/soportes/:soporteId), paso 5 de 15.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   SOL-04.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-04.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.delete('/:id/soportes/:soporteId', empleado, async (req, res) => {
     await servicio.eliminarSoporte(req.usuario!, idDeRuta(req), idDeRuta(req, 'soporteId'));
     res.status(204).end();
   });
 
   // Envía la solicitud: el sistema la valida y la deja EN_REVISION (o RECHAZADA por causal).
+  // Secuencia: [SOL-05.05] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+  //   5 de 69.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 05,
+  //     mensaje 26.
+  //   Antes:   SOL-05.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-05.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.post('/:id/enviar', empleado, async (req, res) => {
     res.json(await servicio.enviar(req.usuario!, idDeRuta(req)));
   });
 
   // El empleado cancela su solicitud (en BORRADOR o EN_REVISION).
+  // Secuencia: [SOL-06.05] recorrido «Descartar o cancelar la solicitud» (POST
+  //   /api/solicitudes/:id/cancelar), paso 5 de 40.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 05,
+  //     mensaje 72.
+  //   Antes:   SOL-06.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-06.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.post('/:id/cancelar', empleado, async (req, res) => {
     res.json(await servicio.cancelar(req.usuario!, idDeRuta(req)));
   });
 
   // RRHH aprueba o rechaza una solicitud EN_REVISION.
+  // Secuencia: [SOL-07.05] recorrido «Aprobar o rechazar la solicitud» (PATCH
+  //   /api/solicitudes/:id/decision), paso 5 de 48.
+  //   Historia Aprobar solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   SOL-07.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-07.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.patch('/:id/decision', rrhh, async (req, res) => {
     const id = idDeRuta(req);
     res.json(await servicio.decidir(req.usuario!, id, esquemaDecision.parse(req.body)));
@@ -241,6 +381,13 @@ export function crearRutasSolicitudes(ctx: ContextoSolicitudes): Router {
   // Tesorería confirma el pago (PAGADA) o registra una incidencia.
   // [HU 1 SPRINT 2: PAGAR SOLICITUD - PASO 3 RUTA BACKEND] Viene de `confirmarPago` (`solicitudes/api.ts`).
   // Exige rol `TESORERIA` y valida body con Zod (`esquemaConfirmacion`) -> SALTA A: `servicios/servicio-gestion-solicitudes.ts` -> `servicio.confirmarPago(...)`.
+  // Secuencia: [SOL-09.05] recorrido «Confirmar el pago» (POST
+  //   /api/solicitudes/:id/confirmacion-pago), paso 5 de 41.
+  //   Historia Pagar solicitud (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   SOL-09.04 backend/src/shared/middleware/autenticacion.ts:77 (autenticar)
+  //   Después: SOL-09.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+  // Diagramas: clases (21), caja «control» RouterSolicitudes, fila «Controladores», columna
+  //   «Solicitudes (CU-01)»; componentes (33), solicitudes/rutas (src > modules > solicitudes).
   r.post('/:id/confirmacion-pago', tesoreria, async (req, res) => {
     const id = idDeRuta(req);
     res.json(await servicio.confirmarPago(req.usuario!, id, esquemaConfirmacion.parse(req.body)));

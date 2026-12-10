@@ -1,6 +1,9 @@
 /**
  * Prueba de integración del almacén de soportes en PostgreSQL: guardar, leer, reemplazar y
  * eliminar contra una base de datos temporal real.
+ *
+ * Qué prueba: backend/src/modules/solicitudes/index.ts.
+ * Diagramas: componentes (33), solicitudes/pruebas (src > modules > solicitudes).
  */
 
 import { AlmacenPostgres } from '..';

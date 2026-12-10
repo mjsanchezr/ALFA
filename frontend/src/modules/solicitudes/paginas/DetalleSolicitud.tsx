@@ -4,6 +4,9 @@
  * borrador piden confirmar antes); ADMIN_RRHH aprueba o rechaza lo que está EN_REVISION;
  * TESORERIA confirma el pago de lo que está en PAGO_INSTRUIDO. Los demás roles la ven solo en
  * lectura. Llama a los endpoints de `../api.ts`.
+ *
+ * Diagramas: árbol de React (18), nodos DetalleSolicitud, VolverASolicitudes, Recorrido (segundo
+ *   Sprint), Bloque, Soportes, AccionesBorrador, DecisionRrhh, InstruccionPago.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -67,11 +70,30 @@ const ETIQUETA_CANAL: Record<CanalPago, string> = {
   FIDEICOMISO: 'Fideicomiso',
 };
 
-/** Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión. */
+/**
+ * Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:121 (recargar)
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:143 (ejecutar)
+ */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
-/** Detalle de una solicitud y las acciones que le tocan a cada actor en su estado actual. */
+/**
+ * Detalle de una solicitud y las acciones que le tocan a cada actor en su estado actual.
+ *
+ * Pantalla: «Solicitud» / «Solicitud de anticipo». En producción: /solicitudes/:id (declarada en
+ *   frontend/src/App.tsx:100).
+ *   Historias que se ven aquí: Crear solicitud, Aprobar solicitud, Pagar solicitud, Consultar
+ *     solicitudes, Consultar empresa.
+ * Acciones: lo que hace y el recorrido que sigue
+ *   al abrir o actualizar: [SOL-06.01] «Descartar o cancelar la solicitud», POST /api/solicitudes/:id/cancelar
+ *     Después: SOL-06.02 frontend/src/modules/solicitudes/api.ts:187 (cancelarSolicitud)
+ *   recargar(), línea 121: SOL-12.01 «Ver el detalle de la solicitud», GET /api/solicitudes/:id
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > DetalleSolicitud («pantalla ·
+ *   /solicitudes/:id»).
+ */
 export function DetalleSolicitud() {
   const { id = '' } = useParams();
   const usuario = useSesion();
@@ -90,6 +112,12 @@ export function DetalleSolicitud() {
 
   // Vuelve a pedir la solicitud. `useCallback` mantiene la misma función mientras no cambie el id,
   // para poder usarla como dependencia del efecto.
+  // Secuencia: [SOL-12.01] recorrido «Ver el detalle de la solicitud» (GET /api/solicitudes/:id),
+  //   paso 1 de 18.
+  //   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+  //   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud), donde está el botón o el formulario
+  //   Después: SOL-12.02 frontend/src/modules/solicitudes/api.ts:76 (obtenerSolicitud)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > DetalleSolicitud.
   const recargar = useCallback(() => {
     obtenerSolicitud(id)
       .then(setSolicitud)
@@ -103,7 +131,15 @@ export function DetalleSolicitud() {
     if (usuario) recargar();
   }, [usuario, recargar, latido]);
 
-  /** Ejecuta una acción, muestra el resultado y actualiza la solicitud. */
+  /**
+   * Ejecuta una acción, muestra el resultado y actualiza la solicitud.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud)
+   *   Después: frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:121 (recargar)
+   *   Después: frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:80 (mensajeDe)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > DetalleSolicitud.
+   */
   async function ejecutar(accion: () => Promise<Detalle | void>, exito?: string) {
     setError(null);
     setAviso(null);
@@ -278,7 +314,14 @@ export function DetalleSolicitud() {
   );
 }
 
-/** Arriba del título, donde se busca primero, y no al final de una página larga. */
+/**
+ * Arriba del título, donde se busca primero, y no al final de una página larga.
+ *
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > DetalleSolicitud >
+ *   VolverASolicitudes («componente»).
+ */
 function VolverASolicitudes() {
   return (
     <Link to="/solicitudes" className="volver">
@@ -291,13 +334,23 @@ function VolverASolicitudes() {
 /** Firma de `ejecutar`: corre la acción, controla `ocupado`/errores y refresca la solicitud. Se pasa a los bloques hijos. */
 type Ejecutar = (accion: () => Promise<Detalle | void>, exito?: string) => Promise<void>;
 
-/** Horas entre dos fechas ISO; null si falta alguna. */
+/**
+ * Horas entre dos fechas ISO; null si falta alguna.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:355 (Recorrido)
+ */
 const horasEntre = (desde?: string | null, hasta?: string | null) =>
   desde && hasta ? (new Date(hasta).getTime() - new Date(desde).getTime()) / 3_600_000 : null;
 
 /**
  * Línea de tiempo de la solicitud: cada paso con su fecha y cuánto tardó. Es la trazabilidad
  * que el cliente pidió («que quede registro») contada en un vistazo.
+ *
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud)
+ * Diagramas: árbol de React (18), App > DetalleSolicitud > Recorrido (componente del segundo
+ *   Sprint: el árbol publicado es anterior).
  */
 function Recorrido({ solicitud }: { solicitud: Detalle }) {
   const { estado } = solicitud;
@@ -358,7 +411,16 @@ function Recorrido({ solicitud }: { solicitud: Detalle }) {
   );
 }
 
-/** Sección con título (y `aria-label`) que agrupa cada parte del detalle. */
+/**
+ * Sección con título (y `aria-label`) que agrupa cada parte del detalle.
+ *
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud)
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:446 (Soportes)
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:597 (AccionesBorrador)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > DetalleSolicitud > Soportes >
+ *   Bloque («componente»).
+ */
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="bloque" aria-label={titulo}>
@@ -368,7 +430,19 @@ function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-/** Lista de soportes con descargar y quitar; el formulario de adjuntar solo aparece si `puedeEditar`. */
+/**
+ * Lista de soportes con descargar y quitar; el formulario de adjuntar solo aparece si `puedeEditar`.
+ *
+ * Acciones: lo que hace y el recorrido que sigue
+ *   al abrir o actualizar: [SOL-04.01] «Quitar un soporte», DELETE /api/solicitudes/:id/soportes/:soporteId
+ *     Después: SOL-04.02 frontend/src/modules/solicitudes/api.ts:139 (quitarSoporte)
+ *   descargar(), línea 472: SOL-08.01 «Descargar un soporte», GET /api/solicitudes/:id/soportes/:soporteId
+ *   subir(), línea 490: SOL-03.01 «Adjuntar un soporte», POST /api/solicitudes/:id/soportes
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > DetalleSolicitud > Soportes
+ *   («componente»).
+ */
 function Soportes({
   solicitud,
   puedeEditar,
@@ -388,6 +462,13 @@ function Soportes({
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
 
   // La descarga pasa por `descargarSoporte` (con el token) y se simula un clic en un enlace temporal.
+  // Secuencia: [SOL-08.01] recorrido «Descargar un soporte» (GET
+  //   /api/solicitudes/:id/soportes/:soporteId), paso 1 de 17.
+  //   Historia Aprobar solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:446 (Soportes), donde está el botón o el formulario
+  //   Después: SOL-08.02 frontend/src/modules/solicitudes/api.ts:150 (descargarSoporte)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > DetalleSolicitud >
+  //   Soportes.
   async function descargar(s: Soporte) {
     const blob = await descargarSoporte(solicitud.id, s.id);
     const url = URL.createObjectURL(blob);
@@ -399,6 +480,13 @@ function Soportes({
   }
 
   // Valida el tamaño en el navegador antes de subir; la API vuelve a validar tipo y tamaño.
+  // Secuencia: [SOL-03.01] recorrido «Adjuntar un soporte» (POST /api/solicitudes/:id/soportes),
+  //   paso 1 de 24.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:446 (Soportes), donde está el botón o el formulario
+  //   Después: SOL-03.02 frontend/src/modules/solicitudes/api.ts:122 (adjuntarSoporte)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > DetalleSolicitud >
+  //   Soportes.
   function subir(e: FormEvent) {
     e.preventDefault();
     if (!archivo) return;
@@ -494,6 +582,17 @@ function Soportes({
  * Acciones del borrador del dueño: cambiar el monto, enviar a RRHH o descartar (cancelar).
  * Enviar y descartar piden confirmar antes; mientras tanto el resumen reemplaza al formulario,
  * que conserva el monto escrito por si hay que corregir.
+ *
+ * Acciones: lo que hace y el recorrido que sigue
+ *   al abrir o actualizar: [EMR-04.01] «Listar los tipos de anticipo de la empresa», GET /api/empresas/:id/tipos-anticipo
+ *     Después: EMR-04.02 frontend/src/modules/empresas/api.ts:103 (listarTipos)
+ *   guardar(), línea 636: SOL-02.01 «Cambiar el monto del borrador», PATCH /api/solicitudes/:id
+ *   enviar(), línea 665: SOL-05.01 «Enviar la solicitud», POST /api/solicitudes/:id/enviar
+ *   descartar(), línea 678: SOL-06.01 «Descartar o cancelar la solicitud», POST /api/solicitudes/:id/cancelar
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > DetalleSolicitud >
+ *   AccionesBorrador («componente»).
  */
 function AccionesBorrador({
   solicitud,
@@ -527,6 +626,13 @@ function AccionesBorrador({
 
   // Al editar el monto la API devuelve la vista previa recalculada; se avisa al padre (`alEditar`)
   // y se arma la solicitud actualizada conservando soportes e instrucción, que esa respuesta no trae.
+  // Secuencia: [SOL-02.01] recorrido «Cambiar el monto del borrador» (PATCH /api/solicitudes/:id),
+  //   paso 1 de 25.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:597 (AccionesBorrador), donde está el botón o el formulario
+  //   Después: SOL-02.02 frontend/src/modules/solicitudes/api.ts:103 (editarSolicitud)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > DetalleSolicitud >
+  //   AccionesBorrador.
   function guardar(e: FormEvent) {
     e.preventDefault();
     const montoApi = normalizarMonto(monto);
@@ -549,12 +655,26 @@ function AccionesBorrador({
 
   // Desde el resumen, «Sí, enviar»: la pasa a RRHH. Si sale bien deja de ser borrador y este bloque
   // desaparece; si la API la rechaza (por ejemplo, falta un soporte) se vuelve a los botones con el error.
+  // Secuencia: [SOL-05.01] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+  //   1 de 69.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:597 (AccionesBorrador), donde está el botón o el formulario
+  //   Después: SOL-05.02 frontend/src/modules/solicitudes/api.ts:172 (enviarSolicitud)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > DetalleSolicitud >
+  //   AccionesBorrador.
   async function enviar() {
     await ejecutar(() => enviarSolicitud(solicitud.id), 'Solicitud enviada a RRHH');
     setPorConfirmar(null);
   }
 
   // Desde la confirmación, «Sí, descartar»: cancela el borrador.
+  // Secuencia: [SOL-06.01] recorrido «Descartar o cancelar la solicitud» (POST
+  //   /api/solicitudes/:id/cancelar), paso 1 de 40.
+  //   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+  //   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:597 (AccionesBorrador), donde está el botón o el formulario
+  //   Después: SOL-06.02 frontend/src/modules/solicitudes/api.ts:187 (cancelarSolicitud)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > DetalleSolicitud >
+  //   AccionesBorrador.
   async function descartar() {
     await ejecutar(() => cancelarSolicitud(solicitud.id), 'Borrador cancelado');
     setPorConfirmar(null);
@@ -562,6 +682,10 @@ function AccionesBorrador({
 
   // «Corregir» o «No»: cierra la confirmación sin llamar a la API y devuelve el foco al monto (para
   // corregirlo) o al botón de descartar. `flushSync` muestra el formulario ya, para poder enfocarlo.
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:597 (AccionesBorrador)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > DetalleSolicitud >
+  //   AccionesBorrador.
   function cerrarConfirmacion() {
     const accion = porConfirmar;
     flushSync(() => setPorConfirmar(null));
@@ -666,7 +790,20 @@ function AccionesBorrador({
   );
 }
 
-/** Decisión de RRHH sobre una solicitud EN_REVISION: aprobar eligiendo el canal de pago o rechazar con motivo. */
+/**
+ * Decisión de RRHH sobre una solicitud EN_REVISION: aprobar eligiendo el canal de pago o rechazar con motivo.
+ *
+ * Acciones: lo que hace y el recorrido que sigue
+ *   al abrir o actualizar: [SOL-07.01] «Aprobar o rechazar la solicitud», PATCH /api/solicitudes/:id/decision
+ *     Después: SOL-07.02 frontend/src/modules/solicitudes/api.ts:204 (decidirSolicitud)
+ *   [INICIO HU] Aquí empieza la historia Aprobar solicitud (HU 2 del primer Sprint, Gestión de
+ *     solicitudes). Sus tramos: SOL-07 Aprobar o rechazar la solicitud; SOL-08 Descargar un
+ *     soporte.
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > DetalleSolicitud > DecisionRrhh
+ *   («componente»).
+ */
 function DecisionRrhh({
   solicitud,
   ocupado,
@@ -744,6 +881,17 @@ function DecisionRrhh({
 // 3. Una vez en estado `PAGADA`, aparece el botón "Descargar constancia (PDF)" que llama a
 //    `descargarConstancia(solicitud.id)` -> SALTA A: `frontend/src/modules/solicitudes/api.ts`.
 // ============================================================================
+// Acciones: lo que hace y el recorrido que sigue
+//   al abrir o actualizar: [SOL-09.01] «Confirmar el pago», POST /api/solicitudes/:id/confirmacion-pago
+//     Después: SOL-09.02 frontend/src/modules/solicitudes/api.ts:225 (confirmarPago)
+//   al abrir o actualizar: [SOL-10.01] «Descargar la constancia del pago», GET /api/solicitudes/:id/constancia
+//     Después: SOL-10.02 frontend/src/modules/solicitudes/api.ts:321 (descargarConstancia)
+//   [INICIO HU] Aquí empieza la historia Pagar solicitud (HU 1 del segundo Sprint, Gestión de
+//     solicitudes). Sus tramos: SOL-09 Confirmar el pago; SOL-10 Descargar la constancia del pago.
+// Secuencia: lo dibuja
+//   Antes:   frontend/src/modules/solicitudes/paginas/DetalleSolicitud.tsx:97 (DetalleSolicitud)
+// Diagramas: árbol de React (18), App > RutaProtegida > Layout > DetalleSolicitud > InstruccionPago
+//   («componente»).
 function InstruccionPago({
   solicitud,
   usuario,

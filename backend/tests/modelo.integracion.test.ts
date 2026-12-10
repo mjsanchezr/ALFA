@@ -1,4 +1,5 @@
 // Suite de integración del esquema SQL: crea una base temporal, aplica las migraciones y prueba
+// Qué prueba: backend/scripts/migrar.ts.
 // restricciones (CHECK, UNIQUE, claves foráneas) con inserciones reales.
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';

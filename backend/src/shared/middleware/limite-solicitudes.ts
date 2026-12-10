@@ -1,8 +1,15 @@
 // Capa de seguridad compartida: limita los intentos por ventana de tiempo (anti fuerza bruta).
+// Diagramas: componentes (33), shared/middleware (src > shared); clases (21), cajas OpcionesLimite,
+//   Contador, «utility» limite-solicitudes.
 import type { Request, RequestHandler } from 'express';
 import { ErrorHttp } from '../http/errores';
 
-/** Configuración del límite: cuántas solicitudes, en qué ventana y cómo se agrupan. */
+/**
+ * Configuración del límite: cuántas solicitudes, en qué ventana y cómo se agrupan.
+ *
+ * Diagramas: clases (21), caja OpcionesLimite, fila «Datos de entrada y salida (DTO)», columna
+ *   «Común a todos los módulos».
+ */
 export interface OpcionesLimite {
   /** Solicitudes permitidas por clave dentro de la ventana. */
   maximo: number;
@@ -11,7 +18,12 @@ export interface OpcionesLimite {
   clave: (req: Request) => string | undefined;
 }
 
-/** Solicitudes contadas de una clave y el instante en que su ventana se reinicia. */
+/**
+ * Solicitudes contadas de una clave y el instante en que su ventana se reinicia.
+ *
+ * Diagramas: clases (21), caja Contador, fila «Datos de entrada y salida (DTO)», columna «Común a
+ *   todos los módulos».
+ */
 interface Contador {
   cuenta: number;
   reinicio: number;
@@ -24,6 +36,11 @@ const MAX_CLAVES = 10_000;
  * Límite de solicitudes de ventana fija, en memoria (una instancia de la API).
  * Al superarlo responde 429 DEMASIADAS_SOLICITUDES con la cabecera Retry-After.
  * Protege las rutas públicas de autenticación de la fuerza bruta y del envío masivo de correos.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/empresas/rutas/rutas-empresas.ts:139 (limites)
+ * Diagramas: clases (21), caja «utility» limite-solicitudes, fila «Controladores», columna «Común a
+ *   todos los módulos»; componentes (33), shared/middleware (src > shared).
  */
 export function limitarSolicitudes(
   { maximo, ventanaMs, clave }: OpcionesLimite,
@@ -67,10 +84,24 @@ export function limitarSolicitudes(
   };
 }
 
-/** IP del cliente (con `trust proxy`, la que informa el proxy de confianza). */
+/**
+ * IP del cliente (con `trust proxy`, la que informa el proxy de confianza).
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/empresas/rutas/rutas-empresas.ts:139 (limites)
+ * Diagramas: clases (21), caja «utility» limite-solicitudes, fila «Controladores», columna «Común a
+ *   todos los módulos»; componentes (33), shared/middleware (src > shared).
+ */
 export const porIp = (req: Request): string => `ip:${req.ip ?? 'desconocida'}`;
 
-/** Correo del cuerpo, normalizado. Si no viene, no se cuenta (la validación responderá 400). */
+/**
+ * Correo del cuerpo, normalizado. Si no viene, no se cuenta (la validación responderá 400).
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/empresas/rutas/rutas-empresas.ts:139 (limites)
+ * Diagramas: clases (21), caja «utility» limite-solicitudes, fila «Controladores», columna «Común a
+ *   todos los módulos»; componentes (33), shared/middleware (src > shared).
+ */
 export const porCorreo = (req: Request): string | undefined => {
   const email: unknown = (req.body as { email?: unknown } | undefined)?.email;
   return typeof email === 'string' ? `correo:${email.trim().toLowerCase()}` : undefined;

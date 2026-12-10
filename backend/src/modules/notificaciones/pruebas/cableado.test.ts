@@ -1,6 +1,9 @@
 /**
  * Suite de cableado de CU-04: comprueba que la aplicación registra el servicio real de
  * notificaciones (no el mock) y que la bandeja exige sesión.
+ *
+ * Qué prueba: backend/src/dependencias.ts, backend/src/modules/notificaciones/index.ts.
+ * Diagramas: componentes (33), notificaciones/pruebas (src > modules > notificaciones).
  */
 import request from 'supertest';
 import { crearDependencias } from '../../../dependencias';

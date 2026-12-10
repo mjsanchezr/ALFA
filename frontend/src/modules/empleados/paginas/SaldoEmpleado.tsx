@@ -1,6 +1,8 @@
 /**
  * Tarjetas de saldo de anticipo por tipo (RF-EML-03 y RF-EML-04). La usan `MiInformacion` (el
  * propio empleado) y `GestionEmpleados` (RRHH, al abrir un empleado). Consulta `GET /empleados/:id/saldos`.
+ *
+ * Diagramas: árbol de React (18), nodo SaldoEmpleado.
  */
 import { useEffect, useState } from 'react';
 import type { SaldoDisponible, TipoDeAnticipo } from '@alfa/shared';
@@ -22,13 +24,29 @@ interface Resultado {
   error?: string;
 }
 
-/** Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión. */
+/**
+ * Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empleados/paginas/SaldoEmpleado.tsx:51 (SaldoEmpleado)
+ */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
 /**
  * Saldo del empleado por tipo de anticipo (RF-EML-03, RF-EML-04): garantía, tope, pagado,
  * comprometido y disponible, con la fecha del cálculo. Lo usan el propio empleado y RRHH.
+ *
+ * Acciones: lo que hace y el recorrido que sigue
+ *   al abrir o actualizar: [EMP-05.01] «Ver el saldo disponible del empleado», GET /api/empleados/:id/saldos
+ *     Después: EMP-05.02 frontend/src/modules/empleados/api.ts:119 (obtenerSaldos)
+ *   al abrir o actualizar: [EMR-04.01] «Listar los tipos de anticipo de la empresa», GET /api/empresas/:id/tipos-anticipo
+ *     Después: EMR-04.02 frontend/src/modules/empresas/api.ts:103 (listarTipos)
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:80 (PanelSaldo)
+ *   Antes:   frontend/src/modules/empleados/paginas/MiInformacion.tsx:47 (MiInformacion)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empleados > GestionEmpleados >
+ *   PanelSaldo > SaldoEmpleado («componente»).
  */
 export function SaldoEmpleado({
   empleadoId,

@@ -1,6 +1,8 @@
 /**
  * Pantalla "Mi información" del rol EMPLEADO (CU-03): sus datos personales y laborales de solo
  * lectura y su saldo de anticipo. La muestra `Empleados.tsx` cuando el rol es EMPLEADO.
+ *
+ * Diagramas: árbol de React (18), nodo MiInformacion.
  */
 import { useEffect, useState } from 'react';
 import type { Empleado } from '@alfa/shared';
@@ -22,11 +24,26 @@ interface Resultado {
   error?: string;
 }
 
-/** Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión. */
+/**
+ * Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empleados/paginas/MiInformacion.tsx:47 (MiInformacion)
+ */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
-/** Lo que ve un empleado de CU-03: sus propios datos y su saldo (RF-EML-04). */
+/**
+ * Lo que ve un empleado de CU-03: sus propios datos y su saldo (RF-EML-04).
+ *
+ * Acciones: lo que hace y el recorrido que sigue
+ *   al abrir o actualizar: [EMP-04.01] «Ver los datos de un empleado», GET /api/empleados/:id
+ *     Después: EMP-04.02 frontend/src/modules/empleados/api.ts:69 (obtenerEmpleado)
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/empleados/paginas/Empleados.tsx:25 (Empleados)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empleados > MiInformacion
+ *   («componente»).
+ */
 export function MiInformacion({ empleadoId }: { empleadoId: string | null }) {
   // Se guarda el `empleadoId` junto al resultado para saber si la respuesta aún es la vigente;
   // así no hace falta un estado "cargando" aparte (se está cargando mientras no coincidan).

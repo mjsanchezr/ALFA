@@ -1,4 +1,7 @@
 // Pruebas unitarias del middleware de seguridad compartido: validación del JWT, control por rol,
+// Qué prueba: backend/src/config/env.ts, backend/src/shared/http/errores.ts,
+//   backend/src/shared/middleware/autenticacion.ts, backend/src/shared/mocks/datos-fijos.ts.
+// Diagramas: componentes (33), shared/pruebas (src > shared).
 // revocación de tokens, aislamiento por empresa (RN-13), manejo de errores y reglas de configuración.
 import express from 'express';
 import jwt from 'jsonwebtoken';

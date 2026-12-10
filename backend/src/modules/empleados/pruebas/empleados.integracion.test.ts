@@ -1,3 +1,10 @@
+/**
+ * Pruebas de la gestión de empleados contra PostgreSQL real: registrar, modificar, desactivar y
+ * consultar, con la validación de cada campo, el saldo inicial, la auditoría y la paginación.
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/modules/empresas/index.ts.
+ * Diagramas: componentes (33), empleados/pruebas (src > modules > empleados).
+ */
 import type { Pool } from 'pg';
 import request from 'supertest';
 import type { Empleado } from '@alfa/shared';

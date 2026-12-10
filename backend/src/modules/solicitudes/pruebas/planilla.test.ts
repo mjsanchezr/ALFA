@@ -1,6 +1,9 @@
 /**
  * Pruebas unitarias de la planilla en PDF (dominio/planilla.ts): que el PDF sea válido y que no
  * falle con datos atípicos.
+ *
+ * Qué prueba: backend/src/modules/solicitudes/dominio/planilla.ts.
+ * Diagramas: componentes (33), solicitudes/pruebas (src > modules > solicitudes).
  */
 
 import { PDFDocument } from 'pdf-lib';

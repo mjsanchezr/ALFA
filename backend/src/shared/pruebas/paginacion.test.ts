@@ -1,4 +1,6 @@
 // Pruebas de la paginación (RNF-04): valores por defecto, offset, tamaño máximo y forma de la respuesta.
+// Qué prueba: backend/src/shared/http/paginacion.ts.
+// Diagramas: componentes (33), shared/pruebas (src > shared).
 import { leerPaginacion, paginar, TAMANO_PAGINA_MAXIMO } from '../http/paginacion';
 
 describe('paginación (RNF-04)', () => {

@@ -1,4 +1,5 @@
 // Bloque de la bandeja de avisos con los comunicados que RRHH envió a toda la empresa. Lo muestra Notificaciones.tsx.
+// Diagramas: árbol de React (18), nodo ComunicadosRecibidos.
 import { useEffect, useState } from 'react';
 import type { ComunicadoRecibido } from '@alfa/shared';
 import { listarComunicadosRecibidos, marcarComunicadoLeido } from '../api';
@@ -7,6 +8,8 @@ import { formatoFechaHora } from '../formatoFechaHora';
 
 /** Solo se aceptan respuestas con la forma de una notificación de RRHH. */
 // Se descarta lo que no tenga la forma esperada para que un dato mal formado no rompa la pantalla.
+// Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+//   Antes:   frontend/src/modules/notificaciones/paginas/ComunicadosRecibidos.tsx:32 (ComunicadosRecibidos)
 const esComunicado = (c: unknown): c is ComunicadoRecibido =>
   typeof c === 'object' &&
   c !== null &&
@@ -16,6 +19,15 @@ const esComunicado = (c: unknown): c is ComunicadoRecibido =>
 /**
  * Historia «Consultar notificación» para el personal: las notificaciones que RRHH envió a toda
  * la empresa, separadas de los avisos de las solicitudes. Si no hay, no ocupa espacio.
+ *
+ * Acciones: lo que hace y el recorrido que sigue
+ *   al abrir o actualizar: [NOT-03.01] «Listar las notificaciones recibidas», GET /api/comunicados/recibidos
+ *     Después: NOT-03.02 frontend/src/modules/notificaciones/api.ts:127 (listarComunicadosRecibidos)
+ *   marcarLeido(), línea 62: NOT-04.01 «Marcar la notificación como leída», PATCH /api/comunicados/:id/leido
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/notificaciones/paginas/Notificaciones.tsx:76 (Notificaciones)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Notificaciones >
+ *   ComunicadosRecibidos («componente»).
  */
 export function ComunicadosRecibidos() {
   const [comunicados, setComunicados] = useState<ComunicadoRecibido[]>([]);
@@ -40,6 +52,13 @@ export function ComunicadosRecibidos() {
   }, [recarga, latido]);
 
   // Se marca como leído en pantalla al instante (sin esperar a la API) y luego se vuelve a cargar la lista real.
+  // Secuencia: [NOT-04.01] recorrido «Marcar la notificación como leída» (PATCH
+  //   /api/comunicados/:id/leido), paso 1 de 10.
+  //   Historia Consultar notificación (Gestión de notificaciones, primer Sprint).
+  //   Antes:   frontend/src/modules/notificaciones/paginas/ComunicadosRecibidos.tsx:32 (ComunicadosRecibidos), donde está el botón o el formulario
+  //   Después: NOT-04.02 frontend/src/modules/notificaciones/api.ts:141 (marcarComunicadoLeido)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Notificaciones >
+  //   ComunicadosRecibidos.
   async function marcarLeido(id: string) {
     setComunicados((lista) => lista.map((c) => (c.id === id ? { ...c, leido: true } : c)));
     try {

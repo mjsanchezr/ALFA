@@ -3,6 +3,10 @@
  * Capa de servicios con sus consultas SQL. Se suscribe al bus de eventos; por cada evento
  * decide a quién avisar (reglas de la empresa), redacta el texto y crea el aviso de bandeja y
  * el correo en cola. El envío del correo lo hace después el worker (`procesador-correos.ts`).
+ *
+ * Diagramas: componentes (33), notificaciones/servicios (src > modules > notificaciones) y Worker
+ *   de correos (32); clases (21), cajas «type» DependenciasDeAvisos, «utility»
+ *   servicio-notificaciones-pg, Receptor, «control» ServicioNotificacionesPg.
  */
 import {
   CANALES_NOTIFICACION,
@@ -23,16 +27,47 @@ import type { ServicioNotificaciones } from '../contrato';
 import type { EncoladorCorreos } from './encolador-correos';
 import { construirMensaje } from '../dominio/mensajes';
 
-/** Lo que CU-04 necesita de los demás módulos, siempre por sus contratos. */
+/**
+ * Lo que CU-04 necesita de los demás módulos, siempre por sus contratos.
+ *
+ * Diagramas: clases (21), caja «type» DependenciasDeAvisos, fila «Alias de tipo», columna
+ *   «Notificaciones (CU-04)».
+ */
 type DependenciasDeAvisos = Pick<Dependencias, 'empresas' | 'solicitudes' | 'empleados'>;
 
-/** Un fallo al avisar nunca debe afectar la operación de CU-01 (RNF-10): solo se registra. */
+/**
+ * Un fallo al avisar nunca debe afectar la operación de CU-01 (RNF-10): solo se registra.
+ *
+ * Secuencia: [SOL-05.59] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+ *   59 de 69.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-05.58 backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:166 (procesar)
+ *   Después: SOL-05.60 backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:71 (conDegradacion)
+ *   También es [SOL-06.24] «Descartar o cancelar la solicitud»; [SOL-07.36] «Aprobar o rechazar la
+ *     solicitud»; [SOL-09.25] «Confirmar el pago».
+ * Diagramas: clases (21), caja «utility» servicio-notificaciones-pg, fila «Funciones de apoyo»,
+ *   columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src > modules >
+ *   notificaciones) y Worker de correos (32).
+ */
 function registrar(mensaje: string, err?: unknown): void {
   if (process.env.NODE_ENV === 'test') return;
   console.error(`[notificaciones] ${mensaje}`, err ?? '');
 }
 
-/** Intenta una consulta a otro módulo; si falla, el aviso sale sin ese dato. */
+/**
+ * Intenta una consulta a otro módulo; si falla, el aviso sale sin ese dato.
+ *
+ * Secuencia: [SOL-05.60] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+ *   60 de 69.
+ *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+ *   Antes:   SOL-05.59 backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:52 (registrar)
+ *   Después: SOL-05.61 backend/src/modules/solicitudes/servicios/servicio-solicitudes-pg.ts:78 (obtenerSolicitud)
+ *   También es [SOL-06.25] «Descartar o cancelar la solicitud»; [SOL-07.37] «Aprobar o rechazar la
+ *     solicitud»; [SOL-09.26] «Confirmar el pago».
+ * Diagramas: clases (21), caja «utility» servicio-notificaciones-pg, fila «Funciones de apoyo»,
+ *   columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src > modules >
+ *   notificaciones) y Worker de correos (32).
+ */
 async function conDegradacion<T>(descripcion: string, consulta: () => Promise<T | null>) {
   try {
     return await consulta();
@@ -45,7 +80,12 @@ async function conDegradacion<T>(descripcion: string, consulta: () => Promise<T 
 /** La bandeja se crea antes que el correo. */
 const ORDEN_CANALES: readonly CanalNotificacion[] = ['APP', 'CORREO'];
 
-/** Un usuario que recibe el aviso, con los canales que le tocan y el texto que le corresponde. */
+/**
+ * Un usuario que recibe el aviso, con los canales que le tocan y el texto que le corresponde.
+ *
+ * Diagramas: clases (21), caja Receptor, fila «Datos de entrada y salida (DTO)», columna
+ *   «Notificaciones (CU-04)».
+ */
 interface Receptor {
   usuario: Usuario;
   /** Rol (o "empleado solicitante") con el que se redacta el texto. */
@@ -57,15 +97,42 @@ interface Receptor {
  * CU-04 sobre PostgreSQL (UC-04.1): cuando CU-01 publica un evento, crea el aviso en
  * la bandeja de cada destinatario y encola su correo. No bloquea ni hace fallar a quien
  * originó el evento (RNF-10).
+ *
+ * Diagramas: clases (21), caja «control» ServicioNotificacionesPg, fila «Implementaciones de los
+ *   contratos», columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src >
+ *   modules > notificaciones) y Worker de correos (32).
  */
 export class ServicioNotificacionesPg implements ServicioNotificaciones {
+  /**
+   * Recibe el pool de PostgreSQL, una función que entrega los servicios de empresas, solicitudes y
+   * empleados y, de forma opcional, el encolador de correos.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   backend/src/dependencias.ts:47 (crearDependencias)
+   * Diagramas: clases (21), caja «control» ServicioNotificacionesPg, fila «Implementaciones de los
+   *   contratos», columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src
+   *   > modules > notificaciones) y Worker de correos (32).
+   */
   constructor(
     private readonly db: Pool,
     private readonly deps: () => DependenciasDeAvisos,
     private readonly encolador?: EncoladorCorreos,
   ) {}
 
-  /** Suscribe un manejador por cada evento de dominio; un error al procesar se registra y no se propaga. */
+  /**
+   * Suscribe un manejador por cada evento de dominio; un error al procesar se registra y no se propaga.
+   *
+   * Secuencia: [SOL-05.57] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   57 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-05.56 backend/src/shared/eventos/bus.ts:68 (publicar)
+   *   Después: SOL-05.58 backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:166 (procesar)
+   *   También es [SOL-06.21] «Descartar o cancelar la solicitud»; [SOL-07.33] «Aprobar o rechazar
+   *     la solicitud»; [SOL-09.22] «Confirmar el pago».
+   * Diagramas: clases (21), caja «control» ServicioNotificacionesPg, fila «Implementaciones de los
+   *   contratos», columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src
+   *   > modules > notificaciones) y Worker de correos (32).
+   */
   registrarSuscriptores(bus: BusDeEventos): void {
     for (const tipo of EVENTOS_DOMINIO) {
       bus.suscribir(tipo, async (evento) => {
@@ -81,7 +148,21 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
     }
   }
 
-  /** Atiende un evento: carga empresa, solicitud y empleado, resuelve destinatarios y les crea los avisos. */
+  /**
+   * Atiende un evento: carga empresa, solicitud y empleado, resuelve destinatarios y les crea los avisos.
+   *
+   * Secuencia: [SOL-05.58] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   58 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint). Diagrama de secuencia 05,
+   *     mensaje 46.
+   *   Antes:   SOL-05.57 backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:136 (registrarSuscriptores)
+   *   Después: SOL-05.59 backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:52 (registrar)
+   *   También es [SOL-06.22] «Descartar o cancelar la solicitud»; [SOL-07.34] «Aprobar o rechazar
+   *     la solicitud»; [SOL-09.23] «Confirmar el pago».
+   * Diagramas: clases (21), caja «control» ServicioNotificacionesPg, fila «Implementaciones de los
+   *   contratos», columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src
+   *   > modules > notificaciones) y Worker de correos (32).
+   */
   private async procesar(e: EventoSolicitud): Promise<void> {
     const { empresas, solicitudes, empleados } = this.deps();
 
@@ -104,7 +185,20 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
     }
   }
 
-  /** Reglas de la empresa → usuarios activos, cada uno con sus canales sin repetir. */
+  /**
+   * Reglas de la empresa → usuarios activos, cada uno con sus canales sin repetir.
+   *
+   * Secuencia: [SOL-05.62] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   62 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-05.61 backend/src/modules/solicitudes/servicios/servicio-solicitudes-pg.ts:78 (obtenerSolicitud)
+   *   Después: SOL-05.63 backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:266 (avisar)
+   *   También es [SOL-06.28] «Descartar o cancelar la solicitud»; [SOL-07.39] «Aprobar o rechazar
+   *     la solicitud»; [SOL-09.29] «Confirmar el pago».
+   * Diagramas: clases (21), caja «control» ServicioNotificacionesPg, fila «Implementaciones de los
+   *   contratos», columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src
+   *   > modules > notificaciones) y Worker de correos (32).
+   */
   private async resolverReceptores(e: EventoSolicitud, empresa: Empresa): Promise<Receptor[]> {
     const { empresas } = this.deps();
     const reglas = await empresas.listarReglas(e.empresaId, e.evento);
@@ -155,7 +249,20 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
     return [...receptores.values()];
   }
 
-  /** Crea los avisos de un usuario. Lo que falle aquí no afecta a los demás destinatarios. */
+  /**
+   * Crea los avisos de un usuario. Lo que falle aquí no afecta a los demás destinatarios.
+   *
+   * Secuencia: [SOL-05.63] recorrido «Enviar la solicitud» (POST /api/solicitudes/:id/enviar), paso
+   *   63 de 69.
+   *   Historia Crear solicitud (Gestión de solicitudes, primer Sprint).
+   *   Antes:   SOL-05.62 backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:202 (resolverReceptores)
+   *   Después: SOL-05.64 backend/src/modules/empleados/servicios/servicio-empleados-pg.ts:135 (recalcularSaldo)
+   *   También es [SOL-06.29] «Descartar o cancelar la solicitud»; [SOL-07.40] «Aprobar o rechazar
+   *     la solicitud»; [SOL-09.30] «Confirmar el pago».
+   * Diagramas: clases (21), caja «control» ServicioNotificacionesPg, fila «Implementaciones de los
+   *   contratos», columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src
+   *   > modules > notificaciones) y Worker de correos (32).
+   */
   private async avisar(
     e: EventoSolicitud,
     empresa: Empresa,
@@ -192,6 +299,12 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
   /**
    * Inserta el aviso salvo que ya exista uno igual (idempotencia: publicar dos veces el
    * mismo evento no duplica). Devuelve el id, o null si ya existía.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:266 (avisar)
+   * Diagramas: clases (21), caja «control» ServicioNotificacionesPg, fila «Implementaciones de los
+   *   contratos», columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src
+   *   > modules > notificaciones) y Worker de correos (32).
    */
   private async insertar(
     e: EventoSolicitud,
@@ -223,6 +336,14 @@ export class ServicioNotificacionesPg implements ServicioNotificaciones {
   /**
    * Deja el correo en la cola. Si no se puede, la fila queda FALLIDA (no PENDIENTE para
    * siempre) y el aviso de la bandeja sigue visible. Sin encolador configurado queda PENDIENTE.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:266 (avisar)
+   *   Después: backend/src/modules/notificaciones/servicios/encolador-correos.ts:164 (encolar)
+   *   Después: backend/src/modules/notificaciones/servicios/servicio-notificaciones-pg.ts:52 (registrar)
+   * Diagramas: clases (21), caja «control» ServicioNotificacionesPg, fila «Implementaciones de los
+   *   contratos», columna «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src
+   *   > modules > notificaciones) y Worker de correos (32).
    */
   private async encolar(
     notificacionId: string,

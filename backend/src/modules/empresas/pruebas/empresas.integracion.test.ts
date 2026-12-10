@@ -1,4 +1,6 @@
 // Pruebas de integración (PostgreSQL temporal) de la gestión de empresas por el administrador de
+// Qué prueba: shared/src/index.ts.
+// Diagramas: componentes (33), empresas/pruebas (src > modules > empresas).
 // la plataforma: registro con configuración inicial, modificación, desactivación y tipos de anticipo.
 import request from 'supertest';
 import { DESTINATARIOS_POR_DEFECTO, EVENTOS_DOMINIO } from '@alfa/shared';

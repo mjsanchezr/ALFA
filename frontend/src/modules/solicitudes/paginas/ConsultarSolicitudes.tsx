@@ -1,3 +1,9 @@
+/**
+ * Pantalla «Consultar solicitudes»: la lista de la empresa con totales por estado y por tipo,
+ * filtros, tiempos de respuesta y exportación a Excel. Para RRHH, Tesorería y Finanzas.
+ *
+ * Diagramas: árbol de React (18), nodo ConsultarSolicitudes (segundo Sprint).
+ */
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ESTADOS_SOLICITUD,
@@ -27,21 +33,45 @@ import '../../empresas/empresas.css';
 import '../consultas.css';
 import '../solicitudes.css';
 
+/**
+ * Roles que pueden usar esta consulta: RRHH, Tesorería y Finanzas.
+ */
 const ROLES_CONSULTA = ['ADMIN_RRHH', 'TESORERIA', 'FINANZAS'] as const;
+/**
+ * Cantidad de solicitudes que se piden por página en la lista: 20.
+ */
 const TAMANO_PAGINA = 20;
 
+/**
+ * Nombre visible de cada tipo de anticipo en la tabla de totales por tipo.
+ */
 const ETIQUETA_TIPO: Record<CodigoTipoAnticipo, string> = {
   PRESTACIONES: 'Prestaciones sociales',
   JORNADA_EXTENDIDA: 'Reembolso por jornada extendida',
   VIATICOS: 'Viáticos',
 };
 
+/**
+ * Filtros de la consulta (estado, tipo, empleado y fechas), sin los datos de paginación.
+ */
 type Filtros = Omit<FiltrosSolicitudes, 'pagina' | 'tamanoPagina'>;
 
+/**
+ * Devuelve el mensaje de error de la API o, si el error es de otro origen, uno genérico.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:113 (ConsultarSolicitudes)
+ *   Antes:   frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:228 (exportar)
+ */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo consultar las solicitudes';
 
-/** Quita los filtros vacíos para no enviarlos a la API. */
+/**
+ * Quita los filtros vacíos para no enviarlos a la API.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:188 (consultar)
+ */
 const limpiar = (f: Filtros): Filtros =>
   Object.fromEntries(Object.entries(f).filter(([, v]) => v)) as Filtros;
 
@@ -61,6 +91,25 @@ const limpiar = (f: Filtros): Filtros =>
 // 2. Al pulsar "Exportar a Excel (CSV)", la función `exportar()` llama a `exportarSolicitudes(filtros)`
 //    -> SALTA A: `frontend/src/modules/solicitudes/api.ts`.
 // ============================================================================
+// Pantalla: «Consultar solicitudes» / «Tiempos de respuesta». En producción: /consultas (declarada
+//   en frontend/src/App.tsx:102).
+//   Menú: «Consultar solicitudes» (RRHH, Finanzas).
+//   Historias que se ven aquí: Consultar solicitudes, Consultar empleado, Consultar empresa.
+// Acciones: lo que hace y el recorrido que sigue
+//   al abrir o actualizar: [SOL-11.01] «Listar las solicitudes», GET /api/solicitudes
+//     Después: SOL-11.02 frontend/src/modules/solicitudes/api.ts:53 (listarSolicitudes)
+//   al abrir o actualizar: [SOL-13.01] «Ver los totales con filtros», GET /api/solicitudes/totales
+//     Después: SOL-13.02 frontend/src/modules/solicitudes/api.ts:352 (obtenerTotales)
+//   al abrir o actualizar: [EMP-03.01] «Listar los empleados», GET /api/empleados
+//     Después: EMP-03.02 frontend/src/modules/empleados/api.ts:48 (listarEmpleados)
+//   al abrir o actualizar: [EMR-04.01] «Listar los tipos de anticipo de la empresa», GET /api/empresas/:id/tipos-anticipo
+//     Después: EMR-04.02 frontend/src/modules/empresas/api.ts:103 (listarTipos)
+//   exportar(), línea 228: SOL-14.01 «Exportar la consulta a Excel», GET /api/solicitudes/exportar
+//   [INICIO HU] Aquí empieza la historia Consultar solicitudes (HU 2 del segundo Sprint, Gestión de
+//     solicitudes). Sus tramos: SOL-11 Listar las solicitudes; SOL-12 Ver el detalle de la
+//     solicitud; SOL-13 Ver los totales con filtros; SOL-14 Exportar la consulta a Excel.
+// Diagramas: árbol de React (18), App > RutaProtegida > Layout > ConsultarSolicitudes (componente
+//   del segundo Sprint: el árbol publicado es anterior).
 export function ConsultarSolicitudes() {
   const usuario = useSesion();
   const puede = !!usuario && (ROLES_CONSULTA as readonly string[]).includes(usuario.rol);
@@ -128,22 +177,54 @@ export function ConsultarSolicitudes() {
     );
   }
 
+  /**
+   * Aplica los filtros escritos en el formulario, sin los vacíos, y vuelve a la primera página.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:113 (ConsultarSolicitudes)
+   *   Después: frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:75 (limpiar)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > ConsultarSolicitudes.
+   */
   function consultar(e: FormEvent) {
     e.preventDefault();
     setPagina(1);
     setFiltros(limpiar(borrador));
   }
 
+  /**
+   * Borra todos los filtros y vuelve a la primera página.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:113 (ConsultarSolicitudes)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > ConsultarSolicitudes.
+   */
   function limpiarFiltros() {
     setBorrador({});
     setPagina(1);
     setFiltros({});
   }
 
+  /**
+   * Guarda en el borrador de filtros el valor de un campo del formulario; un valor vacío quita ese
+   * filtro.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:113 (ConsultarSolicitudes)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > ConsultarSolicitudes.
+   */
   const cambiar = (campo: keyof Filtros, valor: string) =>
     setBorrador((b) => ({ ...b, [campo]: valor || undefined }));
 
-  /** La lista filtrada completa, como CSV para Excel (queda en la auditoría). */
+  /**
+   * La lista filtrada completa, como CSV para Excel (queda en la auditoría).
+   *
+   * Secuencia: [SOL-14.01] recorrido «Exportar la consulta a Excel» (GET
+   *   /api/solicitudes/exportar), paso 1 de 26.
+   *   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+   *   Antes:   frontend/src/modules/solicitudes/paginas/ConsultarSolicitudes.tsx:113 (ConsultarSolicitudes), donde está el botón o el formulario
+   *   Después: SOL-14.02 frontend/src/modules/solicitudes/api.ts:306 (exportarSolicitudes)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > ConsultarSolicitudes.
+   */
   async function exportar() {
     setExportando(true);
     setError(null);
