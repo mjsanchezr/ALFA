@@ -31,6 +31,8 @@ export function Layout() {
   const navegar = useNavigate();
   const { pathname } = useLocation();
 
+  // [FLUJO BÁSICO - MENÚ LATERAL] Toma las opciones del rol desde `MENU_POR_ROL` en `shared/componentes/navegacion.ts`.
+  // Al hacer clic en cualquier `<Link to={item.ruta}>` de abajo -> React Router cambia la ruta en `App.tsx` y dibuja la pantalla en `<Outlet />`.
   // Cada rol ve solo sus opciones (navegacion.ts); sin sesión no hay menú.
   const items = usuario ? MENU_POR_ROL[usuario.rol] : [];
 

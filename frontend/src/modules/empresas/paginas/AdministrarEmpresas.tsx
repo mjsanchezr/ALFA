@@ -63,6 +63,15 @@ function PanelBaja({
 }
 
 /** Registro, consulta y desactivación de empresas (UC-02.1). Solo el administrador de la plataforma. */
+// ============================================================================
+// [HU 7 Y HU 8 SPRINT 2: MODIFICAR Y ELIMINAR EMPRESA - INTERFAZ FRONTEND]
+// Ruta `/empresas` (Rol: `ADMIN_PLATAFORMA`, llega desde `Empresas.tsx` tras el Login en `Ingresar.tsx`):
+// - [HU 7: Modificar empresa] Pulsar "Ver y modificar" en una fila fija `setSeleccionada(e)` y abre `<DetalleEmpresa />`
+//   -> SALTA A: `frontend/src/modules/empresas/paginas/DetalleEmpresa.tsx` (y `TiposDeAnticipo.tsx`).
+// - [HU 8: Eliminar empresa] Pulsar "Desactivar" en una fila fija `setPorDarDeBaja(e)` y abre `<PanelBaja />` (arriba),
+//   donde se exige escribir el nombre exacto de la empresa; al confirmar llama a `desactivar(porDarDeBaja)` abajo
+//   -> SALTA A: `frontend/src/modules/empresas/api.ts` (`desactivarEmpresa`).
+// ============================================================================
 export function AdministrarEmpresas() {
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -130,6 +139,8 @@ export function AdministrarEmpresas() {
   }
 
   // Se cierra el panel antes de llamar a la API. Si la ficha abierta es de esta empresa, se cierra.
+  // [HU 8 SPRINT 2: ELIMINAR EMPRESA - PASO 1 FRONTEND]
+  // Tras escribir el nombre exacto de la empresa y confirmar en `PanelBaja` -> SALTA A: `frontend/src/modules/empresas/api.ts` -> `desactivarEmpresa`
   async function desactivar(empresa: Empresa) {
     setPorDarDeBaja(null);
     try {

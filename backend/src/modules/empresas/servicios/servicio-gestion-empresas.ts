@@ -202,6 +202,12 @@ export class ServicioGestionEmpresas {
   }
 
   /** Actualiza nombre, perfil o moneda. Los campos ausentes no cambian; se audita el antes y el después. */
+  // [HU 7 SPRINT 2: MODIFICAR EMPRESA - PASO 4 SERVICIO, TRANSACCIÓN SQL Y AUDITORÍA]
+  // Viene de `PUT /api/empresas/:id` en `rutas/rutas-empresas.ts`.
+  // 1. En `enTransaccion`, lee el estado `antes` (`this.obtener(id, c)`).
+  // 2. Ejecuta `UPDATE empresa SET nombre..., perfil..., moneda...` en PostgreSQL.
+  // 3. Audita `EMPRESA_MODIFICADA` con `{ antes, despues }` en `registro_auditoria` (`datos/auditoria.ts`).
+  // 4. REGRESA la empresa actualizada -> `DetalleEmpresa.tsx` y `AdministrarEmpresas.tsx`.
   async modificar(
     id: string,
     cambios: EmpresaCambios,
@@ -232,6 +238,12 @@ export class ServicioGestionEmpresas {
   }
 
   /** Eliminar = desactivar (RN-14): se conserva todo su historial y auditoría. */
+  // [HU 8 SPRINT 2: ELIMINAR EMPRESA - PASO 4 SERVICIO, BAJA LÓGICA SQL Y REVOCACIÓN]
+  // Viene de `DELETE /api/empresas/:id` en `rutas/rutas-empresas.ts`.
+  // 1. En `enTransaccion`, ejecuta baja lógica `UPDATE empresa SET activa = FALSE WHERE id = $1` (conserva historial, RN-14).
+  // 2. Audita `EMPRESA_DESACTIVADA` en `registro_auditoria`.
+  // 3. Como `usuarioHabilitado` (en `app.ts` + `servicio-autenticacion.ts`) verifica `e.activa`, ningún usuario de esa empresa puede seguir usando su token ni volver a entrar.
+  // 4. REGRESA 204 -> `AdministrarEmpresas.tsx` refresca la tabla mostrando estado "Inactiva".
   async desactivar(id: string, actor: UsuarioAutenticado): Promise<void> {
     await enTransaccion(this.ctx.db, async (c) => {
       const empresa = await this.obtener(id, c);
@@ -264,6 +276,9 @@ export class ServicioGestionEmpresas {
    * - JORNADA_EXTENDIDA activo exige un tope en monto (RN-11).
    * - Los tipos que no vienen en la lista quedan inactivos.
    */
+  // [HU 7 SPRINT 2: MODIFICAR EMPRESA (TIPOS) - PASO 4B SERVICIO Y SQL]
+  // Viene de `PUT /api/empresas/:id/tipos-anticipo` en `rutas/rutas-empresas.ts`.
+  // Valida que Prestaciones (Art. 144 LOTTT, 75%) siga activo, hace upsert en `tipo_anticipo` y audita `CAMBIO_CONFIG`.
   async configurarTipos(
     empresaId: string,
     config: TipoConfig[],

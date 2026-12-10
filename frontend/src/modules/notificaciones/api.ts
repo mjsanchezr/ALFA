@@ -54,18 +54,26 @@ export interface DatosComunicado {
 }
 
 /** GET /comunicados: los que envió RRHH, con cuántas personas los recibieron y leyeron. */
+// [CONSULTAR NOTIFICACIÓN (ARRASTRE) - PASO 2 CLIENTE API] -> SALTA A: `backend/src/modules/notificaciones/rutas/rutas-comunicados.ts` (`r.get('/', ...)`)
 export const listarComunicadosEnviados = (pagina = 1) =>
   api<Paginado<ComunicadoEnviado>>(`/comunicados?pagina=${pagina}&tamanoPagina=20`);
 
 /** POST /comunicados: lo recibe todo el personal de la empresa. */
+// [CREAR NOTIFICACIÓN (ARRASTRE) - PASO 2 CLIENTE API] -> SALTA A: `backend/src/modules/notificaciones/rutas/rutas-comunicados.ts` (`r.post('/', ...)`)
 export const crearComunicado = (datos: DatosComunicado) =>
   api<ComunicadoEnviado>('/comunicados', { method: 'POST', body: JSON.stringify(datos) });
 
 /** PUT /comunicados/:id: corrige título o mensaje; el personal ve la versión nueva. */
+// [HU 3 SPRINT 2: MODIFICAR NOTIFICACIÓN - PASO 2 CLIENTE API] Viene de `NotificacionesRrhh.tsx` (`modificar`).
+// Envía PUT /api/comunicados/:id con JWT -> SALTA A: `backend/src/app.ts` (`autenticar`)
+// -> `backend/src/modules/notificaciones/rutas/rutas-comunicados.ts` (`r.put('/:id', ...)`).
 export const modificarComunicado = (id: string, cambios: Partial<DatosComunicado>) =>
   api<ComunicadoEnviado>(`/comunicados/${id}`, { method: 'PUT', body: JSON.stringify(cambios) });
 
 /** DELETE /comunicados/:id: deja de verse en la bandeja del personal. */
+// [HU 4 SPRINT 2: ELIMINAR NOTIFICACIÓN - PASO 2 CLIENTE API] Viene de `NotificacionesRrhh.tsx` (`eliminar`).
+// Envía DELETE /api/comunicados/:id con JWT -> SALTA A: `backend/src/app.ts` (`autenticar`)
+// -> `backend/src/modules/notificaciones/rutas/rutas-comunicados.ts` (`r.delete('/:id', ...)`).
 export const eliminarComunicado = (id: string) =>
   api<void>(`/comunicados/${id}`, { method: 'DELETE' });
 

@@ -53,6 +53,11 @@ const VISTAS: Partial<Record<Rol, { titulo: string; pestanas: Pestana[] }>> = {
 };
 
 /** Pantalla principal de CU-01: historial del empleado o bandeja de cada área. */
+// [FLUJO BÁSICO - LLEGADA POST-LOGIN PARA EMPLEADO, ADMIN_RRHH Y TESORERÍA]
+// Ruta `/solicitudes` (viene desde `App.tsx` + `navegacion.ts` tras el Login en `Ingresar.tsx`).
+// - Al montar, llama a `listarSolicitudes` -> SALTA A: `frontend/src/modules/solicitudes/api.ts` (GET /api/solicitudes).
+// - Para [HU 1 Sprint 2: Pagar solicitud]: `TESORERIA` llega aquí en la pestaña "Pago instruido",
+//   hace clic en una solicitud de `<ListaSolicitudes />` y SALTA A: `/solicitudes/:id` -> `DetalleSolicitud.tsx`.
 export function Solicitudes() {
   const usuario = useSesion();
   // Configuración de la pantalla según el rol; un rol sin vista (p. ej. administrador de plataforma) no ve solicitudes.

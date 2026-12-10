@@ -53,6 +53,14 @@ export class ServicioAutenticacion {
    * Verifica correo y clave y emite el JWT. Ante cualquier fallo responde lo mismo
    * (401 sin decir si el correo existe) y tarda lo mismo, porque siempre compara con bcrypt.
    */
+  // [FLUJO BÁSICO - LOGIN PASO FINAL EN BACKEND]
+  // Viene desde `POST /api/auth/login` en `backend/src/modules/empresas/rutas/rutas-empresas.ts`.
+  // 1. `buscarPorEmail` consulta en PostgreSQL (`usuario` LEFT JOIN `empresa`).
+  // 2. `verificarClave` valida el hash con bcrypt (`dominio/claves.ts`).
+  // 3. `firmarToken` genera el JWT con `{ id, rol, empresaId, empleadoId }` (`shared/middleware/autenticacion.ts`).
+  // 4. `registrarAuditoria` inserta la acción `LOGIN` en `registro_auditoria` (`datos/auditoria.ts`).
+  // 5. REGRESA `{ token, expiraEn, usuario }` -> `frontend/src/modules/empresas/api.ts` (lo guarda en sessionStorage)
+  //    -> `Ingresar.tsx` redirige a `/` -> `App.tsx` abre la interfaz inicial del rol.
   async iniciarSesion(email: string, clave: string): Promise<Sesion> {
     const fila = await this.buscarPorEmail(email);
     const claveCorrecta = await verificarClave(clave, fila?.hash_clave ?? null);

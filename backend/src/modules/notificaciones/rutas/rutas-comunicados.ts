@@ -33,15 +33,18 @@ export function crearRutasComunicados(ctx: ContextoComunicados): Router {
   // Solo ADMIN_RRHH crea, lista las enviadas, modifica y elimina; el resto de rutas las usa todo el personal.
   const rrhh = requerirRol('ADMIN_RRHH');
 
+  // [CONSULTAR NOTIFICACIÓN (ARRASTRE) - PASO 3 RUTA BACKEND] -> SALTA A: `servicios/servicio-comunicados.ts` -> `servicio.listarEnviadas(...)`
   r.get('/', rrhh, async (req, res) => {
     res.json(await servicio.listarEnviadas(req.usuario!, leerPaginacion(req.query)));
   });
 
+  // [CREAR NOTIFICACIÓN (ARRASTRE) - PASO 3 RUTA BACKEND] -> SALTA A: `servicios/servicio-comunicados.ts` -> `servicio.crear(...)`
   r.post('/', rrhh, async (req, res) => {
     res.status(201).json(await servicio.crear(req.usuario!, esquemaNuevo.parse(req.body)));
   });
 
   // Antes de /:id para que «recibidos» no se tome como un id.
+  // [CONSULTAR NOTIFICACIÓN (PERSONAL) - PASO 3 RUTA BACKEND] -> SALTA A: `servicios/servicio-comunicados.ts` -> `servicio.listarRecibidas(...)`
   r.get('/recibidos', async (req, res) => {
     res.json(await servicio.listarRecibidas(req.usuario!, leerPaginacion(req.query)));
   });
@@ -50,11 +53,15 @@ export function crearRutasComunicados(ctx: ContextoComunicados): Router {
     res.json(await servicio.marcarLeido(req.usuario!, idDeRuta(req)));
   });
 
+  // [HU 3 SPRINT 2: MODIFICAR NOTIFICACIÓN - PASO 3 RUTA BACKEND] Viene de `modificarComunicado` (`notificaciones/api.ts`).
+  // Exige rol `ADMIN_RRHH`, valida UUID y body con Zod (`esquemaCambios`) -> SALTA A: `servicios/servicio-comunicados.ts` -> `servicio.modificar(...)`.
   r.put('/:id', rrhh, async (req, res) => {
     const id = idDeRuta(req);
     res.json(await servicio.modificar(req.usuario!, id, esquemaCambios.parse(req.body)));
   });
 
+  // [HU 4 SPRINT 2: ELIMINAR NOTIFICACIÓN - PASO 3 RUTA BACKEND] Viene de `eliminarComunicado` (`notificaciones/api.ts`).
+  // Exige rol `ADMIN_RRHH` y valida UUID -> SALTA A: `servicios/servicio-comunicados.ts` -> `servicio.eliminar(...)`.
   r.delete('/:id', rrhh, async (req, res) => {
     await servicio.eliminar(req.usuario!, idDeRuta(req));
     res.status(204).end();

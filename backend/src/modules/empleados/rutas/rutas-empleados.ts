@@ -48,12 +48,17 @@ export function crearRutasEmpleados(ctx: ContextoEmpleados): Router {
     res.json(await gestion.obtener(req.usuario!, idDeRuta(req)));
   });
   // Modifica datos del empleado (la cédula no se puede cambiar).
+  // [HU 5 SPRINT 2: MODIFICAR EMPLEADO - PASO 3 RUTA BACKEND] Viene de `modificarEmpleado` (`empleados/api.ts`).
+  // Exige rol `ADMIN_RRHH`, valida UUID y body con Zod (`esquemaEmpleadoCambios` en `dominio/esquemas.ts`)
+  // -> SALTA A: `servicios/servicio-gestion-empleados.ts` -> `gestion.modificar(...)`.
   r.put('/:id', rrhh, async (req, res) => {
     const id = idDeRuta(req);
     const cambios = esquemaEmpleadoCambios.parse(req.body);
     res.json(await gestion.modificar(req.usuario!, id, cambios));
   });
   // "Eliminar" desactiva al empleado; no borra datos (RN-14).
+  // [HU 6 SPRINT 2: ELIMINAR EMPLEADO - PASO 3 RUTA BACKEND] Viene de `desactivarEmpleado` (`empleados/api.ts`).
+  // Exige rol `ADMIN_RRHH` y valida UUID -> SALTA A: `servicios/servicio-gestion-empleados.ts` -> `gestion.desactivar(...)`.
   r.delete('/:id', rrhh, async (req, res) => {
     await gestion.desactivar(req.usuario!, idDeRuta(req));
     res.status(204).end();
