@@ -1,3 +1,11 @@
+/**
+ * Pruebas del CSV para Excel: escapa separadores, comillas y saltos de línea, neutraliza las
+ * fórmulas, arma el archivo con BOM, «;» y CRLF, y escribe montos con coma y fechas en hora de
+ * Caracas.
+ *
+ * Qué prueba: backend/src/modules/solicitudes/dominio/csv.ts.
+ * Diagramas: componentes (33), solicitudes/pruebas (src > modules > solicitudes).
+ */
 import { aCsv, celda, fechaCsv, montoCsv } from '../dominio/csv';
 
 describe('CSV para Excel (Consultar solicitudes)', () => {

@@ -1,4 +1,6 @@
 // Pruebas del armazón de la aplicación: entrada única, redirecciones por sesión y menú de cada rol.
+// Qué prueba: shared/src/index.ts, frontend/src/App.tsx, frontend/src/modules/empresas/api.ts,
+//   frontend/src/shared/componentes/navegacion.ts.
 // Las pantallas se montan con una API vacía; aquí solo importa el marco (rutas, Layout y navegación).
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

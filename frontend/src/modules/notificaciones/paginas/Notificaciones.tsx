@@ -1,4 +1,5 @@
 // Ruta /notificaciones: bandeja de avisos del usuario (cambios de estado de sus solicitudes) y, arriba, los comunicados de RRHH.
+// Diagramas: árbol de React (18), nodo Notificaciones.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorDeApi } from '../../../shared/api/cliente';
@@ -19,11 +20,22 @@ const PESTANAS = [
   { etiqueta: 'Sin leer', soloSinLeer: true },
 ];
 
-/** Texto para mostrar al usuario: el mensaje de la API o el indicado si no hubo conexión. */
+/**
+ * Texto para mostrar al usuario: el mensaje de la API o el indicado si no hubo conexión.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/notificaciones/paginas/Notificaciones.tsx:76 (Notificaciones)
+ *   Antes:   frontend/src/modules/notificaciones/paginas/Notificaciones.tsx:136 (marcarLeida)
+ */
 const mensajeDe = (err: unknown, porDefecto: string) =>
   err instanceof ErrorDeApi ? err.message : porDefecto;
 
-/** "2 oct 2026, 10:30" en la hora de Venezuela. */
+/**
+ * "2 oct 2026, 10:30" en la hora de Venezuela.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/notificaciones/paginas/Notificaciones.tsx:76 (Notificaciones)
+ */
 function formatoFechaHora(iso: string): string {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return '—';
@@ -44,7 +56,23 @@ interface Respuesta {
   error?: string;
 }
 
-/** Bandeja de avisos del usuario (CU-04, RF-NOT-05). */
+/**
+ * Bandeja de avisos del usuario (CU-04, RF-NOT-05).
+ *
+ * Pantalla: «Mis avisos». En producción: /notificaciones (declarada en frontend/src/App.tsx:108).
+ *   Menú: «Avisos» (Empleado, RRHH, Tesorería, Finanzas).
+ *   Historias que se ven aquí: Consultar notificación.
+ * Acciones: lo que hace y el recorrido que sigue
+ *   al abrir o actualizar: [NOT-05.01] «Listar los avisos de las solicitudes», GET /api/notificaciones
+ *     Después: NOT-05.02 frontend/src/modules/notificaciones/api.ts:30 (listarNotificaciones)
+ *   marcarLeida(), línea 136: NOT-06.01 «Marcar el aviso como leído», PATCH /api/notificaciones/:id/leida
+ *   [INICIO HU] Aquí empieza la historia Consultar notificación (HU 4 del primer Sprint, Gestión de
+ *     notificaciones). Sus tramos: NOT-02 Listar las notificaciones enviadas; NOT-03 Listar las
+ *     notificaciones recibidas; NOT-04 Marcar la notificación como leída; NOT-05 Listar los avisos
+ *     de las solicitudes; NOT-06 Marcar el aviso como leído.
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Notificaciones («pantalla ·
+ *   /notificaciones»).
+ */
 export function Notificaciones() {
   const usuario = useSesion();
   // Los avisos son por empresa: ADMIN_PLATAFORMA no pertenece a ninguna, así que no los tiene.
@@ -95,7 +123,16 @@ export function Notificaciones() {
     };
   }, [aplica, pagina, soloSinLeer, clave, latido]);
 
-  /** Marca un aviso como leído: actualiza la pantalla al instante y luego vuelve a consultar la API. */
+  /**
+   * Marca un aviso como leído: actualiza la pantalla al instante y luego vuelve a consultar la API.
+   *
+   * Secuencia: [NOT-06.01] recorrido «Marcar el aviso como leído» (PATCH
+   *   /api/notificaciones/:id/leida), paso 1 de 9.
+   *   Historia Consultar notificación (Gestión de notificaciones, primer Sprint).
+   *   Antes:   frontend/src/modules/notificaciones/paginas/Notificaciones.tsx:76 (Notificaciones), donde está el botón o el formulario
+   *   Después: NOT-06.02 frontend/src/modules/notificaciones/api.ts:50 (marcarNotificacionLeida)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Notificaciones.
+   */
   async function marcarLeida(id: string) {
     setMarcando(id);
     setErrorAlMarcar(null);

@@ -1,3 +1,7 @@
+/**
+ * Ayudantes de las pruebas de punta a punta: usuarios de demostración, ingreso y salida por la
+ * pantalla, un cliente de la API con token y un empleado sin solicitudes para empezar en limpio.
+ */
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 /** Usuarios de los datos simulados (`npm run datos:demo`); todos con la misma clave. */

@@ -3,6 +3,10 @@
  * registrar, modificar y desactivar), con aislamiento por empresa y control de quién puede ver a
  * quién. Las rutas lo llaman con el usuario autenticado. Usa la capa de datos para el SQL y la de
  * dominio para el cálculo del saldo.
+ *
+ * Diagramas: componentes (33), empleados/servicios (src > modules > empleados); clases (21), cajas
+ *   EmpleadoNuevo, «type» EmpleadoCambios, «type» CampoEditable, «utility»
+ *   servicio-gestion-empleados, FiltrosEmpleados, EmpleadoAutorizado y 1 más.
  */
 
 import type { Empleado, Paginado, TipoDeAnticipo } from '@alfa/shared';
@@ -21,7 +25,12 @@ import { escaparComodines } from '../dominio/esquemas';
 import { aEmpleado, COLUMNAS_EMPLEADO, type FilaEmpleado } from '../datos/filas';
 import { guardarSaldo } from '../datos/saldos';
 
-/** Datos para registrar a un empleado (ya validados por `esquemas.ts`). */
+/**
+ * Datos para registrar a un empleado (ya validados por `esquemas.ts`).
+ *
+ * Diagramas: clases (21), caja EmpleadoNuevo, fila «Datos de entrada y salida (DTO)», columna
+ *   «Empleados (CU-03)».
+ */
 export interface EmpleadoNuevo {
   cedula: string;
   nombre: string;
@@ -31,8 +40,19 @@ export interface EmpleadoNuevo {
   fechaIngreso: string;
 }
 
-/** Lo que se puede modificar de un empleado: la cédula, que lo identifica en la empresa, no. */
+/**
+ * Lo que se puede modificar de un empleado: la cédula, que lo identifica en la empresa, no.
+ *
+ * Diagramas: clases (21), caja «type» EmpleadoCambios, fila «Alias de tipo», columna «Empleados
+ *   (CU-03)».
+ */
 export type EmpleadoCambios = Partial<Omit<EmpleadoNuevo, 'cedula'>>;
+/**
+ * Nombre de un campo del empleado que se puede modificar: cualquiera menos la cédula.
+ *
+ * Diagramas: clases (21), caja «type» CampoEditable, fila «Alias de tipo», columna «Empleados
+ *   (CU-03)».
+ */
 type CampoEditable = keyof EmpleadoCambios;
 
 /** Campos que se comparan para saber si una modificación realmente cambia algo. */
@@ -44,7 +64,12 @@ const CAMPOS_EDITABLES: CampoEditable[] = [
   'fechaIngreso',
 ];
 
-/** Filtros del listado (RF-EML-01): búsqueda por cédula o nombre, área exacta y estado. */
+/**
+ * Filtros del listado (RF-EML-01): búsqueda por cédula o nombre, área exacta y estado.
+ *
+ * Diagramas: clases (21), caja FiltrosEmpleados, fila «Datos de entrada y salida (DTO)», columna
+ *   «Empleados (CU-03)».
+ */
 export interface FiltrosEmpleados {
   buscar?: string;
   area?: string;
@@ -56,7 +81,14 @@ const RESTRICCION_CEDULA = 'empleado_empresa_id_cedula_key';
 /** `numeric field overflow`: un número no cabe en su columna NUMERIC. */
 const DESBORDE_NUMERICO = '22003';
 
-/** Una cédula repetida en la misma empresa es un 409; cualquier otro error se relanza tal cual. */
+/**
+ * Una cédula repetida en la misma empresa es un 409; cualquier otro error se relanza tal cual.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/empleados/servicios/servicio-gestion-empleados.ts:301 (registrar)
+ * Diagramas: clases (21), caja «utility» servicio-gestion-empleados, fila «Funciones de apoyo»,
+ *   columna «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
+ */
 function traducirCedulaDuplicada(err: unknown): never {
   const pgErr = err as { code?: string; constraint?: string };
   if (pgErr?.code === '23505' && pgErr.constraint === RESTRICCION_CEDULA) {
@@ -68,6 +100,12 @@ function traducirCedulaDuplicada(err: unknown): never {
 /**
  * La garantía crece con la antigüedad: un salario enorme con una fecha de ingreso muy antigua
  * puede no caber en `NUMERIC(14,2)`. Se responde como un dato inválido y no como un error interno.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/modules/empleados/servicios/servicio-gestion-empleados.ts:301 (registrar)
+ *   Antes:   backend/src/modules/empleados/servicios/servicio-gestion-empleados.ts:371 (modificar)
+ * Diagramas: clases (21), caja «utility» servicio-gestion-empleados, fila «Funciones de apoyo»,
+ *   columna «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
  */
 function traducirDesbordeDeSaldo(err: unknown): never {
   if ((err as { code?: string })?.code === DESBORDE_NUMERICO) {
@@ -82,7 +120,17 @@ function traducirDesbordeDeSaldo(err: unknown): never {
   throw err;
 }
 
-/** Campos que de verdad cambian: un valor igual al guardado no es una modificación. */
+/**
+ * Campos que de verdad cambian: un valor igual al guardado no es una modificación.
+ *
+ * Secuencia: [EMP-06.22] recorrido «Guardar los cambios del empleado» (PUT /api/empleados/:id),
+ *   paso 22 de 34.
+ *   Historia Modificar empleado (Gestión de empleados, segundo Sprint).
+ *   Antes:   EMP-06.21 backend/src/modules/empleados/datos/filas.ts:48 (aEmpleado)
+ *   Después: EMP-06.23 backend/src/modules/empleados/dominio/calculo.ts:62 (aCentimos)
+ * Diagramas: clases (21), caja «utility» servicio-gestion-empleados, fila «Funciones de apoyo»,
+ *   columna «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
+ */
 function camposModificados(actual: Empleado, cambios: EmpleadoCambios): CampoEditable[] {
   return CAMPOS_EDITABLES.filter((campo) => {
     const nuevo = cambios[campo];
@@ -94,7 +142,12 @@ function camposModificados(actual: Empleado, cambios: EmpleadoCambios): CampoEdi
   });
 }
 
-/** Lo mínimo que las rutas necesitan saber de un empleado ya autorizado. */
+/**
+ * Lo mínimo que las rutas necesitan saber de un empleado ya autorizado.
+ *
+ * Diagramas: clases (21), caja EmpleadoAutorizado, fila «Datos de entrada y salida (DTO)», columna
+ *   «Empleados (CU-03)».
+ */
 export interface EmpleadoAutorizado {
   id: string;
   empresa_id: string;
@@ -104,14 +157,35 @@ export interface EmpleadoAutorizado {
  * Registro, modificación, desactivación y consulta de empleados (UC-03.1, RF-EML-01 a RF-EML-04).
  * Cada operación recibe al usuario autenticado: la empresa sale siempre de su token
  * (`empresaDelUsuario`), nunca de la URL ni del cuerpo de la petición (RN-13).
+ *
+ * Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+ *   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
  */
 export class ServicioGestionEmpleados {
+  /**
+   * Recibe el contexto del módulo de empleados (base de datos y servicios de los otros módulos) y
+   * un reloj que por defecto da la fecha actual.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   backend/src/modules/empleados/rutas/rutas-empleados.ts:35 (crearRutasEmpleados)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+   *   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
+   */
   constructor(
     private readonly ctx: ContextoEmpleados,
     private readonly ahora: () => Date = () => new Date(),
   ) {}
 
-  /** Empleados de la empresa del usuario, por nombre. Solo RRHH llega hasta aquí (ver las rutas). */
+  /**
+   * Empleados de la empresa del usuario, por nombre. Solo RRHH llega hasta aquí (ver las rutas).
+   *
+   * Secuencia: [EMP-03.08] recorrido «Listar los empleados» (GET /api/empleados), paso 8 de 12.
+   *   Historia Consultar empleado (Gestión de empleados, primer Sprint).
+   *   Antes:   EMP-03.07 backend/src/shared/http/paginacion.ts:47 (leerPaginacion)
+   *   Después: EMP-03.09 backend/src/shared/middleware/autenticacion.ts:188 (empresaDelUsuario)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+   *   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
+   */
   async listar(
     usuario: UsuarioAutenticado,
     filtros: FiltrosEmpleados,
@@ -159,6 +233,16 @@ export class ServicioGestionEmpleados {
    * - empleado de otra empresa → 403 (RN-13, caso "Aislamiento" de la sección 9.1);
    * - un EMPLEADO que pide a otro distinto de sí mismo → 403 (RF-EML-04).
    * La empresa se toma siempre del token del usuario, nunca de la URL.
+   *
+   * Secuencia: [EMP-04.10] recorrido «Ver los datos de un empleado» (GET /api/empleados/:id), paso
+   *   10 de 12.
+   *   Historia Consultar empleado (Gestión de empleados, primer Sprint).
+   *   Antes:   EMP-04.09 backend/src/modules/empleados/servicios/servicio-gestion-empleados.ts:277 (obtener)
+   *   Después: EMP-04.11 backend/src/shared/middleware/autenticacion.ts:188 (empresaDelUsuario)
+   *   También es [EMP-05.07] «Ver el saldo disponible del empleado»; [EMP-06.11] «Guardar los
+   *     cambios del empleado»; [EMP-07.11] «Desactivar al empleado».
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+   *   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
    */
   async cargarEmpleadoAutorizado(
     usuario: UsuarioAutenticado,
@@ -179,7 +263,17 @@ export class ServicioGestionEmpleados {
     return empleado;
   }
 
-  /** RRHH consulta a cualquiera de su empresa; el empleado, solo a sí mismo (RF-EML-04). */
+  /**
+   * RRHH consulta a cualquiera de su empresa; el empleado, solo a sí mismo (RF-EML-04).
+   *
+   * Secuencia: [EMP-04.09] recorrido «Ver los datos de un empleado» (GET /api/empleados/:id), paso
+   *   9 de 12.
+   *   Historia Consultar empleado (Gestión de empleados, primer Sprint).
+   *   Antes:   EMP-04.08 backend/src/shared/http/ids.ts:29 (esUuid)
+   *   Después: EMP-04.10 backend/src/modules/empleados/servicios/servicio-gestion-empleados.ts:247 (cargarEmpleadoAutorizado)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+   *   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
+   */
   async obtener(usuario: UsuarioAutenticado, empleadoId: string): Promise<Empleado> {
     const empleado = await this.cargarEmpleadoAutorizado(usuario, empleadoId);
     // Doble filtro por id y empresa, aunque la autorización ya se verificó.
@@ -195,6 +289,14 @@ export class ServicioGestionEmpleados {
    * Registra al empleado y calcula su saldo inicial (UC-03.1 y UC-03.3) en una sola transacción:
    * el empleado, el saldo de cada tipo activo de prestaciones y la auditoría quedan juntos o
    * no queda nada. Cédula repetida en la misma empresa → 409; en otra empresa sí se permite.
+   *
+   * Secuencia: [EMP-01.07] recorrido «Registrar al empleado» (POST /api/empleados), paso 7 de 28.
+   *   Historia Registrar empleado (Gestión de empleados, primer Sprint). Diagrama de secuencia 10,
+   *     mensaje 12.
+   *   Antes:   EMP-01.06 backend/src/shared/middleware/autenticacion.ts:139 (requerirRol)
+   *   Después: EMP-01.08 backend/src/shared/middleware/autenticacion.ts:188 (empresaDelUsuario)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+   *   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
    */
   async registrar(usuario: UsuarioAutenticado, datos: EmpleadoNuevo): Promise<Empleado> {
     const empresaId = empresaDelUsuario(usuario);
@@ -259,6 +361,13 @@ export class ServicioGestionEmpleados {
   // 3. Abre `enTransaccion`, bloquea con `FOR NO KEY UPDATE` y ejecuta `UPDATE empleado SET ...`.
   // 4. Si cambió salario o ingreso, llama a `guardarSaldo` (`datos/saldos.ts` + `dominio/calculo.ts`) que recalcula garantía (Art. 142 LOTTT) y tope 75% (Art. 144 LOTTT) en `saldo_disponible`.
   // 5. Audita `EMPLEADO_MODIFICADO` en CU-02 dentro de la transacción y REGRESA el `Empleado` -> `FormularioEmpleado.tsx` y `GestionEmpleados.tsx`.
+  // Secuencia: [EMP-06.09] recorrido «Guardar los cambios del empleado» (PUT /api/empleados/:id),
+  //   paso 9 de 34.
+  //   Historia Modificar empleado (Gestión de empleados, segundo Sprint).
+  //   Antes:   EMP-06.08 backend/src/shared/http/ids.ts:29 (esUuid)
+  //   Después: EMP-06.10 backend/src/shared/middleware/autenticacion.ts:188 (empresaDelUsuario)
+  // Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+  //   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
   async modificar(
     usuario: UsuarioAutenticado,
     empleadoId: string,
@@ -356,6 +465,13 @@ export class ServicioGestionEmpleados {
   // 1. Verifica autorización y empresa del token (`cargarEmpleadoAutorizado`).
   // 2. En transacción, ejecuta baja lógica `UPDATE empleado SET activo = FALSE` (conserva historial, solicitudes y saldos, RN-14).
   // 3. Audita `EMPLEADO_DESACTIVADO` en CU-02 y REGRESA 204 -> `GestionEmpleados.tsx` actualiza la tabla.
+  // Secuencia: [EMP-07.09] recorrido «Desactivar al empleado» (DELETE /api/empleados/:id), paso 9
+  //   de 14.
+  //   Historia Eliminar empleado (Gestión de empleados, segundo Sprint).
+  //   Antes:   EMP-07.08 backend/src/shared/http/ids.ts:29 (esUuid)
+  //   Después: EMP-07.10 backend/src/shared/middleware/autenticacion.ts:188 (empresaDelUsuario)
+  // Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+  //   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
   async desactivar(usuario: UsuarioAutenticado, empleadoId: string): Promise<void> {
     const empresaId = empresaDelUsuario(usuario);
     const empleado = await this.cargarEmpleadoAutorizado(usuario, empleadoId);
@@ -378,7 +494,17 @@ export class ServicioGestionEmpleados {
     });
   }
 
-  /** Lo pagado y lo comprometido (CU-01) del empleado en cada tipo que tiene saldo. */
+  /**
+   * Lo pagado y lo comprometido (CU-01) del empleado en cada tipo que tiene saldo.
+   *
+   * Secuencia: [EMP-06.12] recorrido «Guardar los cambios del empleado» (PUT /api/empleados/:id),
+   *   paso 12 de 34.
+   *   Historia Modificar empleado (Gestión de empleados, segundo Sprint).
+   *   Antes:   EMP-06.11 backend/src/modules/empleados/servicios/servicio-gestion-empleados.ts:247 (cargarEmpleadoAutorizado)
+   *   Después: EMP-06.13 backend/src/modules/empleados/servicios/servicio-gestion-empleados.ts:529 (tiposConSaldo)
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+   *   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
+   */
   private async montosPorTipo(empresaId: string, empleadoId: string) {
     const tipos = await this.tiposConSaldo(empresaId);
     return Promise.all(
@@ -389,7 +515,17 @@ export class ServicioGestionEmpleados {
     );
   }
 
-  /** Tipos de anticipo de la empresa que tienen saldo: los activos de prestaciones (RN-01 a RN-03). */
+  /**
+   * Tipos de anticipo de la empresa que tienen saldo: los activos de prestaciones (RN-01 a RN-03).
+   *
+   * Secuencia: [EMP-01.09] recorrido «Registrar al empleado» (POST /api/empleados), paso 9 de 28.
+   *   Historia Registrar empleado (Gestión de empleados, primer Sprint).
+   *   Antes:   EMP-01.08 backend/src/shared/middleware/autenticacion.ts:188 (empresaDelUsuario)
+   *   Después: EMP-01.10 backend/src/modules/empresas/servicios/servicio-empresas-pg.ts:134 (listarTiposAnticipo)
+   *   También es [EMP-06.13] «Guardar los cambios del empleado».
+   * Diagramas: clases (21), caja «control» ServicioGestionEmpleados, fila «Servicios», columna
+   *   «Empleados (CU-03)»; componentes (33), empleados/servicios (src > modules > empleados).
+   */
   private async tiposConSaldo(empresaId: string): Promise<TipoDeAnticipo[]> {
     const tipos = await this.ctx.deps.empresas.listarTiposAnticipo(empresaId);
     return tipos.filter((t) => t.activo && tieneSaldo(t));

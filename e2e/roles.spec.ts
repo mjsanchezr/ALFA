@@ -1,3 +1,8 @@
+/**
+ * Pruebas de punta a punta de lo que cada rol puede y no puede hacer en el navegador:
+ * notificaciones de RRHH al personal, gestión de empleados y de empresas, y que cada empresa ve
+ * solo lo suyo.
+ */
 import { expect, test } from '@playwright/test';
 import { USUARIOS, api, empleadoLibre, ingresar, salir } from './ayudantes';
 

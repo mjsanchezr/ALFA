@@ -2,6 +2,10 @@
  * Prueba de integración de CU-01 de punta a punta, por HTTP contra una base de datos temporal:
  * borrador y vista previa del saldo, soportes, envío y procesamiento automático, decisión de RRHH,
  * confirmación de pago, aislamiento por empresa y permisos por rol.
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/modules/solicitudes/index.ts,
+ *   backend/src/shared/fechas/zona-caracas.ts.
+ * Diagramas: componentes (33), solicitudes/pruebas (src > modules > solicitudes).
  */
 
 import { PDFDocument } from 'pdf-lib';

@@ -1,6 +1,9 @@
 /**
  * Ayudantes compartidos de las pruebas de CU-04 Notificaciones: encolador falso, app armada con
  * el flujo real de solicitudes, siembra de reglas y lectura directa de la tabla `notificacion`.
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/modules/notificaciones/index.ts.
+ * Diagramas: componentes (33), notificaciones/pruebas (src > modules > notificaciones).
  */
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';

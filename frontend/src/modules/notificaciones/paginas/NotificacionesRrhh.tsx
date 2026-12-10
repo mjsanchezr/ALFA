@@ -1,4 +1,5 @@
 // Ruta /comunicados: el Administrador de RRHH crea, corrige y elimina comunicados para todo el personal de su empresa.
+// Diagramas: árbol de React (18), nodos FormularioComunicado, NotificacionesRrhh.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router';
@@ -18,7 +19,14 @@ import '../../empresas/empresas.css';
 import '../../empleados/empleados.css';
 import '../notificaciones.css';
 
-/** Texto para mostrar al usuario: el mensaje de la API o el indicado si no hubo conexión. */
+/**
+ * Texto para mostrar al usuario: el mensaje de la API o el indicado si no hubo conexión.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:229 (cargar)
+ *   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:264 (crear)
+ *   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:291 (modificar) y 1 más
+ */
 const mensajeDe = (err: unknown, porDefecto: string) =>
   err instanceof ErrorDeApi ? err.message : porDefecto;
 
@@ -36,6 +44,10 @@ type Confirmacion = {
 /** Formulario de título y mensaje: sirve para crear y para corregir una notificación. */
 // inicial: si viene, el formulario edita ese comunicado; si no, crea uno nuevo (y se vacía al guardar).
 // confirmacion: si viene, al enviar se muestra un resumen y solo se guarda al confirmar.
+// Secuencia: lo dibuja
+//   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:211 (NotificacionesRrhh)
+// Diagramas: árbol de React (18), App > RutaProtegida > Layout > NotificacionesRrhh >
+//   FormularioComunicado («componente»).
 function FormularioComunicado({
   inicial,
   textoBoton,
@@ -60,6 +72,11 @@ function FormularioComunicado({
   const campoTitulo = useRef<HTMLInputElement>(null);
 
   // Se recortan los espacios. Con `confirmacion` todavía no se guarda: primero se muestra el resumen.
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:51 (FormularioComunicado)
+  //   Después: frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:95 (guardar)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > NotificacionesRrhh >
+  //   FormularioComunicado.
   function enviar(e: FormEvent) {
     e.preventDefault();
     const datos = { titulo: titulo.trim(), mensaje: mensaje.trim() };
@@ -69,6 +86,12 @@ function FormularioComunicado({
 
   // Guarda y, si salió bien y es una notificación nueva, vacía el formulario. Si falla, el padre
   // muestra el error y se conserva lo escrito para poder reintentar.
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:51 (FormularioComunicado)
+  //   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:80 (enviar)
+  //   Después: frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:116 (volverAlFormulario)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > NotificacionesRrhh >
+  //   FormularioComunicado.
   async function guardar(datos: DatosComunicado) {
     setGuardando(true);
     try {
@@ -85,6 +108,11 @@ function FormularioComunicado({
 
   // Cierra el resumen (si estaba abierto) y enfoca el título. `flushSync` muestra el formulario ya,
   // para que el foco no caiga en un elemento que aún no existe.
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:51 (FormularioComunicado)
+  //   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:95 (guardar)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > NotificacionesRrhh >
+  //   FormularioComunicado.
   function volverAlFormulario() {
     if (!porConfirmar) return;
     flushSync(() => setPorConfirmar(null));
@@ -162,6 +190,24 @@ function FormularioComunicado({
 // - [HU 3] Modificar (`modificar`): llama `modificarComunicado(id, ..)` -> SALTA A `frontend/src/modules/notificaciones/api.ts`
 // - [HU 4] Eliminar (`eliminar`):   llama `eliminarComunicado(c.id)`    -> SALTA A `frontend/src/modules/notificaciones/api.ts`
 // ============================================================================
+// Pantalla: «Notificaciones al personal» / «Nueva notificación». En producción: /comunicados
+//   (declarada en frontend/src/App.tsx:112).
+//   Menú: «Notificaciones» (RRHH).
+//   Historias que se ven aquí: Crear notificación, Consultar notificación, Modificar notificación,
+//     Eliminar notificación.
+// Acciones: lo que hace y el recorrido que sigue
+//   cargar(), línea 229: NOT-02.01 «Listar las notificaciones enviadas», GET /api/comunicados
+//   crear(), línea 264: NOT-01.01 «Enviar la notificación al personal», POST /api/comunicados
+//   modificar(), línea 291: NOT-07.01 «Guardar los cambios de la notificación», PUT /api/comunicados/:id
+//   eliminar(), línea 314: NOT-08.01 «Eliminar la notificación», DELETE /api/comunicados/:id
+//   [INICIO HU] Aquí empieza la historia Crear notificación (HU 3 del primer Sprint, Gestión de
+//     notificaciones). Sus tramos: NOT-01 Enviar la notificación al personal.
+//   [INICIO HU] Aquí empieza la historia Modificar notificación (HU 3 del segundo Sprint, Gestión
+//     de notificaciones). Sus tramos: NOT-07 Guardar los cambios de la notificación.
+//   [INICIO HU] Aquí empieza la historia Eliminar notificación (HU 4 del segundo Sprint, Gestión de
+//     notificaciones). Sus tramos: NOT-08 Eliminar la notificación.
+// Diagramas: árbol de React (18), App > RutaProtegida > Layout > NotificacionesRrhh («pantalla ·
+//   /comunicados»).
 export function NotificacionesRrhh() {
   const usuario = useSesion();
   // Solo ADMIN_RRHH gestiona comunicados; los demás roles ven un aviso con enlace a su bandeja.
@@ -174,6 +220,12 @@ export function NotificacionesRrhh() {
   const [porEliminar, setPorEliminar] = useState<ComunicadoEnviado | null>(null);
 
   // useCallback + esRrhh: otros roles no consultan la API.
+  // Secuencia: [NOT-02.01] recorrido «Listar las notificaciones enviadas» (GET /api/comunicados),
+  //   paso 1 de 12.
+  //   Historia Consultar notificación (Gestión de notificaciones, primer Sprint).
+  //   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:211 (NotificacionesRrhh), donde está el botón o el formulario
+  //   Después: NOT-02.02 frontend/src/modules/notificaciones/api.ts:76 (listarComunicadosEnviados)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > NotificacionesRrhh.
   const cargar = useCallback(() => {
     if (!esRrhh) return;
     listarComunicadosEnviados()
@@ -203,6 +255,12 @@ export function NotificacionesRrhh() {
 
   // Envía la notificación ya confirmada e informa a cuántas personas llegó (nueva.destinatarios).
   // Devuelve si se envió: el formulario solo se vacía si salió bien; si falla, conserva lo escrito.
+  // Secuencia: [NOT-01.01] recorrido «Enviar la notificación al personal» (POST /api/comunicados),
+  //   paso 1 de 13.
+  //   Historia Crear notificación (Gestión de notificaciones, primer Sprint).
+  //   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:211 (NotificacionesRrhh), donde está el botón o el formulario
+  //   Después: NOT-01.02 frontend/src/modules/notificaciones/api.ts:87 (crearComunicado)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > NotificacionesRrhh.
   async function crear(datos: DatosComunicado) {
     setError(null);
     setAviso(null);
@@ -224,6 +282,12 @@ export function NotificacionesRrhh() {
   // Guarda la corrección y cierra la edición; si falla, el formulario sigue abierto con lo escrito.
   // [HU 3 SPRINT 2: MODIFICAR NOTIFICACIÓN - PASO 1 FRONTEND]
   // Al guardar el formulario de edición -> SALTA A: `frontend/src/modules/notificaciones/api.ts` -> `modificarComunicado`
+  // Secuencia: [NOT-07.01] recorrido «Guardar los cambios de la notificación» (PUT
+  //   /api/comunicados/:id), paso 1 de 17.
+  //   Historia Modificar notificación (Gestión de notificaciones, segundo Sprint).
+  //   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:211 (NotificacionesRrhh), donde está el botón o el formulario
+  //   Después: NOT-07.02 frontend/src/modules/notificaciones/api.ts:100 (modificarComunicado)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > NotificacionesRrhh.
   async function modificar(id: string, datos: DatosComunicado) {
     setError(null);
     setAviso(null);
@@ -241,6 +305,12 @@ export function NotificacionesRrhh() {
 
   // [HU 4 SPRINT 2: ELIMINAR NOTIFICACIÓN - PASO 1 FRONTEND]
   // Tras confirmar en el diálogo "¿Eliminar «...»?" -> SALTA A: `frontend/src/modules/notificaciones/api.ts` -> `eliminarComunicado`
+  // Secuencia: [NOT-08.01] recorrido «Eliminar la notificación» (DELETE /api/comunicados/:id), paso
+  //   1 de 15.
+  //   Historia Eliminar notificación (Gestión de notificaciones, segundo Sprint).
+  //   Antes:   frontend/src/modules/notificaciones/paginas/NotificacionesRrhh.tsx:211 (NotificacionesRrhh), donde está el botón o el formulario
+  //   Después: NOT-08.02 frontend/src/modules/notificaciones/api.ts:113 (eliminarComunicado)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > NotificacionesRrhh.
   async function eliminar(c: ComunicadoEnviado) {
     setPorEliminar(null);
     setError(null);

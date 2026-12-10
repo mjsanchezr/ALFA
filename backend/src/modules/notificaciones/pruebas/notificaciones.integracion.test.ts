@@ -2,6 +2,9 @@
  * Suite de integración de CU-04 contra PostgreSQL real y el flujo real de CU-01: quién recibe
  * cada aviso por evento y perfil, correos pendientes en cola, reglas personalizadas por empresa,
  * idempotencia, aislamiento ante fallos (RNF-10) y la API de la bandeja (listar y marcar leído).
+ *
+ * Qué prueba: backend/src/shared/eventos/bus.ts, backend/src/modules/notificaciones/index.ts.
+ * Diagramas: componentes (33), notificaciones/pruebas (src > modules > notificaciones).
  */
 import type { Pool } from 'pg';
 import request from 'supertest';

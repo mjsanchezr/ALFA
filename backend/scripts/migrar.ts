@@ -3,6 +3,8 @@
  * se han aplicado. Cada migración corre en su propia transacción.
  *
  * Uso: npm run db:migrate            (usa DATABASE_URL)
+ *
+ * Diagramas: componentes (33), scripts; clases (21), caja «utility» migrar.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +13,14 @@ import { Client } from 'pg';
 /** Carpeta con los archivos .sql numerados (001_..., 002_...). */
 export const CARPETA_MIGRACIONES = path.resolve(__dirname, '../db/migrations');
 
-/** Ubica la carpeta de migraciones tanto en desarrollo (src) como en el build compilado (dist). */
+/**
+ * Ubica la carpeta de migraciones tanto en desarrollo (src) como en el build compilado (dist).
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/migrar.ts:43 (migrar)
+ * Diagramas: clases (21), caja «utility» migrar, fila «Funciones de apoyo», columna «Común a todos
+ *   los módulos»; componentes (33), scripts.
+ */
 function carpetaMigraciones(): string {
   // En el build (dist/scripts) las migraciones quedan dos niveles arriba.
   const candidatos = [CARPETA_MIGRACIONES, path.resolve(__dirname, '../../db/migrations')];
@@ -24,6 +33,12 @@ function carpetaMigraciones(): string {
  * Aplica las migraciones pendientes y devuelve los nombres de las aplicadas.
  * El control de qué ya corrió está en la tabla `schema_migraciones`, así que es seguro
  * ejecutarla varias veces. Si una migración falla, se revierte y se lanza el error.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/migrar.ts:96 (al cargar el archivo)
+ *   Después: backend/scripts/migrar.ts:24 (carpetaMigraciones)
+ * Diagramas: clases (21), caja «utility» migrar, fila «Funciones de apoyo», columna «Común a todos
+ *   los módulos»; componentes (33), scripts.
  */
 export async function migrar(connectionString: string, log = console.log): Promise<string[]> {
   const cliente = new Client({ connectionString });

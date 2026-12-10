@@ -1,6 +1,9 @@
 /**
  * Bandeja de avisos internos del usuario (CU-04, RF-NOT-05). Capa de servicios con sus
  * consultas SQL; la usan las rutas de `rutas-notificaciones.ts`.
+ *
+ * Diagramas: componentes (33), notificaciones/servicios (src > modules > notificaciones) y Worker
+ *   de correos (32); clases (21), cajas «type» PaginaDeAvisos, «control» ServicioBandeja.
  */
 import type { Notificacion, Paginado } from '@alfa/shared';
 import type { Pool } from 'pg';
@@ -12,17 +15,46 @@ import {
 } from '../../../shared/middleware/autenticacion';
 import { aNotificacion, COLUMNAS_NOTIFICACION, type FilaNotificacion } from '../datos/filas';
 
-/** Respuesta de la bandeja: la página y el total de avisos sin leer del usuario. */
+/**
+ * Respuesta de la bandeja: la página y el total de avisos sin leer del usuario.
+ *
+ * Diagramas: clases (21), caja «type» PaginaDeAvisos, fila «Alias de tipo», columna «Notificaciones
+ *   (CU-04)».
+ */
 export type PaginaDeAvisos = Paginado<Notificacion> & { noLeidas: number };
 
 /**
  * Bandeja de avisos del usuario autenticado (RF-NOT-05). Solo muestra los avisos del
  * canal APP y únicamente los suyos: un usuario nunca ve ni modifica los de otro.
+ *
+ * Diagramas: clases (21), caja «control» ServicioBandeja, fila «Servicios», columna «Notificaciones
+ *   (CU-04)»; componentes (33), notificaciones/servicios (src > modules > notificaciones) y Worker
+ *   de correos (32).
  */
 export class ServicioBandeja {
+  /**
+   * Recibe el pool de conexiones a PostgreSQL con el que consulta los avisos.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   backend/src/modules/notificaciones/rutas/rutas-notificaciones.ts:34 (crearRutasNotificaciones)
+   * Diagramas: clases (21), caja «control» ServicioBandeja, fila «Servicios», columna
+   *   «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src > modules >
+   *   notificaciones) y Worker de correos (32).
+   */
   constructor(private readonly db: Pool) {}
 
-  /** Lista los avisos APP del usuario, del más reciente al más antiguo, con filtro opcional por leídos. */
+  /**
+   * Lista los avisos APP del usuario, del más reciente al más antiguo, con filtro opcional por leídos.
+   *
+   * Secuencia: [NOT-05.07] recorrido «Listar los avisos de las solicitudes» (GET
+   *   /api/notificaciones), paso 7 de 10.
+   *   Historia Consultar notificación (Gestión de notificaciones, primer Sprint).
+   *   Antes:   NOT-05.06 backend/src/shared/http/paginacion.ts:47 (leerPaginacion)
+   *   Después: NOT-05.08 backend/src/shared/http/paginacion.ts:65 (paginar)
+   * Diagramas: clases (21), caja «control» ServicioBandeja, fila «Servicios», columna
+   *   «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src > modules >
+   *   notificaciones) y Worker de correos (32).
+   */
   async listar(
     usuario: UsuarioAutenticado,
     p: Paginacion & { offset: number },
@@ -69,7 +101,18 @@ export class ServicioBandeja {
     };
   }
 
-  /** Marca un aviso propio como leído. Repetirlo no cambia nada (idempotente). */
+  /**
+   * Marca un aviso propio como leído. Repetirlo no cambia nada (idempotente).
+   *
+   * Secuencia: [NOT-06.08] recorrido «Marcar el aviso como leído» (PATCH
+   *   /api/notificaciones/:id/leida), paso 8 de 9.
+   *   Historia Consultar notificación (Gestión de notificaciones, primer Sprint).
+   *   Antes:   NOT-06.07 backend/src/shared/http/ids.ts:29 (esUuid)
+   *   Después: NOT-06.09 backend/src/modules/notificaciones/datos/filas.ts:45 (aNotificacion)
+   * Diagramas: clases (21), caja «control» ServicioBandeja, fila «Servicios», columna
+   *   «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src > modules >
+   *   notificaciones) y Worker de correos (32).
+   */
   async marcarLeida(usuario: UsuarioAutenticado, id: string): Promise<Notificacion> {
     const { rows } = await this.db.query<{ usuario_id: string }>(
       `SELECT usuario_id FROM notificacion WHERE id = $1 AND canal = 'APP'`,

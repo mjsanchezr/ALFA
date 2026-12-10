@@ -1,17 +1,33 @@
 // Ficha de una empresa dentro de AdministrarEmpresas: edición de sus datos y de sus tipos de anticipo.
+// Diagramas: árbol de React (18), nodo DetalleEmpresa.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Empresa, PerfilEmpresa } from '@alfa/shared';
 import { ErrorDeApi } from '../../../shared/api/cliente';
 import { modificarEmpresa } from '../api';
 import { TiposDeAnticipo } from './TiposDeAnticipo';
 
-/** Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión. */
+/**
+ * Texto para mostrar al usuario: el mensaje de la API o uno genérico si no hubo conexión.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empresas/paginas/DetalleEmpresa.tsx:65 (guardar)
+ */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
 /**
  * Historia «Modificar empresa»: el administrador de la plataforma cambia los datos de una
  * empresa cliente y configura sus tipos de anticipo (antes lo hacía RRHH; Brief v1.1).
+ *
+ * Acciones: lo que hace y el recorrido que sigue
+ *   guardar(), línea 65: EMR-06.01 «Guardar los cambios de la empresa», PUT /api/empresas/:id
+ *   [INICIO HU] Aquí empieza la historia Modificar empresa (HU 7 del segundo Sprint, Gestión de
+ *     empresas). Sus tramos: EMR-06 Guardar los cambios de la empresa; EMR-07 Configurar los tipos
+ *     de anticipo; EMR-08 Cambiar las reglas de aviso (sin implementar, responde 501).
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/empresas/paginas/AdministrarEmpresas.tsx:104 (AdministrarEmpresas)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empresas > AdministrarEmpresas >
+ *   DetalleEmpresa («componente»).
  */
 export function DetalleEmpresa({
   empresa,
@@ -39,6 +55,13 @@ export function DetalleEmpresa({
   // [HU 7 SPRINT 2: MODIFICAR EMPRESA - PASO 1 FRONTEND (DATOS DE LA EMPRESA)]
   // Al pulsar "Guardar datos" -> SALTA A: `frontend/src/modules/empresas/api.ts` -> `modificarEmpresa(empresa.id, ...)`.
   // Nota: abajo también renderiza `<TiposDeAnticipo editable />` (`TiposDeAnticipo.tsx`), cuyo formulario salta a `configurarTipos`.
+  // Secuencia: [EMR-06.01] recorrido «Guardar los cambios de la empresa» (PUT /api/empresas/:id),
+  //   paso 1 de 13.
+  //   Historia Modificar empresa (Gestión de empresas, segundo Sprint).
+  //   Antes:   frontend/src/modules/empresas/paginas/DetalleEmpresa.tsx:32 (DetalleEmpresa), donde está el botón o el formulario
+  //   Después: EMR-06.02 frontend/src/modules/empresas/api.ts:88 (modificarEmpresa)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empresas >
+  //   AdministrarEmpresas > DetalleEmpresa.
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError(null);

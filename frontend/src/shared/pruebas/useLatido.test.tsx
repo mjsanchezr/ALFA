@@ -1,4 +1,5 @@
 // Pruebas del hook useLatido con temporizadores falsos: late solo con la pestaña visible y se limpia al desmontar.
+// Qué prueba: frontend/src/shared/hooks/useLatido.ts.
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLatido } from '../hooks/useLatido';

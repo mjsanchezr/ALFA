@@ -19,6 +19,9 @@
  *   npm run datos -- --perfil demo
  *   npm run datos -- --perfil carga --semilla 7
  * Capa: script de apoyo para desarrollo y pruebas de carga; no forma parte de la API.
+ *
+ * Diagramas: componentes (33), scripts; clases (21), cajas «utility» generar-datos, PlanEmpresa,
+ *   Opciones, Datos, Existentes.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,6 +57,9 @@ const AREAS = [
   'Mercadeo',
   'Legal',
 ];
+/**
+ * Cargos de ejemplo que se asignan al azar a los empleados generados.
+ */
 const CARGOS = [
   'Analista',
   'Asistente',
@@ -85,7 +91,12 @@ const MOTIVOS_RECHAZO = [
   'La planilla no está firmada.',
 ];
 
-/** Cuántas empresas, empleados y solicitudes por empleado se generan en cada perfil. */
+/**
+ * Cuántas empresas, empleados y solicitudes por empleado se generan en cada perfil.
+ *
+ * Diagramas: clases (21), caja PlanEmpresa, fila «Funciones de apoyo», columna «Común a todos los
+ *   módulos».
+ */
 interface PlanEmpresa {
   nombre: string;
   perfil: PerfilEmpresa;
@@ -93,7 +104,12 @@ interface PlanEmpresa {
   solicitudesPorEmpleado: number;
 }
 
-/** Opciones leídas de la línea de comandos (ver `leerOpciones`). */
+/**
+ * Opciones leídas de la línea de comandos (ver `leerOpciones`).
+ *
+ * Diagramas: clases (21), caja Opciones, fila «Funciones de apoyo», columna «Común a todos los
+ *   módulos».
+ */
 export interface Opciones {
   perfil: 'demo' | 'carga';
   semilla: number;
@@ -105,10 +121,25 @@ export interface Opciones {
 // Utilidades
 // ---------------------------------------------------------------------------
 
-/** Montos en céntimos enteros para no perder exactitud (RNF-08). */
+/**
+ * Montos en céntimos enteros para no perder exactitud (RNF-08).
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:319 (generar)
+ *   Antes:   backend/scripts/generar-datos.ts:559 (aviso)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
+ */
 const aMonto = (centimos: number) => (centimos / 100).toFixed(2);
 
-/** Elige un valor al azar respetando su peso: un peso de 45 sale 45 veces por cada 10 de peso 10. */
+/**
+ * Elige un valor al azar respetando su peso: un peso de 45 sale 45 veces por cada 10 de peso 10.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:319 (generar)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
+ */
 function elegirPonderado<T>(pares: [T, number][]): T {
   const total = pares.reduce((s, [, p]) => s + p, 0);
   let r = faker.number.int({ min: 1, max: total });
@@ -119,7 +150,14 @@ function elegirPonderado<T>(pares: [T, number][]): T {
   return pares[pares.length - 1][0];
 }
 
-/** Convierte un texto en minúsculas sin tildes ni símbolos, apto para correos ("Industrias Demo" a "industrias-demo"). */
+/**
+ * Convierte un texto en minúsculas sin tildes ni símbolos, apto para correos ("Industrias Demo" a "industrias-demo").
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:319 (generar)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
+ */
 function slug(texto: string): string {
   return texto
     .normalize('NFD')
@@ -129,7 +167,14 @@ function slug(texto: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
-/** RIF aleatorio con formato J-########-#, distinto de los ya usados (la columna `rif` es única). */
+/**
+ * RIF aleatorio con formato J-########-#, distinto de los ya usados (la columna `rif` es única).
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:319 (generar)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
+ */
 function rifAleatorio(usados: Set<string>): string {
   let rif: string;
   do {
@@ -139,7 +184,14 @@ function rifAleatorio(usados: Set<string>): string {
   return rif;
 }
 
-/** Aproximación de la garantía: 15 días de salario por trimestre completo. */
+/**
+ * Aproximación de la garantía: 15 días de salario por trimestre completo.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:319 (generar)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
+ */
 function garantiaAproximadaCentimos(
   salarioCentimos: number,
   fechaIngreso: Date,
@@ -158,6 +210,11 @@ type Fila = unknown[];
 /**
  * Inserta muchas filas con un solo INSERT multifila por lote. Divide en lotes porque PostgreSQL
  * admite como máximo 65.535 parámetros por consulta (aquí se usa un tope de 60.000).
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:627 (guardar)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
  */
 async function insertarLote(cliente: Client, tabla: string, columnas: string[], filas: Fila[]) {
   const maxFilas = Math.floor(60000 / columnas.length);
@@ -179,7 +236,12 @@ async function insertarLote(cliente: Client, tabla: string, columnas: string[], 
 // Generación en memoria
 // ---------------------------------------------------------------------------
 
-/** Todo lo generado, agrupado por tabla, listo para insertar o para volcar a CSV. */
+/**
+ * Todo lo generado, agrupado por tabla, listo para insertar o para volcar a CSV.
+ *
+ * Diagramas: clases (21), caja Datos, fila «Funciones de apoyo», columna «Común a todos los
+ *   módulos».
+ */
 interface Datos {
   empresas: Fila[];
   tipos: Fila[];
@@ -196,7 +258,14 @@ interface Datos {
   credenciales: { email: string; rol: string; empresa: string }[];
 }
 
-/** Define las empresas a generar: 2 para el perfil demo; 10 (5.000 empleados, 50.000 solicitudes) para carga. */
+/**
+ * Define las empresas a generar: 2 para el perfil demo; 10 (5.000 empleados, 50.000 solicitudes) para carga.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:319 (generar)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
+ */
 function planes(perfil: Opciones['perfil']): PlanEmpresa[] {
   if (perfil === 'demo') {
     return [
@@ -224,7 +293,12 @@ function planes(perfil: Opciones['perfil']): PlanEmpresa[] {
   }));
 }
 
-/** RIF y correos que ya existen en la base, para no repetirlos al generar más datos. */
+/**
+ * RIF y correos que ya existen en la base, para no repetirlos al generar más datos.
+ *
+ * Diagramas: clases (21), caja Existentes, fila «Funciones de apoyo», columna «Común a todos los
+ *   módulos».
+ */
 export interface Existentes {
   rifs: Set<string>;
   emails: Set<string>;
@@ -233,6 +307,14 @@ export interface Existentes {
 /**
  * Genera en memoria todos los datos simulados sin tocar la base de datos. Con la misma semilla
  * produce siempre los mismos datos. `existentes` evita repetir RIF y correos ya guardados.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:825 (main)
+ *   Después: backend/scripts/generar-datos.ts:350 (nuevoEmail)
+ *   Después: backend/scripts/generar-datos.ts:269 (planes)
+ *   Después: backend/scripts/generar-datos.ts:161 (slug) y 5 más
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
  */
 export function generar(
   opciones: Opciones,
@@ -261,6 +343,10 @@ export function generar(
   const emails = new Set(existentes.emails);
 
   // Devuelve un correo único: si ya existe agrega un número (ana@x, ana2@x, ana3@x...).
+  // Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+  //   Antes:   backend/scripts/generar-datos.ts:319 (generar)
+  // Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común
+  //   a todos los módulos»; componentes (33), scripts.
   const nuevoEmail = (base: string, dominio: string) => {
     let email = `${base}@${dominio}`;
     let n = 2;
@@ -460,6 +546,16 @@ export function generar(
 
         // Avisos en la bandeja (solo en demo, para no inflar la carga)
         if (opciones.perfil === 'demo') {
+          /**
+           * Agrega un aviso en la bandeja (canal APP, ya enviado) de un usuario sobre la solicitud
+           * que se está generando, con su evento, su título y si ya fue leído.
+           *
+           * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+           *   Antes:   backend/scripts/generar-datos.ts:319 (generar)
+           *   Después: backend/scripts/generar-datos.ts:133 (aMonto)
+           * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo»,
+           *   columna «Común a todos los módulos»; componentes (33), scripts.
+           */
           const aviso = (usuario: string, evento: string, titulo: string, leida: boolean) =>
             d.notificaciones.push([
               randomUUID(),
@@ -521,6 +617,12 @@ export function generar(
 /**
  * Inserta todo en una sola transacción: si algo falla, no queda nada a medias.
  * El orden de las tablas respeta las claves foráneas (primero las referenciadas).
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:825 (main)
+ *   Después: backend/scripts/generar-datos.ts:219 (insertarLote)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
  */
 async function guardar(d: Datos, connectionString: string) {
   const cliente = new Client({ connectionString });
@@ -657,7 +759,14 @@ async function guardar(d: Datos, connectionString: string) {
   }
 }
 
-/** Escribe un CSV de empleados por empresa, con el formato de importación de RF-EML-05. */
+/**
+ * Escribe un CSV de empleados por empresa, con el formato de importación de RF-EML-05.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:825 (main)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
+ */
 function escribirCsv(d: Datos, carpeta: string) {
   fs.mkdirSync(carpeta, { recursive: true });
   for (const [nombre, lineas] of d.csvPorEmpresa) {
@@ -667,8 +776,25 @@ function escribirCsv(d: Datos, carpeta: string) {
   }
 }
 
-/** Interpreta los argumentos --perfil, --semilla, --csv y --solo-csv; lanza error si --perfil no es válido. */
+/**
+ * Interpreta los argumentos --perfil, --semilla, --csv y --solo-csv; lanza error si --perfil no es válido.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:825 (main)
+ *   Después: backend/scripts/generar-datos.ts:798 (valor)
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
+ */
 export function leerOpciones(argv: string[]): Opciones {
+  /**
+   * Busca una opción en los argumentos de la línea de comandos y devuelve el valor que le sigue; si
+   * la opción no está, no devuelve nada.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   backend/scripts/generar-datos.ts:788 (leerOpciones)
+   * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común
+   *   a todos los módulos»; componentes (33), scripts.
+   */
   const valor = (flag: string) => {
     const i = argv.indexOf(flag);
     return i >= 0 ? argv[i + 1] : undefined;
@@ -687,6 +813,14 @@ export function leerOpciones(argv: string[]): Opciones {
 /**
  * Punto de entrada: lee opciones, evita duplicar los datos demo, genera, guarda y muestra las
  * credenciales de ejemplo.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/scripts/generar-datos.ts:877 (al cargar el archivo)
+ *   Después: backend/scripts/generar-datos.ts:788 (leerOpciones)
+ *   Después: backend/scripts/generar-datos.ts:319 (generar)
+ *   Después: backend/scripts/generar-datos.ts:770 (escribirCsv) y 1 más
+ * Diagramas: clases (21), caja «utility» generar-datos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), scripts.
  */
 async function main() {
   const opciones = leerOpciones(process.argv.slice(2));

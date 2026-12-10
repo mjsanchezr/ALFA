@@ -1,3 +1,11 @@
+/**
+ * Procesador de la cola de correos: envía cada correo por SMTP y deja la notificación como ENVIADO
+ * o, si agota los 3 reintentos, como FALLIDO.
+ *
+ * Diagramas: componentes (33), notificaciones/servicios (src > modules > notificaciones) y Worker
+ *   de correos (32); clases (21), cajas CorreoSaliente, «interface» DependenciasProcesador,
+ *   TrabajoProcesable, «utility» procesador-correos.
+ */
 import type { Pool } from 'pg';
 import { MAX_REINTENTOS_CORREO } from '@alfa/shared';
 import type { TrabajoCorreo } from '../contrato';
@@ -10,14 +18,24 @@ import type { TrabajoCorreo } from '../contrato';
  * `CHECK` en la base) y `retryCount` es lo que pg-boss ya reintentó ese trabajo.
  */
 
-/** Correo listo para enviar por SMTP. */
+/**
+ * Correo listo para enviar por SMTP.
+ *
+ * Diagramas: clases (21), caja CorreoSaliente, fila «Datos de entrada y salida (DTO)», columna
+ *   «Notificaciones (CU-04)».
+ */
 export interface CorreoSaliente {
   para: string;
   asunto: string;
   cuerpo: string;
 }
 
-/** Lo que necesita el procesador; inyectarlo permite probarlo sin SMTP ni base real. */
+/**
+ * Lo que necesita el procesador; inyectarlo permite probarlo sin SMTP ni base real.
+ *
+ * Diagramas: clases (21), caja «interface» DependenciasProcesador, fila «Contratos», columna
+ *   «Notificaciones (CU-04)».
+ */
 export interface DependenciasProcesador {
   /** Envía el correo (SMTP). Si lanza, el intento se considera fallido. */
   enviar(correo: CorreoSaliente): Promise<void>;
@@ -26,7 +44,12 @@ export interface DependenciasProcesador {
   maxReintentos?: number;
 }
 
-/** Trabajo tal como lo entrega pg-boss al worker. */
+/**
+ * Trabajo tal como lo entrega pg-boss al worker.
+ *
+ * Diagramas: clases (21), caja TrabajoProcesable, fila «Datos de entrada y salida (DTO)», columna
+ *   «Notificaciones (CU-04)».
+ */
 export interface TrabajoProcesable {
   data: TrabajoCorreo;
   /** Reintentos que pg-boss ya hizo de este trabajo (0 en el primer intento). */
@@ -40,6 +63,12 @@ const TOPE_INTENTOS = 3;
  * Procesa un trabajo de la cola: envía el correo y actualiza `notificacion`.
  * Éxito: queda ENVIADO. Fallo con reintentos disponibles: cuenta el intento y relanza el error
  * para que pg-boss reprograme. Fallo sin reintentos: queda FALLIDO y no se relanza.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/worker-correos.ts:32 (iniciarWorkerCorreos)
+ * Diagramas: clases (21), caja «utility» procesador-correos, fila «Funciones de apoyo», columna
+ *   «Notificaciones (CU-04)»; componentes (33), notificaciones/servicios (src > modules >
+ *   notificaciones) y Worker de correos (32).
  */
 export async function procesarCorreo(
   trabajo: TrabajoProcesable,

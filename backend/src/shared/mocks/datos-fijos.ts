@@ -1,3 +1,10 @@
+/**
+ * Datos fijos de demostración (empresas, tipos de anticipo, empleados, saldos, usuarios y reglas de
+ * notificación), con ids fijos, que comparten los servicios simulados y las pruebas.
+ *
+ * Diagramas: componentes (33), shared/mocks (src > shared); clases (21), caja «utility»
+ *   datos-fijos.
+ */
 import type {
   Empresa,
   Empleado,
@@ -57,7 +64,14 @@ export const EMPRESAS: Empresa[] = [
   },
 ];
 
-/** Tipo de anticipo de prestaciones (Art. 144 LOTTT, tope del 75 %) con sus causales y soportes legales. */
+/**
+ * Tipo de anticipo de prestaciones (Art. 144 LOTTT, tope del 75 %) con sus causales y soportes legales.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/shared/mocks/datos-fijos.ts:89 (TIPOS_ANTICIPO)
+ * Diagramas: clases (21), caja «utility» datos-fijos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), shared/mocks (src > shared).
+ */
 const tipoPrestaciones = (id: string, empresaId: string): TipoDeAnticipo => ({
   id,
   empresaId,
@@ -77,7 +91,14 @@ export const TIPOS_ANTICIPO: TipoDeAnticipo[] = [
   tipoPrestaciones(IDS.tipoPrestacionesPyme, IDS.empresaPyme),
 ];
 
-/** Crea un empleado de demostración con salario integral y fecha de ingreso fijos. */
+/**
+ * Crea un empleado de demostración con salario integral y fecha de ingreso fijos.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/shared/mocks/datos-fijos.ts:121 (EMPLEADOS)
+ * Diagramas: clases (21), caja «utility» datos-fijos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), shared/mocks (src > shared).
+ */
 const empleado = (
   id: string,
   empresaId: string,
@@ -104,7 +125,14 @@ export const EMPLEADOS: Empleado[] = [
   empleado(IDS.empleadoPyme, IDS.empresaPyme, 'V-22777888', 'Pedro Gil', 'Administración'),
 ];
 
-/** Crea un saldo de demostración: garantía 1.000,00 y tope 750,00 (75 %), según la sección 15.1. */
+/**
+ * Crea un saldo de demostración: garantía 1.000,00 y tope 750,00 (75 %), según la sección 15.1.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/shared/mocks/datos-fijos.ts:154 (SALDOS)
+ * Diagramas: clases (21), caja «utility» datos-fijos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), shared/mocks (src > shared).
+ */
 const saldo = (
   empleadoId: string,
   tipoId: string,
@@ -174,7 +202,14 @@ export const USUARIOS: Usuario[] = [
   },
 ];
 
-/** Reglas por defecto de una empresa según su perfil (RN-10), por correo y en la app. */
+/**
+ * Reglas por defecto de una empresa según su perfil (RN-10), por correo y en la app.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   backend/src/shared/mocks/datos-fijos.ts:234 (REGLAS_NOTIFICACION)
+ * Diagramas: clases (21), caja «utility» datos-fijos, fila «Funciones de apoyo», columna «Común a
+ *   todos los módulos»; componentes (33), shared/mocks (src > shared).
+ */
 export function reglasPorDefecto(empresaId: string, perfil: PerfilEmpresa): ReglaDeNotificacion[] {
   const reglas: ReglaDeNotificacion[] = [];
   let n = 0;

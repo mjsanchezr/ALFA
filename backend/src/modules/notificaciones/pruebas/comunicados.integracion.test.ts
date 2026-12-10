@@ -1,6 +1,8 @@
 /**
  * Suite de integración de las notificaciones de RRHH al personal (comunicados), contra
  * PostgreSQL real: crear, consultar, modificar y eliminar, con aislamiento entre empresas.
+ *
+ * Diagramas: componentes (33), notificaciones/pruebas (src > modules > notificaciones).
  */
 import request from 'supertest';
 import {

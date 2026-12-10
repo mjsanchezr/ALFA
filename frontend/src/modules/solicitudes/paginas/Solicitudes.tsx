@@ -2,6 +2,8 @@
  * Pantalla principal de solicitudes (CU-01). Cada rol ve su propio título y sus pestañas de estado:
  * el empleado su historial, RRHH su bandeja, Tesorería los pagos por confirmar y Finanzas el
  * resumen de la empresa. Consulta `GET /solicitudes` con el filtro de estado y la página.
+ *
+ * Diagramas: árbol de React (18), nodo Solicitudes.
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -58,6 +60,16 @@ const VISTAS: Partial<Record<Rol, { titulo: string; pestanas: Pestana[] }>> = {
 // - Al montar, llama a `listarSolicitudes` -> SALTA A: `frontend/src/modules/solicitudes/api.ts` (GET /api/solicitudes).
 // - Para [HU 1 Sprint 2: Pagar solicitud]: `TESORERIA` llega aquí en la pestaña "Pago instruido",
 //   hace clic en una solicitud de `<ListaSolicitudes />` y SALTA A: `/solicitudes/:id` -> `DetalleSolicitud.tsx`.
+// Pantalla: «Solicitudes de anticipo». En producción: /solicitudes (declarada en
+//   frontend/src/App.tsx:96).
+//   Menú: «Mis solicitudes» (Empleado); «Solicitudes» (RRHH, Finanzas); «Pagos» (Tesorería).
+//   Historias que se ven aquí: Consultar solicitudes.
+// Acciones: lo que hace y el recorrido que sigue
+//   al abrir o actualizar: [SOL-11.01] «Listar las solicitudes», GET /api/solicitudes
+//     Después: SOL-11.02 frontend/src/modules/solicitudes/api.ts:53 (listarSolicitudes)
+//   exportar(), línea 99: SOL-14.01 «Exportar la consulta a Excel», GET /api/solicitudes/exportar
+// Diagramas: árbol de React (18), App > RutaProtegida > Layout > Solicitudes («pantalla ·
+//   /solicitudes»).
 export function Solicitudes() {
   const usuario = useSesion();
   // Configuración de la pantalla según el rol; un rol sin vista (p. ej. administrador de plataforma) no ve solicitudes.
@@ -74,7 +86,16 @@ export function Solicitudes() {
   // `latido` repite la consulta cada cierto tiempo para que la bandeja se actualice sola.
   const latido = useLatido();
 
-  /** Lo que hay en la pestaña, completo, como CSV para Excel (por ejemplo, los pagos pendientes). */
+  /**
+   * Lo que hay en la pestaña, completo, como CSV para Excel (por ejemplo, los pagos pendientes).
+   *
+   * Secuencia: [SOL-14.01] recorrido «Exportar la consulta a Excel» (GET
+   *   /api/solicitudes/exportar), paso 1 de 26.
+   *   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+   *   Antes:   frontend/src/modules/solicitudes/paginas/Solicitudes.tsx:73 (Solicitudes), donde está el botón o el formulario
+   *   Después: SOL-14.02 frontend/src/modules/solicitudes/api.ts:306 (exportarSolicitudes)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Solicitudes.
+   */
   async function exportar() {
     setExportando(true);
     setError(null);

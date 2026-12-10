@@ -1,3 +1,11 @@
+/**
+ * Pruebas del cálculo de saldos: montos en céntimos, meses completos de servicio, días de garantía,
+ * tope y disponible, exactos al céntimo.
+ *
+ * Qué prueba: backend/src/shared/fechas/zona-caracas.ts,
+ *   backend/src/modules/empleados/dominio/calculo.ts.
+ * Diagramas: componentes (33), empleados/pruebas (src > modules > empleados).
+ */
 import { hoyEnCaracas } from '../../../shared/fechas/zona-caracas';
 import {
   aCentesimasDePorcentaje,

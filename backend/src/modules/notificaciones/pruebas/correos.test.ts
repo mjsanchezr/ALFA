@@ -2,6 +2,10 @@
  * Suite unitaria de `procesarCorreo` (reintentos del worker): usa una base y un envío falsos
  * para comprobar la secuencia exacta de consultas SQL y cuándo se relanza el error o se
  * marca FALLIDO. La versión contra PostgreSQL real está en `correos-bd.integracion.test.ts`.
+ *
+ * Qué prueba: backend/src/modules/notificaciones/contrato.ts,
+ *   backend/src/modules/notificaciones/servicios/procesador-correos.ts.
+ * Diagramas: componentes (33), notificaciones/pruebas (src > modules > notificaciones).
  */
 import type { TrabajoCorreo } from '../contrato';
 import { procesarCorreo } from '../servicios/procesador-correos';

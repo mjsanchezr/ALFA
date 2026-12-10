@@ -1,3 +1,12 @@
+/**
+ * Pruebas del cálculo de garantía y saldo disponible contra PostgreSQL real: recalcular, obtener,
+ * listar y guardar saldos con las solicitudes y los tipos de anticipo reales.
+ *
+ * Qué prueba: backend/src/modules/empleados/index.ts,
+ *   backend/src/modules/empleados/datos/saldos.ts, backend/src/modules/empresas/index.ts,
+ *   backend/src/modules/solicitudes/index.ts, backend/src/shared/db/transaccion.ts.
+ * Diagramas: componentes (33), empleados/pruebas (src > modules > empleados).
+ */
 import type { Pool } from 'pg';
 import request from 'supertest';
 import { ServicioEmpleadosPg } from '..';

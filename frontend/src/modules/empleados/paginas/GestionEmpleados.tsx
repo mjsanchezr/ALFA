@@ -3,6 +3,8 @@
  * por estado y las acciones de registrar, editar, ver saldo y desactivar. La muestra `Empleados.tsx`.
  * Llama a `GET /empleados` y `DELETE /empleados/:id` (desactivar); el alta y la edición están en
  * `FormularioEmpleado.tsx`.
+ *
+ * Diagramas: árbol de React (18), nodos PanelSaldo, PanelDesactivar, GestionEmpleados.
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Pencil, UserX, Wallet } from 'lucide-react';
@@ -44,11 +46,22 @@ interface Resultado {
   error?: string;
 }
 
-/** Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión. */
+/**
+ * Mensaje para mostrar: el de la API si lo hay; si no, se asume un fallo de conexión.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:223 (GestionEmpleados)
+ *   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:325 (desactivar)
+ */
 const mensajeDe = (err: unknown) =>
   err instanceof ErrorDeApi ? err.message : 'No se pudo conectar con ALFA';
 
-/** Qué decir cuando la lista viene vacía: depende de si hay búsqueda y del estado elegido. */
+/**
+ * Qué decir cuando la lista viene vacía: depende de si hay búsqueda y del estado elegido.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:223 (GestionEmpleados)
+ */
 function mensajeVacio(f: { buscar: string; area: string; estado: Estado }): string {
   if (f.buscar || f.area) return 'No hay empleados que coincidan con la búsqueda.';
   if (f.estado === 'INACTIVOS') return 'No hay empleados inactivos.';
@@ -56,7 +69,14 @@ function mensajeVacio(f: { buscar: string; area: string; estado: Estado }): stri
   return `Todavía no hay empleados ${quienes}. Usa "Registrar empleado" para agregar al primero.`;
 }
 
-/** Panel con el saldo de un empleado (RRHH). El foco va al título al abrirlo. */
+/**
+ * Panel con el saldo de un empleado (RRHH). El foco va al título al abrirlo.
+ *
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:223 (GestionEmpleados)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empleados > GestionEmpleados >
+ *   PanelSaldo («componente»).
+ */
 function PanelSaldo({ empleado, onCerrar }: { empleado: Empleado; onCerrar: () => void }) {
   // Referencia al título: se le da el foco al abrir el panel (`tabIndex={-1}` lo hace enfocable por código).
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -86,6 +106,9 @@ function PanelSaldo({ empleado, onCerrar }: { empleado: Empleado; onCerrar: () =
 // [HU 6 SPRINT 2: ELIMINAR EMPLEADO - PASO PREVIO EN FRONTEND]
 // Antes de confirmar la baja en `PanelDesactivar`, este hook consulta a CU-01 (`listarSolicitudes` en `modules/solicitudes/api.ts`)
 // cuántas solicitudes tiene el trabajador en `EN_REVISION` o `PAGO_INSTRUIDO` para mostrar la advertencia a RRHH.
+// Secuencia: [SOL-11.01] recorrido «Listar las solicitudes» (GET /api/solicitudes), paso 1 de 18.
+//   Historia Consultar solicitudes (Gestión de solicitudes, segundo Sprint).
+//   Después: SOL-11.02 frontend/src/modules/solicitudes/api.ts:53 (listarSolicitudes)
 function useSolicitudesEnCurso(empleadoId: string): number | null {
   const [enCurso, setEnCurso] = useState<number | null>(null);
   useEffect(() => {
@@ -108,7 +131,14 @@ function useSolicitudesEnCurso(empleadoId: string): number | null {
   return enCurso;
 }
 
-/** Confirmación antes de desactivar. El foco va a "Cancelar": lo seguro es no hacer nada. */
+/**
+ * Confirmación antes de desactivar. El foco va a "Cancelar": lo seguro es no hacer nada.
+ *
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:223 (GestionEmpleados)
+ * Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empleados > GestionEmpleados >
+ *   PanelDesactivar («componente»).
+ */
 function PanelDesactivar({
   empleado,
   procesando,
@@ -177,6 +207,19 @@ function PanelDesactivar({
 //   que verifica solicitudes en curso con `useSolicitudesEnCurso`, y al confirmar ejecuta `desactivar(empleado)` abajo
 //   -> SALTA A: `frontend/src/modules/empleados/api.ts` (`desactivarEmpleado`).
 // ============================================================================
+// Acciones: lo que hace y el recorrido que sigue
+//   al abrir o actualizar: [EMP-03.01] «Listar los empleados», GET /api/empleados
+//     Después: EMP-03.02 frontend/src/modules/empleados/api.ts:48 (listarEmpleados)
+//   desactivar(), línea 325: EMP-07.01 «Desactivar al empleado», DELETE /api/empleados/:id
+//   [INICIO HU] Aquí empieza la historia Consultar empleado (HU 6 del primer Sprint, Gestión de
+//     empleados). Sus tramos: EMP-03 Listar los empleados; EMP-04 Ver los datos de un empleado;
+//     EMP-05 Ver el saldo disponible del empleado.
+//   [INICIO HU] Aquí empieza la historia Eliminar empleado (HU 6 del segundo Sprint, Gestión de
+//     empleados). Sus tramos: EMP-07 Desactivar al empleado.
+// Secuencia: lo dibuja
+//   Antes:   frontend/src/modules/empleados/paginas/Empleados.tsx:25 (Empleados)
+// Diagramas: árbol de React (18), App > RutaProtegida > Layout > Empleados > GestionEmpleados
+//   («componente»).
 export function GestionEmpleados() {
   // Lo que hay escrito en los campos de búsqueda; se aplica al enviar el formulario.
   const [escrito, setEscrito] = useState({ buscar: '', area: '' });
@@ -229,7 +272,15 @@ export function GestionEmpleados() {
   const datos = resultado?.datos;
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / datos.tamanoPagina)) : 1;
 
-  /** Aplica lo escrito en los campos de búsqueda y vuelve a la primera página. */
+  /**
+   * Aplica lo escrito en los campos de búsqueda y vuelve a la primera página.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:223 (GestionEmpleados)
+   *   Después: frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:223 (GestionEmpleados)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empleados >
+   *   GestionEmpleados.
+   */
   function buscar(e: FormEvent) {
     e.preventDefault();
     setFiltros((f) => ({
@@ -240,7 +291,14 @@ export function GestionEmpleados() {
     }));
   }
 
-  /** Tras guardar (alta o edición): cierra el panel, avisa del resultado y recarga la lista. */
+  /**
+   * Tras guardar (alta o edición): cierra el panel, avisa del resultado y recarga la lista.
+   *
+   * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+   *   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:223 (GestionEmpleados)
+   * Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empleados >
+   *   GestionEmpleados.
+   */
   function guardado(e: Empleado, recalculado: boolean, edicion: boolean) {
     setPanel(null);
     setErrorAccion(null);
@@ -257,6 +315,13 @@ export function GestionEmpleados() {
   /** `DELETE /empleados/:id`: desactiva (no borra) al empleado y actualiza la lista. */
   // [HU 6 SPRINT 2: ELIMINAR EMPLEADO - PASO 1 FRONTEND]
   // Tras confirmar "Sí, desactivar" en `PanelDesactivar` -> SALTA A: `frontend/src/modules/empleados/api.ts` -> `desactivarEmpleado`
+  // Secuencia: [EMP-07.01] recorrido «Desactivar al empleado» (DELETE /api/empleados/:id), paso 1
+  //   de 14.
+  //   Historia Eliminar empleado (Gestión de empleados, segundo Sprint).
+  //   Antes:   frontend/src/modules/empleados/paginas/GestionEmpleados.tsx:223 (GestionEmpleados), donde está el botón o el formulario
+  //   Después: EMP-07.02 frontend/src/modules/empleados/api.ts:106 (desactivarEmpleado)
+  // Diagramas: árbol de React (18), dentro de App > RutaProtegida > Layout > Empleados >
+  //   GestionEmpleados.
   async function desactivar(empleado: Empleado) {
     setProcesando(true);
     setErrorAccion(null);

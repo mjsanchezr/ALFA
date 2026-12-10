@@ -1,4 +1,6 @@
 // Pruebas de integración (PostgreSQL temporal) del consentimiento de datos, del registro de
+// Qué prueba: shared/src/index.ts, backend/src/modules/empresas/index.ts.
+// Diagramas: componentes (33), empresas/pruebas (src > modules > empresas).
 // auditoría inmutable y del contrato `ServicioEmpresasPg` que consumen los demás módulos.
 import request from 'supertest';
 import { VERSION_POLITICA_DATOS } from '@alfa/shared';

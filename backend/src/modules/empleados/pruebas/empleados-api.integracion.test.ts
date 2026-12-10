@@ -1,3 +1,9 @@
+/**
+ * Pruebas de la API de empleados sobre PostgreSQL: alta, cédula única por empresa, listado con
+ * filtros, modificación, desactivación, aislamiento entre empresas y permisos por rol.
+ *
+ * Diagramas: componentes (33), empleados/pruebas (src > modules > empleados).
+ */
 import request from 'supertest';
 import {
   crearBdTemporal,

@@ -1,3 +1,10 @@
+/**
+ * Pruebas de la pantalla «Consultar solicitudes»: totales por estado y por tipo, los mismos filtros
+ * en la lista y en los totales, tiempos de respuesta, exportación a Excel y que el empleado no la
+ * tiene.
+ *
+ * Qué prueba: shared/src/index.ts, frontend/src/App.tsx, frontend/src/modules/empresas/api.ts.
+ */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';

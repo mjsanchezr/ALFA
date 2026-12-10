@@ -1,6 +1,9 @@
 /**
  * Eventos de dominio que cruzan módulos: CU-01 Solicitudes los publica y CU-04 Notificaciones
  * los consume para generar avisos y correos. También define quién recibe cada aviso por defecto.
+ *
+ * Diagramas: paquete «@alfa/shared» (tipos y constantes comunes al frontend y al backend); clases
+ *   (21), fila «Entidades y enumeraciones», cajas EventoDominio, EventoSolicitud, Destinatario.
  */
 import type { PerfilEmpresa, Rol } from './dominio';
 
@@ -16,9 +19,21 @@ export const EVENTOS_DOMINIO = [
   'solicitud_cancelada',
   'pago_confirmado',
 ] as const;
+/**
+ * Evento que publica el módulo de solicitudes cuando una solicitud cambia: en revisión, aprobada,
+ * rechazada, cancelada o pago confirmado.
+ *
+ * Diagramas: clases (21), caja «enumeration» EventoDominio, fila «Entidades y enumeraciones»,
+ *   columna «Notificaciones (CU-04)».
+ */
 export type EventoDominio = (typeof EVENTOS_DOMINIO)[number];
 
-/** Mensaje que CU-01 publica en el bus cuando una solicitud cambia de estado; CU-04 lo convierte en avisos. */
+/**
+ * Mensaje que CU-01 publica en el bus cuando una solicitud cambia de estado; CU-04 lo convierte en avisos.
+ *
+ * Diagramas: clases (21), caja «modelo» EventoSolicitud, fila «Entidades y enumeraciones», columna
+ *   «Notificaciones (CU-04)».
+ */
 export interface EventoSolicitud {
   evento: EventoDominio;
   empresaId: string;
@@ -29,7 +44,12 @@ export interface EventoSolicitud {
   ocurridoEn: string;
 }
 
-/** Destinatario especial: el empleado dueño de la solicitud. */
+/**
+ * Destinatario especial: el empleado dueño de la solicitud.
+ *
+ * Diagramas: clases (21), caja «type» Destinatario, fila «Entidades y enumeraciones», columna
+ *   «Notificaciones (CU-04)».
+ */
 export type Destinatario = Rol | 'EMPLEADO_SOLICITANTE';
 
 /**

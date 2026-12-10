@@ -1,4 +1,5 @@
 // Pruebas del cliente HTTP (api): token en los encabezados, errores con formato { codigo, mensaje }, 204 y cierre de sesión ante un 401.
+// Qué prueba: frontend/src/shared/api/cliente.ts.
 import { afterEach, vi } from 'vitest';
 import { api, CLAVE_USUARIO, ErrorDeApi, EVENTO_SESION, sesion } from '../api/cliente';
 

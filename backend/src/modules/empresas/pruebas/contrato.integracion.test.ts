@@ -1,4 +1,6 @@
 // Pruebas de integración de `ServicioEmpresasPg` como contrato hacia otros módulos: orden de los
+// Qué prueba: backend/src/modules/empresas/index.ts.
+// Diagramas: componentes (33), empresas/pruebas (src > modules > empresas).
 // tipos de anticipo y aislamiento entre dos empresas (RN-13).
 import { ServicioEmpresasPg } from '..';
 import {

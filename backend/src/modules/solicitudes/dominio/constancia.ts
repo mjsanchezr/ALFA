@@ -1,3 +1,10 @@
+/**
+ * Genera en PDF la constancia de un anticipo pagado: el comprobante que conserva el trabajador y
+ * que respalda el descuento del anticipo en la liquidación.
+ *
+ * Diagramas: componentes (33), solicitudes/dominio (src > modules > solicitudes); clases (21), sin
+ *   caja: el archivo es del segundo Sprint y el diagrama publicado es anterior.
+ */
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 import type { CanalPago } from '@alfa/shared';
 import { etiquetaCausal, formatoMonto, imprimible, linea, partir } from './planilla';
@@ -22,18 +29,54 @@ export interface DatosConstancia {
   emitida: Date;
 }
 
+/**
+ * Color azul de la constancia: se usa en el nombre ALFA y en los títulos de sección.
+ */
 const AZUL = rgb(0.12, 0.31, 0.47);
+/**
+ * Color gris de la constancia, para los textos secundarios.
+ */
 const GRIS = rgb(0.35, 0.4, 0.47);
+/**
+ * Color verde de la constancia: resalta el monto pagado y el borde de su recuadro.
+ */
 const VERDE = rgb(0.1, 0.5, 0.3);
 
+/**
+ * Texto que se imprime en la constancia para cada canal de pago: contabilidad de la empresa o
+ * fideicomiso.
+ */
 const ETIQUETA_CANAL: Record<CanalPago, string> = {
   CONTABILIDAD: 'Contabilidad de la empresa (Art. 143 LOTTT)',
   FIDEICOMISO: 'Fideicomiso de prestaciones sociales',
 };
 
+/**
+ * Escribe una fecha con su hora en formato venezolano y hora de Caracas; si no hay fecha, deja una
+ * raya.
+ *
+ * Secuencia: [SOL-10.28] recorrido «Descargar la constancia del pago» (GET
+ *   /api/solicitudes/:id/constancia), paso 28 de 31.
+ *   Historia Pagar solicitud (Gestión de solicitudes, segundo Sprint).
+ *   Antes:   SOL-10.27 backend/src/modules/solicitudes/dominio/planilla.ts:49 (etiquetaCausal)
+ *   Después: SOL-10.29 backend/src/modules/empresas/servicios/servicio-empresas-pg.ts:244 (registrarAuditoria)
+ * Diagramas: clases (21), sin caja: el archivo es del segundo Sprint y el diagrama publicado es
+ *   anterior; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+ */
 const fechaHora = (d: Date | null) =>
   d ? d.toLocaleString('es-VE', { timeZone: 'America/Caracas' }) : '—';
 
+/**
+ * Convierte una fecha AAAA-MM-DD en DD/MM/AAAA para imprimirla; si no hay fecha, deja una raya.
+ *
+ * Secuencia: [SOL-10.23] recorrido «Descargar la constancia del pago» (GET
+ *   /api/solicitudes/:id/constancia), paso 23 de 31.
+ *   Historia Pagar solicitud (Gestión de solicitudes, segundo Sprint).
+ *   Antes:   SOL-10.22 backend/src/modules/solicitudes/dominio/planilla.ts:64 (formatoMonto)
+ *   Después: SOL-10.24 backend/src/modules/solicitudes/dominio/constancia.ts:166 (seccion)
+ * Diagramas: clases (21), sin caja: el archivo es del segundo Sprint y el diagrama publicado es
+ *   anterior; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+ */
 const fechaCivil = (texto: string | null) => {
   if (!texto) return '—';
   const [a, m, d] = texto.split('-');
@@ -43,6 +86,14 @@ const fechaCivil = (texto: string | null) => {
 /**
  * Constancia de anticipo pagado (A4): el comprobante que el trabajador conserva y el que
  * respalda el descuento del anticipo en la liquidación (Art. 144 LOTTT).
+ *
+ * Secuencia: [SOL-10.19] recorrido «Descargar la constancia del pago» (GET
+ *   /api/solicitudes/:id/constancia), paso 19 de 31.
+ *   Historia Pagar solicitud (Gestión de solicitudes, segundo Sprint).
+ *   Antes:   SOL-10.18 backend/src/modules/empleados/datos/filas.ts:48 (aEmpleado)
+ *   Después: SOL-10.20 backend/src/modules/solicitudes/dominio/constancia.ts:120 (texto)
+ * Diagramas: clases (21), sin caja: el archivo es del segundo Sprint y el diagrama publicado es
+ *   anterior; componentes (33), solicitudes/dominio (src > modules > solicitudes).
  */
 export async function generarConstancia(d: DatosConstancia): Promise<Buffer> {
   const pdf = await PDFDocument.create();
@@ -54,6 +105,18 @@ export async function generarConstancia(d: DatosConstancia): Promise<Buffer> {
   const negrita = await pdf.embedFont(StandardFonts.HelveticaBold);
 
   let y = 790;
+  /**
+   * Escribe un texto en la página de la constancia a la altura actual, con la posición horizontal,
+   * la fuente, el tamaño y el color indicados.
+   *
+   * Secuencia: [SOL-10.20] recorrido «Descargar la constancia del pago» (GET
+   *   /api/solicitudes/:id/constancia), paso 20 de 31.
+   *   Historia Pagar solicitud (Gestión de solicitudes, segundo Sprint).
+   *   Antes:   SOL-10.19 backend/src/modules/solicitudes/dominio/constancia.ts:98 (generarConstancia)
+   *   Después: SOL-10.21 backend/src/modules/solicitudes/dominio/planilla.ts:86 (imprimible)
+   * Diagramas: clases (21), sin caja: el archivo es del segundo Sprint y el diagrama publicado es
+   *   anterior; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+   */
   const texto = (t: string, x: number, fuente: PDFFont, tam: number, color = rgb(0, 0, 0)) =>
     pagina.drawText(imprimible(t), { x, y, size: tam, font: fuente, color });
 
@@ -88,6 +151,18 @@ export async function generarConstancia(d: DatosConstancia): Promise<Buffer> {
   texto(`Pagado el ${fechaCivil(d.fechaConfirmacion)} · Ref. ${d.referenciaPago}`, 300, normal, 10);
   y -= 44;
 
+  /**
+   * Dibuja una sección de la constancia: el título en azul, una línea y una fila por dato (etiqueta
+   * y valor), partiendo en renglones los valores largos.
+   *
+   * Secuencia: [SOL-10.24] recorrido «Descargar la constancia del pago» (GET
+   *   /api/solicitudes/:id/constancia), paso 24 de 31.
+   *   Historia Pagar solicitud (Gestión de solicitudes, segundo Sprint).
+   *   Antes:   SOL-10.23 backend/src/modules/solicitudes/dominio/constancia.ts:80 (fechaCivil)
+   *   Después: SOL-10.25 backend/src/modules/solicitudes/dominio/planilla.ts:228 (linea)
+   * Diagramas: clases (21), sin caja: el archivo es del segundo Sprint y el diagrama publicado es
+   *   anterior; componentes (33), solicitudes/dominio (src > modules > solicitudes).
+   */
   const seccion = (titulo: string, filas: [string, string][]) => {
     texto(titulo, 50, negrita, 11, AZUL);
     y -= 6;

@@ -1,6 +1,9 @@
 /**
  * Ayudantes mínimos de las pruebas de la API con servicios simulados (mocks): configuración
  * de entorno, app lista y tokens de cada rol.
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/config/env.ts, backend/src/app.ts,
+ *   backend/src/shared/middleware/autenticacion.ts, backend/src/shared/mocks/datos-fijos.ts.
  */
 import type { Rol } from '@alfa/shared';
 import { cargarEnv } from '../src/config/env';

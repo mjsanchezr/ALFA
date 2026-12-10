@@ -1,6 +1,11 @@
 /**
  * Suite de los servicios simulados (mocks) de los módulos, definidos en el Sprint 0: saldos de la
  * sección 15.1, reglas de notificación por perfil y eventos recibidos. Sirve de contrato de datos.
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/dependencias.ts,
+ *   backend/src/modules/notificaciones/index.ts, backend/src/modules/empresas/index.ts,
+ *   backend/src/modules/empleados/index.ts, backend/src/modules/solicitudes/index.ts y 1 archivos
+ *   más.
  */
 import { DESTINATARIOS_POR_DEFECTO, ETIQUETA_ROL } from '@alfa/shared';
 import { crearDependencias } from '../src/dependencias';

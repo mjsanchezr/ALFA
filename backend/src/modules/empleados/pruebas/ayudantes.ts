@@ -1,3 +1,12 @@
+/**
+ * Ayudantes de las pruebas de integración de empleados: la aplicación completa con los servicios
+ * reales sobre una base temporal, la fecha congelada y la inserción de empleados y solicitudes.
+ *
+ * Qué prueba: shared/src/index.ts, backend/src/app.ts, backend/src/dependencias.ts,
+ *   backend/src/modules/empleados/index.ts, backend/src/modules/empresas/index.ts,
+ *   backend/src/modules/solicitudes/index.ts.
+ * Diagramas: componentes (33), empleados/pruebas (src > modules > empleados).
+ */
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import request from 'supertest';

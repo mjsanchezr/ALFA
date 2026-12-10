@@ -1,10 +1,15 @@
 // Logo de ALFA en SVG. Lo usan LayoutAcceso, el Layout principal y las pantallas de acceso.
+// Diagramas: árbol de React (18), nodos LogoMarca, Logo.
 import { useId } from 'react';
 
 /**
  * Marca de ALFA: la letra griega alfa (α) en un solo trazo, con una moneda que sube a su
  * derecha (el anticipo que llega antes), sobre el cuadrado índigo de la paleta de ALFA.
  * El mismo dibujo está en public/favicon.svg.
+ *
+ * Secuencia: lo dibuja
+ *   Antes:   frontend/src/shared/componentes/Logo.tsx:60 (Logo)
+ * Diagramas: árbol de React (18), App > LayoutAcceso > Logo > LogoMarca («componente»).
  */
 export function LogoMarca({ tamano = 40, className }: { tamano?: number; className?: string }) {
   // useId da un identificador único por instancia: así los degradados del SVG no se pisan si el logo aparece varias veces.
@@ -48,6 +53,10 @@ export function LogoMarca({ tamano = 40, className }: { tamano?: number; classNa
 
 /** Logo completo: la marca y el nombre, con el lema opcional. */
 // claro: variante para fondos oscuros (cambia el color del texto por CSS).
+// Secuencia: lo dibuja
+//   Antes:   frontend/src/shared/componentes/Layout.tsx:40 (Layout)
+//   Antes:   frontend/src/shared/componentes/LayoutAcceso.tsx:11 (LayoutAcceso)
+// Diagramas: árbol de React (18), App > LayoutAcceso > Logo («componente»).
 export function Logo({
   tamano = 36,
   lema = false,

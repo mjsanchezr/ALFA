@@ -1,9 +1,19 @@
-/** Punto de entrada de producción: valida el entorno, levanta la API y, si se configura, el worker de correos. */
+/**
+ * Punto de entrada de producción: valida el entorno, levanta la API y, si se configura, el worker de correos.
+ *
+ * Diagramas: componentes (33), Archivos propios de src/ (src); clases (21), caja «utility» server.
+ */
 import { crearApp } from './app';
 import { cargarEnv } from './config/env';
 import { iniciarWorkerCorreos } from './worker-correos';
 
+/**
+ * Configuración del servidor, leída y validada de las variables de entorno al arrancar.
+ */
 const env = cargarEnv();
+/**
+ * Aplicación Express de la API, creada con la configuración del entorno.
+ */
 const app = crearApp(env);
 
 app.listen(env.PORT, () => {

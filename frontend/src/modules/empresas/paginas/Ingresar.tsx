@@ -1,4 +1,5 @@
 // Ruta /ingresar: formulario de inicio de sesión, dentro de LayoutAcceso.
+// Diagramas: árbol de React (18), nodo Ingresar.
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, Mail } from 'lucide-react';
@@ -28,7 +29,16 @@ import '../empresas.css';
  *       - EMPLEADO         -> `/solicitudes` (`Solicitudes.tsx`, tras aceptar `/consentimiento` la primera vez)
  * ============================================================================
  */
-/** Inicio de sesión con correo y contraseña (RF-EMR-04). Es la entrada única a ALFA. */
+/**
+ * Inicio de sesión con correo y contraseña (RF-EMR-04). Es la entrada única a ALFA.
+ *
+ * Pantalla: «Iniciar sesión». En producción: /ingresar (declarada en frontend/src/App.tsx:73).
+ * Acciones: lo que hace y el recorrido que sigue
+ *   enviar(), línea 64: ACC-01.01 «Iniciar sesión», POST /api/auth/login
+ *   enviar(), línea 64: ACC-02.01 «Leer los datos del usuario con sesión», GET /api/auth/yo
+ * Diagramas: árbol de React (18), App > LayoutAcceso > SoloSinSesion > Ingresar («pantalla ·
+ *   /ingresar»).
+ */
 export function Ingresar() {
   const navegar = useNavigate();
   // Dirección a la que el usuario quería ir antes de que RutaProtegida lo mandara a ingresar.
@@ -40,6 +50,17 @@ export function Ingresar() {
   // Evita enviar dos veces el formulario mientras la API responde.
   const [enviando, setEnviando] = useState(false);
 
+  /**
+   * Inicia sesión con el correo y la contraseña. Al empleado que aún no acepta la política de datos
+   * lo lleva al consentimiento; a los demás, a la página de donde venían o al inicio.
+   *
+   * Secuencia: [ACC-01.01] recorrido «Iniciar sesión» (POST /api/auth/login), paso 1 de 10.
+   *   Acceso (inicio de sesión y clave, común a todas las historias).
+   *   Antes:   frontend/src/modules/empresas/paginas/Ingresar.tsx:42 (Ingresar), donde está el botón o el formulario
+   *   Después: ACC-01.02 frontend/src/modules/empresas/api.ts:224 (iniciarSesion)
+   *   También es [ACC-02.01] «Leer los datos del usuario con sesión».
+   * Diagramas: árbol de React (18), dentro de App > LayoutAcceso > SoloSinSesion > Ingresar.
+   */
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setError(null);

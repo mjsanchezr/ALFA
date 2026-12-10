@@ -1,3 +1,10 @@
+/**
+ * Validación del formulario de empleados en el navegador, con los mismos criterios que la API, para
+ * que la persona vea sus errores antes de enviar.
+ *
+ * Diagramas: contenedor Aplicación web del diagrama de contenedores (01); no es un componente de
+ *   React, así que en el árbol (18) solo se ve en los nodos que lo usan.
+ */
 import { ErrorDeApi } from '../../shared/api/cliente';
 import type { EmpleadoNuevo } from './api';
 import { formatoMonto, hoy as hoyEnCaracas, normalizarMonto } from '../solicitudes/formato';
@@ -35,7 +42,12 @@ export const SALARIO_MAXIMO = `${'9'.repeat(MAX_ENTEROS_SALARIO)}.99`;
 // Cédula venezolana (V) o de extranjero (E), guion y de 6 a 9 dígitos.
 const FORMATO_CEDULA = /^[VE]-\d{6,9}$/;
 
-/** ¿`AAAA-MM-DD` es un día que existe en el calendario? (rechaza 30 de febrero, mes 13…) */
+/**
+ * ¿`AAAA-MM-DD` es un día que existe en el calendario? (rechaza 30 de febrero, mes 13…)
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empleados/validacion.ts:91 (validarEmpleado)
+ */
 export function esFechaReal(texto: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
   if (!m) return false;
@@ -46,7 +58,12 @@ export function esFechaReal(texto: string): boolean {
   );
 }
 
-/** Revisa un campo de texto obligatorio con largo máximo. Devuelve el mensaje de error o `null` si está bien. */
+/**
+ * Revisa un campo de texto obligatorio con largo máximo. Devuelve el mensaje de error o `null` si está bien.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empleados/validacion.ts:91 (validarEmpleado)
+ */
 function problemaDeTexto(valor: string, falta: string, maximo: number, demasiado: string) {
   const limpio = valor.trim();
   if (!limpio) return falta;
@@ -64,6 +81,12 @@ export interface ResultadoValidacion {
 /**
  * Valida el formulario. Con `cedulaEditable: false` (edición) no se revisa la cédula: no se
  * puede cambiar, así que se devuelve tal cual. `hoy` se puede inyectar para probar los bordes.
+ *
+ * Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+ *   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:244 (enviar)
+ *   Después: frontend/src/modules/solicitudes/formato.ts:113 (hoy)
+ *   Después: frontend/src/modules/empleados/validacion.ts:67 (problemaDeTexto)
+ *   Después: frontend/src/modules/solicitudes/formato.ts:37 (normalizarMonto) y 2 más
  */
 export function validarEmpleado(
   valores: ValoresEmpleado,
@@ -146,6 +169,8 @@ export interface ErroresDelServidor {
  * campos inválidos de un 400 VALIDACION van junto a su campo y el resto es un mensaje general.
  */
 // Un error que no es de la API (por ejemplo, sin red) no trae detalles útiles: mensaje genérico.
+// Secuencia: no es un paso fijo de un recorrido. Antes, quien la llama; después, a quien llama.
+//   Antes:   frontend/src/modules/empleados/paginas/FormularioEmpleado.tsx:280 (guardar)
 export function erroresDelServidor(err: unknown): ErroresDelServidor {
   if (!(err instanceof ErrorDeApi)) {
     return { campos: {}, general: 'No se pudo conectar con ALFA' };
