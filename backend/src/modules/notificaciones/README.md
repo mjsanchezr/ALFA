@@ -2,11 +2,10 @@
 
 **Responsable:** José Berroterán · **Revisión cruzada:** CU-02 Empresas
 
-**Estado:** MVP implementado (RF-NOT-01 a RF-NOT-06, RF-REP-01) por Marcel Garavito (#45, #46, #47), con pruebas del dashboard de José (#49). Documentación completa en
+**Estado:** MVP implementado (RF-NOT-01 a RF-NOT-06, RF-REP-01) por Marcel Garavito (#45, #46, #47), con pruebas del dashboard de José (#49). El dashboard se quitó en el Sprint 2. Documentación completa en
 [`docs/modulos/cu-04-notificaciones.md`](../../../../docs/modulos/cu-04-notificaciones.md).
 
-Bandeja de avisos, cola y worker de correos, recordatorios, dashboard y reportes. Dueño de
-`notificacion`.
+Bandeja de avisos, cola y worker de correos y recordatorios. Dueño de `notificacion`.
 
 - **Consume:** CU-02 (`listarReglas`, `listarUsuariosPorRol`), eventos de CU-01 (bus),
   CU-01 (`obtenerSolicitud`).
@@ -27,7 +26,9 @@ Bandeja de avisos, cola y worker de correos, recordatorios, dashboard y reportes
 
 En el Brief v1.1 la épica **Gestión de notificaciones** son las notificaciones que RRHH envía a
 todo el personal. Los avisos de cada solicitud siguen aquí, pero son parte de la épica de
-solicitudes; y no hay reportes: el dashboard es «Consultar solicitudes» (`GET /solicitudes/totales`).
+solicitudes; y no hay reportes: el dashboard (`GET /reportes/dashboard`, `/reportes` en la web) se
+quitó en el Sprint 2 y lo reemplaza «Consultar solicitudes» (`GET /solicitudes/totales`). En la web,
+`/reportes` redirige a `/consultas`.
 
 | Archivo                   | Qué hace                                                                            |
 | ------------------------- | ----------------------------------------------------------------------------------- |

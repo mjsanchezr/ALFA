@@ -14,7 +14,7 @@ de RRHH, instrucción y confirmación de pago. Dueño de `solicitud_anticipo`,
 - **Publica eventos:** `solicitud_en_revision`, `solicitud_aprobada`, `solicitud_rechazada`,
   `solicitud_cancelada`, `pago_confirmado` (los consume CU-04).
 - **Ofrece:** `ServicioSolicitudes` (`contrato.ts`), implementado en `ServicioSolicitudesPg`:
-  `montosPorEmpleado` (CU-03), `obtenerSolicitud` y `resumenPorEstadoYTipo` (CU-04).
+  `montosPorEmpleado` (CU-03), y `obtenerSolicitud` (CU-04).
 
 | Entrega           | Alcance                                                                                                         |
 | ----------------- | --------------------------------------------------------------------------------------------------------------- |

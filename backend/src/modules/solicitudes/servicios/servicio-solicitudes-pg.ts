@@ -4,10 +4,10 @@
  */
 
 import type { Pool } from 'pg';
-import type { EstadoSolicitud, SolicitudDeAnticipo } from '@alfa/shared';
+import type { SolicitudDeAnticipo } from '@alfa/shared';
 import { esUuid } from '../../../shared/http/ids';
 import { montosDeEmpleado } from '../datos/consultas';
-import type { MontosDeEmpleado, ResumenSolicitudes, ServicioSolicitudes } from '../contrato';
+import type { MontosDeEmpleado, ServicioSolicitudes } from '../contrato';
 import { aMonto } from '../dominio/montos';
 import { aSolicitud, COLUMNAS_SOLICITUD, type FilaSolicitud } from '../datos/filas';
 
@@ -43,28 +43,5 @@ export class ServicioSolicitudesPg implements ServicioSolicitudes {
       [solicitudId, empresaId],
     );
     return rows[0] ? aSolicitud(rows[0]) : null;
-  }
-
-  /** Cantidad y monto por estado y por tipo de anticipo de la empresa (dashboard de CU-04). */
-  async resumenPorEstadoYTipo(empresaId: string): Promise<ResumenSolicitudes> {
-    if (!esUuid(empresaId)) return { porEstado: [], porTipo: [] };
-    // El monto se suma en PostgreSQL (NUMERIC) y se lee como texto: exacto al céntimo (RNF-08).
-    const monto =
-      'coalesce(sum(coalesce(monto_aprobable, monto_solicitado)), 0)::numeric(14,2)::text';
-    const [estados, tipos] = await Promise.all([
-      this.db.query<{ estado: EstadoSolicitud; cantidad: number; monto: string }>(
-        `SELECT estado, count(*)::int AS cantidad, ${monto} AS monto
-           FROM solicitud_anticipo WHERE empresa_id = $1
-          GROUP BY estado ORDER BY estado`,
-        [empresaId],
-      ),
-      this.db.query<{ tipoId: string; cantidad: number; monto: string }>(
-        `SELECT tipo_id AS "tipoId", count(*)::int AS cantidad, ${monto} AS monto
-           FROM solicitud_anticipo WHERE empresa_id = $1
-          GROUP BY tipo_id ORDER BY tipo_id`,
-        [empresaId],
-      ),
-    ]);
-    return { porEstado: estados.rows, porTipo: tipos.rows };
   }
 }

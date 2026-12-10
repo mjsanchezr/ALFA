@@ -489,7 +489,6 @@ demás** hasta que la implementación real esté lista.
 | `/solicitudes/{id}/confirmacion-pago` | POST        | CU-01  | Registrar la confirmación del pago              |
 | `/notificaciones`                     | GET         | CU-04  | Bandeja del usuario autenticado                 |
 | `/notificaciones/{id}/leida`          | PATCH       | CU-04  | Marcar como leída                               |
-| `/reportes/anticipos`                 | GET         | CU-04  | Datos por total, tipo, empleado, área y periodo |
 
 En el Sprint 0 se agregaron los endpoints que faltaban para cubrir requisitos del MVP (usuarios,
 consentimiento, recuperación de clave, cancelación, dashboard, etc.); la lista está en
